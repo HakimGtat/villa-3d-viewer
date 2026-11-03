@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Villa Floor Plan</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="loading">Building model…</div>
+
+  <aside class="panel top-left">
+    <h1>Villa</h1>
+    <div id="floor-tabs" class="row"></div>
+    <button id="rooms-toggle" class="link">Hide rooms</button>
+    <nav id="room-list" aria-label="Rooms"></nav>
+  </aside>
+
+  <nav class="panel top-right" aria-label="View controls">
+    <div class="row">
+      <button id="walk" class="chip">Walk through</button>
+      <button id="reset-view" class="chip">Reset view</button>
+      <button id="labels" class="chip">Labels</button>
+      <button id="overlay" class="chip">Plan overlay</button>
+      <button id="measure" class="chip">Measure</button>
+      <button id="measure-clear" class="chip" hidden>Clear</button>
+      <button id="doors" class="chip">Open all doors</button>
+      <button id="restore" class="chip" hidden>Restore furniture</button>
+      <button id="settings" class="chip">Assumptions</button>
+      <button id="cinematic" class="chip">Cinematic</button>
+    </div>
+    <section id="settings-panel" hidden>
+      <div class="settings-head">
+        <h2>Not on the plan</h2>
+        <button id="guess-all" class="link">Guess all</button>
+      </div>
+      <div id="settings-rows"></div>
+    </section>
+  </nav>
+
+  <aside class="panel bottom-left">
+    <canvas id="minimap" aria-label="Floor plan map. Click to walk to a spot."></canvas>
+    <button id="map-toggle" class="link">Hide map</button>
+  </aside>
+
+  <div class="bottom-bar">
+    <div class="panel-inline slider">
+      <label id="mode-label" for="mode-range"></label>
+      <input id="mode-range" type="range">
+      <output id="mode-value" for="mode-range"></output>
+    </div>
+    <p id="hint"></p>
+  </div>
+
+  <div id="crosshair" hidden></div>
+  <div id="prompt" hidden></div>
+  <div id="room-now" hidden></div>
+  <div id="room-card" hidden></div>
+  <div id="notice" hidden></div>
+  <div id="cinema-hint">Press C or Esc to bring the controls back</div>
+
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

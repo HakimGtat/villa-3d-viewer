@@ -1,0 +1,152 @@
+{
+  "name": "Villa",
+  "site": { "width": 19.4, "depth": 25.6 },
+  "defaults": { "ceiling": 2.4, "doorHead": 2.0, "windowSill": 0.9, "windowHead": 2.0, "smallSill": 1.4 },
+  "floors": [
+    {
+      "name": "Ground Floor",
+      "elevation": 0,
+      "plan": { "image": "plans/ground_floor.png" },
+      "start": { "x": 10.2, "y": 7.2, "facing": 90 },
+      "walls": [
+        { "r": [4.6, 4.8, 2.4, 11.4], "open": [
+          { "type": "window", "from": 4.6, "to": 6.6 },
+          { "type": "window", "from": 9.0, "to": 9.6, "small": true } ] },
+        { "r": [4.6, 9.0, 2.4, 2.6], "open": [ { "type": "window", "from": 5.8, "to": 7.8 } ] },
+        { "r": [8.8, 9.0, 2.4, 8.8] },
+        { "r": [4.6, 17.9, 8.6, 8.8], "open": [
+          { "type": "arch", "from": 7.4, "to": 8.6 },
+          { "type": "arch", "from": 9.2, "to": 10.6 } ] },
+        { "r": [6.8, 7.0, 8.8, 11.2], "open": [ { "type": "door", "from": 10.0, "to": 11.0, "hinge": "to", "swing": -1 } ] },
+        { "r": [4.6, 8.4, 11.2, 11.4] },
+        { "r": [7.4, 7.6, 11.4, 13.0], "open": [ { "type": "door", "from": 11.65, "to": 12.75, "hinge": "from", "swing": 1 } ] },
+        { "r": [6.4, 8.0, 13.0, 13.2] },
+        { "r": [6.4, 6.6, 13.0, 17.8], "open": [ { "type": "window", "from": 14.4, "to": 16.4 } ] },
+        { "r": [4.9, 15.0, 17.6, 17.8], "open": [ { "type": "arch", "from": 13.2, "to": 14.8 } ] },
+        { "r": [4.9, 5.1, 17.6, 23.0], "open": [ { "type": "window", "from": 19.7, "to": 20.9 } ] },
+        { "r": [4.9, 13.7, 22.8, 23.0], "open": [
+          { "type": "window", "from": 10.0, "to": 10.6, "small": true },
+          { "type": "window", "from": 12.4, "to": 13.0, "small": true } ] },
+        { "r": [9.1, 9.3, 19.2, 23.0] },
+        { "r": [9.1, 13.7, 19.6, 19.8], "open": [ { "type": "door", "from": 10.1, "to": 11.1, "hinge": "to", "swing": 1 } ] },
+        { "r": [11.3, 11.5, 17.8, 23.0], "open": [ { "type": "door", "from": 18.0, "to": 19.0, "hinge": "from", "swing": -1 } ] },
+        { "r": [13.5, 13.7, 19.6, 25.6], "open": [
+          { "type": "door", "from": 20.0, "to": 21.0, "hinge": "to", "swing": -1 },
+          { "type": "window", "from": 23.6, "to": 24.8 } ] },
+        { "r": [13.5, 13.7, 8.8, 13.2] },
+        { "r": [15.2, 17.9, 13.0, 13.2] },
+        { "r": [17.7, 17.9, 3.4, 13.2], "open": [ { "type": "window", "from": 10.0, "to": 12.0 } ] },
+        { "r": [13.0, 13.2, 3.4, 8.6], "open": [ { "type": "door", "from": 7.4, "to": 8.4, "hinge": "to", "swing": 1 } ] },
+        { "r": [13.0, 17.9, 3.4, 3.6], "open": [ { "type": "window", "from": 14.45, "to": 16.45 } ] },
+        { "r": [11.3, 11.5, 4.6, 7.0] },
+        { "r": [11.3, 13.0, 4.6, 4.8], "open": [ { "type": "window", "from": 11.95, "to": 12.55, "small": true } ] },
+        { "r": [11.3, 13.0, 6.8, 7.0], "open": [ { "type": "door", "from": 11.8, "to": 12.8, "hinge": "to", "swing": -1 } ] },
+        { "r": [9.0, 11.3, 5.6, 5.8], "open": [ { "type": "double", "from": 9.4, "to": 11.0, "swing": 1 } ] },
+        { "r": [16.0, 16.2, 13.2, 17.0], "open": [ { "type": "window", "from": 13.8, "to": 16.4 } ] },
+        { "r": [15.0, 19.4, 17.0, 17.2], "open": [ { "type": "window", "from": 17.1, "to": 18.3 } ] },
+        { "r": [15.0, 15.2, 17.0, 21.2], "open": [ { "type": "door", "from": 20.0, "to": 21.0, "hinge": "to", "swing": 1 } ] },
+        { "r": [13.7, 19.4, 21.2, 21.4], "open": [ { "type": "door", "from": 13.9, "to": 14.9, "hinge": "from", "swing": 1 } ] },
+        { "r": [19.2, 19.4, 17.0, 25.6] },
+        { "r": [13.5, 19.4, 25.4, 25.6] }
+      ],
+      "glass": [
+        { "r": [10.92, 11.0, 8.8, 13.0] },
+        { "r": [11.0, 13.5, 12.92, 13.0] }
+      ],
+      "rooms": [
+        { "label": "Women Salon", "floor": "wood", "rects": [[4.8, 8.8, 2.6, 8.6]] },
+        { "label": "W.C", "name": "W.C (Women Salon)", "floor": "tile", "rects": [[4.8, 6.8, 8.8, 11.2]] },
+        { "label": "Villa Entrance", "floor": "stone", "rects": [[9.0, 11.3, 4.6, 5.6]] },
+        { "name": "Lobby", "floor": "stone", "rects": [[9.0, 11.3, 5.8, 8.6], [11.3, 13.0, 7.0, 8.6]] },
+        { "label": "W.C", "name": "W.C (Lobby)", "floor": "tile", "rects": [[11.5, 13.0, 4.8, 6.8]] },
+        { "label": "Gents Salon", "floor": "wood", "rects": [[13.2, 17.7, 3.6, 8.6]] },
+        { "name": "Central Hall", "floor": "stone", "rects": [[7.0, 11.0, 8.8, 11.2], [7.6, 10.92, 11.2, 13.0]] },
+        { "label": "Kitchen", "floor": "tile", "rects": [[13.7, 17.7, 8.8, 13.0]] },
+        { "label": "Living Room", "open": "Living Room + Eating Hall", "floor": "wood", "rects": [[6.6, 11.0, 13.2, 17.6]] },
+        { "label": "Eating Hall", "open": "Living Room + Eating Hall", "floor": "wood", "rects": [[11.0, 15.0, 13.2, 17.6], [15.0, 16.0, 13.2, 17.0]], "labelAt": [14.6, 15.2] },
+        { "label": "Master Bedroom", "floor": "wood", "rects": [[5.1, 9.1, 17.8, 22.8], [9.1, 11.3, 17.8, 19.6]], "labelAt": [7.1, 20.3] },
+        { "label": "W.C", "name": "W.C (Master)", "floor": "tile", "rects": [[9.3, 11.3, 19.8, 22.8]] },
+        { "label": "W.C", "name": "W.C (Hall)", "floor": "tile", "rects": [[11.5, 13.5, 19.8, 22.8]] },
+        { "label": "Hall", "floor": "stone", "rects": [[11.5, 15.0, 17.8, 19.6], [13.7, 15.0, 19.6, 21.2]], "labelAt": [13.0, 18.7] },
+        { "label": "Bedroom", "name": "Bedroom 1", "floor": "wood", "rects": [[15.2, 19.2, 17.2, 21.2]] },
+        { "label": "Bedroom", "name": "Bedroom 2", "floor": "wood", "rects": [[13.7, 19.2, 21.4, 25.4]] }
+      ],
+      "keepClear": [[8.0, 9.3, 17.8, 19.2]],
+      "patches": [
+        { "floor": "stone", "rects": [[13.0, 15.2, 13.0, 13.2], [8.0, 13.5, 13.0, 13.2], [13.2, 15.0, 17.6, 17.8],[7.4, 8.6, 8.6, 8.8], [9.2, 10.6, 8.6, 8.8], [7.0, 7.6, 11.4, 13.0], [13.0, 13.2, 7.4, 8.4], [11.3, 11.5, 18.0, 19.0], [10.1, 11.1, 19.6, 19.8], [13.5, 13.7, 20.0, 21.0], [15.0, 15.2, 20.0, 21.0], [13.9, 14.9, 21.2, 21.4], [7.4, 7.6, 11.65, 12.75], [9.4, 11.0, 5.6, 5.8], [11.8, 12.8, 6.8, 7.0], [6.8, 7.0, 10.0, 11.0]] }
+      ],
+      "courts": [
+        { "rects": [[11.0, 13.5, 8.8, 13.0]], "plant": [12.2, 10.9] },
+        { "rects": [[16.4, 19.0, 13.4, 16.8]], "plant": [17.7, 15.1], "curb": true }
+      ],
+      "porch": { "rects": [[9.0, 13.5, 2.9, 4.6]] },
+      "furniture": [
+        { "type": "rug", "x": 7.28, "y": 5.4, "w": 1.82, "d": 1.0, "color": "#7d8ea3" },
+        { "type": "sofa", "x": 5.25, "y": 5.4, "rot": 90, "w": 2.6 },
+        { "type": "sofa", "x": 7.0, "y": 3.05, "rot": 180, "w": 2.0 },
+        { "type": "armchair", "x": 7.2, "y": 7.3, "rot": 0 },
+        { "type": "coffeeTable", "x": 7.28, "y": 5.4, "w": 1.2, "d": 0.6 },
+        { "type": "plant", "x": 5.2, "y": 3.0 },
+
+        { "type": "rug", "x": 15.5, "y": 6.0, "w": 2.2, "d": 3.0, "color": "#b5a78f" },
+        { "type": "sofa", "x": 13.65, "y": 5.6, "rot": 90, "w": 2.4 },
+        { "type": "sofa", "x": 15.5, "y": 4.05, "rot": 180, "w": 2.2 },
+        { "type": "sofa", "x": 17.25, "y": 6.0, "rot": 270, "w": 2.4 },
+        { "type": "coffeeTable", "x": 15.5, "y": 6.0, "w": 0.7, "d": 1.3 },
+
+        { "type": "counter", "x": 17.4, "y": 10.9, "rot": 270, "w": 4.2 },
+        { "type": "counter", "x": 15.8, "y": 9.1, "rot": 180, "w": 2.5 },
+        { "type": "fridge", "x": 14.1, "y": 9.2, "rot": 180 },
+        { "type": "island", "x": 15.4, "y": 11.3, "w": 1.0, "d": 1.8 },
+
+        { "type": "rug", "x": 8.8, "y": 15.4, "w": 2.2, "d": 2.8, "color": "#a9b2a6" },
+        { "type": "sofa", "x": 7.05, "y": 15.4, "rot": 90, "w": 3.0 },
+        { "type": "armchair", "x": 8.8, "y": 13.9, "rot": 180 },
+        { "type": "armchair", "x": 8.8, "y": 16.9, "rot": 0 },
+        { "type": "coffeeTable", "x": 8.8, "y": 15.4, "w": 0.7, "d": 1.3 },
+        { "type": "tvUnit", "x": 10.75, "y": 15.4, "rot": 270, "w": 2.2 },
+
+        { "type": "diningTable", "x": 14.6, "y": 15.3, "w": 1.0, "d": 2.2 },
+        { "type": "chair", "x": 13.9, "y": 14.6, "rot": 90 },
+        { "type": "chair", "x": 13.9, "y": 15.3, "rot": 90 },
+        { "type": "chair", "x": 13.9, "y": 16.0, "rot": 90 },
+        { "type": "chair", "x": 15.3, "y": 14.6, "rot": 270 },
+        { "type": "chair", "x": 15.3, "y": 15.3, "rot": 270 },
+        { "type": "chair", "x": 15.3, "y": 16.0, "rot": 270 },
+
+        { "type": "bed", "x": 7.1, "y": 21.75, "rot": 0, "w": 1.8 },
+        { "type": "nightstand", "x": 5.8, "y": 22.55 },
+        { "type": "nightstand", "x": 8.4, "y": 22.55 },
+        { "type": "wardrobe", "x": 6.7, "y": 18.1, "rot": 180, "w": 2.4 },
+        { "type": "desk", "x": 5.45, "y": 20.3, "rot": 90 },
+
+        { "type": "bed", "x": 18.15, "y": 19.2, "rot": 270, "w": 1.6 },
+        { "type": "nightstand", "x": 18.95, "y": 18.1 },
+        { "type": "nightstand", "x": 18.95, "y": 20.3 },
+        { "type": "wardrobe", "x": 17.4, "y": 20.9, "rot": 0, "w": 2.0 },
+        { "type": "desk", "x": 15.9, "y": 17.5, "rot": 180 },
+
+        { "type": "bed", "x": 18.15, "y": 23.4, "rot": 270, "w": 1.6 },
+        { "type": "nightstand", "x": 18.95, "y": 22.3 },
+        { "type": "nightstand", "x": 18.95, "y": 24.5 },
+        { "type": "wardrobe", "x": 15.6, "y": 25.1, "rot": 0, "w": 2.4 },
+        { "type": "desk", "x": 16.2, "y": 21.7, "rot": 180 },
+
+        { "type": "tub", "x": 5.2, "y": 9.95, "rot": 90 },
+        { "type": "toilet", "x": 5.95, "y": 9.15, "rot": 180 },
+        { "type": "sink", "x": 6.5, "y": 9.05, "rot": 180 },
+
+        { "type": "toilet", "x": 12.65, "y": 5.2, "rot": 270 },
+        { "type": "sink", "x": 11.75, "y": 5.3, "rot": 90 },
+
+        { "type": "tub", "x": 10.4, "y": 22.4, "rot": 0 },
+        { "type": "toilet", "x": 9.7, "y": 21.1, "rot": 90 },
+        { "type": "sink", "x": 9.6, "y": 20.3, "rot": 90 },
+
+        { "type": "tub", "x": 12.5, "y": 22.4, "rot": 0 },
+        { "type": "toilet", "x": 11.9, "y": 21.5, "rot": 90 },
+        { "type": "sink", "x": 11.8, "y": 20.3, "rot": 90 }
+      ]
+    }
+  ]
+}

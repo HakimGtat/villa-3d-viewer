@@ -1,0 +1,8 @@
+# The architect's original drawing has personal contact details in its title block.
+# plans/ground_floor.png is a crop of the lot only and is safe to publish.
+plans/plan1.pdf
+
+__pycache__/
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
