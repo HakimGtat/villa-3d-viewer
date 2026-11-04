@@ -90,6 +90,7 @@ export function initUI(app) {
 
   const refreshSettings = initSettings(app);
   const markRoom = initRooms(app);
+  if (TOUCH) $('cinema-hint').textContent = 'Tap to bring the controls back';
 
   const slider = $('mode-range');
   const sliderLabel = $('mode-label');

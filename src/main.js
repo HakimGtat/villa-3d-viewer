@@ -6,7 +6,7 @@ import { GTAOPass } from '../vendor/three/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from '../vendor/three/jsm/postprocessing/OutputPass.js';
 import { buildFloor, buildShell } from './building.js';
 import { Views } from './controls.js';
-import { setDoor, solidDoorRects, updateDoors } from './doors.js';
+import { leavesOf, setDoor, solidDoorRects, updateDoors } from './doors.js';
 import { Measure } from './measure.js';
 import { Minimap } from './minimap.js';
 import { Settings } from './settings.js';
@@ -283,7 +283,7 @@ class App extends EventTarget {
     const door = this.views.tween ? null : this.aimRay(new THREE.Vector2(0, 0));
     this.aimed = door;
     if (!door) return this.setPrompt(null);
-    if (door.target && this.viewerIn(door)) return this.setPrompt('Step out of the doorway');
+    if (door.target && this.blocksClosing(door)) return this.setPrompt('Step out of the doorway');
     this.setPrompt(door.target ? 'Close door (E)' : 'Open door (E)');
   }
 
@@ -293,9 +293,14 @@ class App extends EventTarget {
     return this.views.mode === 'walk' && p.x > x0 - 0.3 && p.x < x1 + 0.3 && -p.z > y0 - 0.3 && -p.z < y1 + 0.3;
   }
 
+  // A door closes with its pair, so it must not shut while the viewer stands in either leaf.
+  blocksClosing(door) {
+    return leavesOf(door, this.current.doors).some(d => this.viewerIn(d));
+  }
+
   toggleDoor(door) {
     const open = !door.target;
-    if (!open && this.viewerIn(door)) return;
+    if (!open && this.blocksClosing(door)) return;
     setDoor(door, this.current.doors, open);
     this.notify();
   }
@@ -303,7 +308,7 @@ class App extends EventTarget {
   toggleAllDoors() {
     const doors = this.current.doors;
     const open = !doors.some(d => d.target);
-    for (const d of doors) if (open || !this.viewerIn(d)) d.target = open ? 1 : 0;
+    for (const d of doors) if (open || !this.blocksClosing(d)) d.target = open ? 1 : 0;
     this.notify();
   }
 
@@ -389,6 +394,11 @@ class App extends EventTarget {
 
   onTap(e) {
     if (e.target !== this.labelRenderer.domElement) return;
+    // Touch screens have no C or Esc key, so a tap brings the controls back.
+    if (this.cinematic && e.pointerType === 'touch') {
+      this.setCinematic(false);
+      return;
+    }
     const ndc = this.ndcOf(e);
     if (this.measure.active) {
       const p = this.pickSurface(ndc);

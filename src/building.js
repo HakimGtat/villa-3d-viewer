@@ -70,7 +70,8 @@ function materials() {
   return {
     wall: new THREE.MeshStandardMaterial({ color: '#f5f3ef', roughness: 0.9 }),
     wallCut: new THREE.MeshStandardMaterial({ color: '#4c5560', roughness: 0.9 }),
-    ceiling: new THREE.MeshStandardMaterial({ color: '#fbfaf8', emissive: '#a8a59f', roughness: 0.95, side: THREE.DoubleSide }),
+    // Single-sided and facing down, so a camera above the house (flying into the walkthrough) sees through it.
+    ceiling: new THREE.MeshStandardMaterial({ color: '#fbfaf8', emissive: '#a8a59f', roughness: 0.95 }),
     frame: new THREE.MeshStandardMaterial({ color: '#6f6a63', roughness: 0.5 }),
     door: new THREE.MeshStandardMaterial({ color: '#c8a980', roughness: 0.6 }),
     glass: new THREE.MeshStandardMaterial({ color: '#a9d2e6', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false }),

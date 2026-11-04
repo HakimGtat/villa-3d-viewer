@@ -29,9 +29,10 @@ export function makeDoor(spec, mats, cutHeight) {
   delta = Math.atan2(Math.sin(delta), Math.cos(delta));
 
   // Fills the doorway so an open door can still be aimed at and closed.
+  // It stops at the leaf's height so lowered walls leave no invisible targets above them.
   const [x0, x1, y0, y1] = rect;
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, height, y1 - y0));
-  hit.position.set((x0 + x1) / 2, height / 2, -(y0 + y1) / 2);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, y1 - y0));
+  hit.position.set((x0 + x1) / 2, h / 2, -(y0 + y1) / 2);
   hit.visible = false;
 
   const door = { id, pair, rect, hinge, swing, width, pivot, leaf, hit, closedYaw, delta, t: 0, target: 0 };
@@ -45,10 +46,13 @@ export function applyDoor(door) {
   door.pivot.rotation.y = door.closedYaw + door.delta * e;
 }
 
+// The leaves that move together: both halves of a double door, or just this one.
+export function leavesOf(door, doors) {
+  return door.pair ? doors.filter(d => d.pair === door.pair) : [door];
+}
+
 export function setDoor(door, doors, open) {
-  for (const d of doors) {
-    if (d === door || (door.pair && d.pair === door.pair)) d.target = open ? 1 : 0;
-  }
+  for (const d of leavesOf(door, doors)) d.target = open ? 1 : 0;
 }
 
 // Advances the swing animation. Returns true if any door changed.

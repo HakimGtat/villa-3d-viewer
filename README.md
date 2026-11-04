@@ -27,7 +27,7 @@ This needs [Python](https://www.python.org/downloads/) installed. Opening `index
 | Open or close a door | Look at it and press **E**, or click it. Doors can be clicked in the dollhouse too. |
 | Remove a piece of furniture | Aim at it (or hover it in the dollhouse) and press **F** twice |
 | Bring removed furniture back | **Restore furniture** button |
-| Cinematic view | **C** or the **Cinematic** button hides all the controls |
+| Cinematic view | **C** or the **Cinematic** button hides all the controls. On a touch screen, tap to bring them back. |
 | Back out | **Esc**: leaves cinematic view, cancels a measurement, or exits the walkthrough |
 
 The bottom slider changes with the view. In the walkthrough it sets the field of view (50° to 120°). In the dollhouse it lowers the walls so you can see into the rooms.
