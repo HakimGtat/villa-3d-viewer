@@ -1,0 +1,118 @@
+/* What sits on top of the 3D picture itself: labels, joystick, loading screen. */
+
+#stage { position: fixed; inset: 0; isolation: isolate; z-index: 0; }
+#stage canvas, .labels-layer { position: absolute; inset: 0; }
+/* Labels past the edge would otherwise widen the page on phones. */
+#stage, .labels-layer { overflow: hidden; }
+.labels-layer { touch-action: none; -webkit-user-select: none; user-select: none; }
+
+.room-label, .measure-label {
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+.room-label { background: var(--surface); color: var(--ink); }
+@media (max-width: 719px), (max-height: 499px) {
+  .room-label { padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+  .room-label.minor { visibility: hidden; }
+}
+.measure-label { background: #a8321c; color: #fff; }
+
+/* The walking joystick. src/controls.js makes it and moves the .stick. */
+#joystick {
+  position: absolute; z-index: 5;
+  left: calc(20px + env(safe-area-inset-left));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  width: 116px; height: 116px;
+  background: rgb(253 254 253 / .55);
+  border: 2px solid rgb(22 36 31 / .35);
+  border-radius: 50%;
+  touch-action: none;
+}
+#joystick .stick {
+  position: absolute; left: 50%; top: 50%;
+  width: 52px; height: 52px; margin: -26px;
+  background: #0d6153;
+  border: 3px solid #fdfefd;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgb(13 40 33 / .35);
+}
+
+#crosshair {
+  position: fixed; left: 50%; top: 50%;
+  width: 8px; height: 8px; margin: -4px;
+  background: #fff;
+  border: 1.5px solid rgb(0 0 0 / .55);
+  border-radius: 50%;
+}
+
+/* "Open door", just under the middle of the view. Touch screens can press it. */
+#prompt {
+  position: fixed; left: 50%; top: calc(50% + 24px);
+  display: flex; align-items: center; gap: 8px;
+  min-height: 34px; padding: 4px 12px;
+  border: 0; border-radius: 8px;
+  font-weight: 500;
+  transform: translateX(-50%);
+}
+#prompt kbd { padding: 0 7px; }
+body.touch #prompt { min-height: var(--touch); padding: 4px 18px; background: var(--accent); color: var(--on-accent); }
+body.touch #prompt kbd { display: none; }
+
+#room-card {
+  position: fixed; left: 0; top: 0;
+  display: flex; flex-direction: column;
+  padding: 7px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+#room-card strong { font-weight: 600; }
+#room-card span { color: var(--muted); font-size: 14px; }
+
+/* Loading: the villa's plan draws itself, then the house fades in behind it. */
+#loading {
+  position: fixed; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: #dfe5e2; color: #16241f;
+  font-size: 17px; font-weight: 500;
+  transition: opacity .7s ease, visibility 0s .7s;
+}
+#loading svg { height: min(42vh, 300px); }
+#loading path {
+  fill: none; stroke: #0d6153; stroke-width: .26; stroke-linecap: square;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: draw-plan 2.4s ease-in-out forwards;
+}
+@keyframes draw-plan { to { stroke-dashoffset: 0; } }
+body.ready #loading { opacity: 0; visibility: hidden; }
+
+/* "Hide the controls": only the house is left. */
+body.cinematic #ui, body.cinematic .room-label, body.cinematic .measure-label, body.cinematic #joystick { display: none !important; }
+#cinema-hint {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 4;
+  display: none;
+  padding: 8px 16px;
+  background: #17221f; color: #eef5f2;
+  border-radius: 8px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+body.cinematic #cinema-hint { display: block; animation: hint-away 3.5s ease-out forwards; }
+@keyframes hint-away {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Without this the message would vanish at once. */
+  body.cinematic #cinema-hint { animation-duration: 3.5s !important; }
+}
+
+/* Designing on foot with an upright phone: the pad moves up, clear of the design panel. */
+@media (max-width: 719px) and (min-height: 500px) {
+  body.designing #joystick { bottom: calc(326px + env(safe-area-inset-bottom)); }
+}

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pictures of the villa</title>
+  <meta name="description" content="Realistic pictures of the villa, outside and in, by day, at sunset and at night.">
+  <meta name="theme-color" content="#101614">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/renders.css">
+</head>
+<body class="renders">
+  <main id="stage">
+    <img id="picture-a" alt="" draggable="false">
+    <img id="picture-b" alt="" draggable="false">
+    <p id="missing" role="status" hidden>This picture could not be loaded.</p>
+    <button id="before" class="step" aria-label="Previous picture"><svg class="icon" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="next" class="step" aria-label="Next picture"><svg class="icon" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </main>
+
+  <header>
+    <a class="button" href="index.html"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Walk in 3D</span></a>
+    <div id="times" class="surface" role="group" aria-label="Time of day"></div>
+    <button id="play" class="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24"><path class="go" d="M8 5l11 7-11 7z"/><path class="halt" d="M9 5v14M15 5v14"/></svg><span id="play-text">Play tour</span></button>
+  </header>
+
+  <footer>
+    <div class="words" aria-live="polite">
+      <h1 id="name"></h1>
+      <p id="text"></p>
+      <p id="count"></p>
+    </div>
+    <nav id="strip" aria-label="All pictures"></nav>
+    <p class="note">Walls, doors and windows follow the architect’s drawing. The outside finishes, garden, terrace, black and white interiors and all heights are our own ideas. The furniture here is not the furniture in the 3D villa.</p>
+  </footer>
+  <script type="module" src="src/renders/main.js"></script>
+</body>
+</html>

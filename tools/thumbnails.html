@@ -1,0 +1,131 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Furniture thumbnails</title>
+<style>
+  body { font: 13px system-ui; margin: 16px; background: #f6f4f0; color: #333; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, 150px); gap: 8px; margin-top: 12px; }
+  figure { margin: 0; text-align: center; }
+  img { width: 144px; height: 144px; }
+</style>
+<!--
+  Draws a picture of every catalogue entry from the real 3D pieces.
+  Open http://localhost:8000/tools/thumbnails.html, press the button and move the
+  downloaded .webp files into models/thumbs/.
+  Address options: ?only=sofa,bed draws just those; ?view=front|top|back|side looks from
+  another side, for checking pieces; ?size=300 changes the size.
+-->
+<button id="save">Download all</button> <span id="status">Drawing…</span>
+<div id="grid"></div>
+<base href="../">
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js" } }</script>
+<script type="module">
+import * as THREE from '../vendor/three/three.module.js';
+import { CATALOG } from '../src/catalog.js';
+import { buildFurniture, boundsOf, disposeFurniture, loading } from '../src/furniture.js';
+import { isLoading } from '../src/furniture/loading.js';
+
+const options = new URLSearchParams(location.search);
+const SIZE = Number(options.get('size')) || 192;
+const CUT_CORD = 2.25;
+const VIEWS = { angle: [0.62, 0.5, 1], front: [0, 0.12, 1], back: [0, 0.12, -1], side: [1, 0.12, 0], top: [0, 1, 0.001] };
+const from = new THREE.Vector3(...(VIEWS[options.get('view')] ?? VIEWS.angle)).normalize();
+const types = options.get('only')?.split(',') ?? Object.keys(CATALOG);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(SIZE * 2, SIZE * 2);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.85;
+
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight('#ffffff', '#cfc4b4', 2.4));
+const sun = new THREE.DirectionalLight('#fff3e2', 2.6);
+sun.position.set(-3, 6, 5);
+scene.add(sun);
+const camera = new THREE.PerspectiveCamera(22, 1, 0.05, 100);
+
+// Moves the camera back until every corner of the piece fits the picture. Of hanging
+// lamps only the lower end is drawn, or the long cord would make them tiny.
+function frame(object, type) {
+  const box = new THREE.Box3().setFromObject(object);
+  if (CATALOG[type].hangs) box.max.y = CUT_CORD;
+  const center = box.getCenter(new THREE.Vector3());
+  camera.position.copy(center).add(from);
+  camera.lookAt(center);
+  camera.updateMatrixWorld();
+  const toCamera = camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+  const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.94;
+  let distance = 0;
+  for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+    const p = new THREE.Vector3(x, y, z).applyMatrix4(toCamera);
+    distance = Math.max(distance, Math.max(Math.abs(p.x), Math.abs(p.y)) / slope + p.z + 1);
+  }
+  camera.position.copy(center).addScaledVector(from, distance);
+}
+
+
+async function draw(type) {
+  const group = buildFurniture({ type, x: 0, y: 0 });
+  scene.add(group);
+  frame(group, type);
+  renderer.clippingPlanes = CATALOG[type].hangs ? [new THREE.Plane(new THREE.Vector3(0, -1, 0), CUT_CORD)] : [];
+  renderer.render(scene, camera);
+  const small = document.createElement('canvas');
+  small.width = small.height = SIZE;
+  const pen = small.getContext('2d');
+  pen.imageSmoothingQuality = 'high';
+  pen.drawImage(renderer.domElement, 0, 0, SIZE, SIZE);
+  scene.remove(group);
+  disposeFurniture(group);
+  return new Promise(done => small.toBlob(done, 'image/webp', 0.86));
+}
+
+// Leaves may reach out a little; everything else must keep to its size.
+const slack = type => (CATALOG[type].category === 'plants' ? 0.15 : 0.02);
+
+// Compares the drawn size with the catalogue, which the editor relies on.
+function sizeProblem(type) {
+  const group = buildFurniture({ type, x: 0, y: 0 });
+  const box = new THREE.Box3().setFromObject(group, true);
+  disposeFurniture(group);
+  const b = boundsOf({ type });
+  const off = { left: b.x0 - box.min.x, right: box.max.x - b.x1, back: b.z0 - box.min.z, front: box.max.z - b.z1, top: box.max.y - b.h, floor: -box.min.y };
+  const wrong = Object.entries(off).filter(([side, v]) => v > slack(type) || (side === 'top' && v < -0.1));
+  return wrong.length ? `${type}: ${wrong.map(([side, v]) => `${side} ${(v * 100).toFixed(1)}cm`).join(', ')}` : null;
+}
+
+// Borrow one of each first, so everything is loaded before the first picture.
+const held = types.map(type => buildFurniture({ type, x: 0, y: 0 }));
+if (isLoading()) await new Promise(done => loading.addEventListener('idle', done, { once: true }));
+await new Promise(done => setTimeout(done, 300));
+
+window.blobs = {};
+for (const type of types) {
+  blobs[type] = await draw(type);
+  const figure = document.createElement('figure');
+  const img = new Image();
+  img.src = URL.createObjectURL(blobs[type]);
+  figure.append(img, type);
+  document.getElementById('grid').append(figure);
+}
+window.triangles = Object.fromEntries(types.map((type, i) => {
+  let n = 0;
+  held[i].traverse(o => { if (o.isMesh) n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; });
+  return [type, Math.round(n)];
+}));
+window.problems = types.map(sizeProblem).filter(Boolean);
+held.forEach(disposeFurniture);
+document.getElementById('status').textContent = problems.length ? `Sizes to check: ${problems.join(' · ')}` : `${types.length} pieces, all sizes match the catalogue`;
+document.body.dataset.ready = 'yes';
+
+document.getElementById('save').onclick = async () => {
+  for (const [type, blob] of Object.entries(blobs)) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${type}.webp`;
+    a.click();
+    // Browsers drop downloads that start all at once.
+    await new Promise(done => setTimeout(done, 150));
+  }
+};
+</script>

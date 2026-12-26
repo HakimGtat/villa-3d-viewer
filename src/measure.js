@@ -3,20 +3,91 @@ import * as THREE from '../vendor/three/three.module.js';
 import { CSS2DObject } from '../vendor/three/jsm/renderers/CSS2DRenderer.js';
 
 const SNAP = 0.12;
-const dotGeo = new THREE.SphereGeometry(0.07, 16, 12);
+
+// Sizes in metres up close. Further away they grow, so lines never fade to nothing.
+const LINE = 0.008;
+const TICK = 0.11;
+const DOT = 0.02;
+const GROW_FROM = 4; // metres from the camera
+
+// Shared by every line, so adding and removing lines leaves nothing to clean up.
 const mat = new THREE.MeshBasicMaterial({ color: '#d1502f', depthTest: false, toneMapped: false });
+const rod = new THREE.CylinderGeometry(1, 1, 1, 8);
+const ball = new THREE.SphereGeometry(1, 16, 12);
+const UP = new THREE.Vector3(0, 1, 0);
+
+const spot = new THREE.Vector3();
+const eye = new THREE.Vector3();
+
+// A mesh whose size is set just before it is drawn, from its distance to the camera.
+function steadyMesh(geometry, resize) {
+  const m = new THREE.Mesh(geometry, mat);
+  m.renderOrder = 10;
+  m.frustumCulled = false;
+  m.onBeforeRender = (renderer, scene, camera) => {
+    const distance = spot.setFromMatrixPosition(m.matrixWorld).distanceTo(eye.setFromMatrixPosition(camera.matrixWorld));
+    resize(m, Math.max(1, distance / GROW_FROM));
+    m.updateMatrixWorld();
+  };
+  return m;
+}
+
+// One measurement: a line with a tick and a dot at each end, and its length.
+class Ruler extends THREE.Group {
+  constructor(start) {
+    super();
+    this.from = start.clone();
+    this.length = 0;
+    this.bar = steadyMesh(rod, (m, s) => m.scale.set(LINE * s, this.length, LINE * s));
+    this.ticks = [0, 1].map(() => steadyMesh(rod, (m, s) => m.scale.set(LINE * s, TICK * s, LINE * s)));
+    this.dots = [0, 1].map(() => steadyMesh(ball, (m, s) => m.scale.setScalar(DOT * s)));
+    const el = document.createElement('div');
+    el.className = 'measure-label';
+    this.label = new CSS2DObject(el);
+    this.add(this.bar, ...this.ticks, ...this.dots, this.label);
+    this.stretchTo(start);
+  }
+
+  stretchTo(end) {
+    const along = end.clone().sub(this.from);
+    this.length = along.length();
+    const drawn = this.length > 0.001;
+    for (const part of [this.bar, this.label, ...this.ticks]) part.visible = drawn;
+    this.dots[0].position.copy(this.from);
+    this.dots[1].position.copy(end);
+    if (!drawn) return;
+    along.normalize();
+    this.bar.position.lerpVectors(this.from, end, 0.5);
+    this.bar.quaternion.setFromUnitVectors(UP, along);
+    // Ticks lie flat and cross the line. A vertical line has no "across", so use x.
+    const across = new THREE.Vector3().crossVectors(along, UP);
+    if (across.length() < 0.01) across.set(1, 0, 0);
+    across.normalize();
+    this.ticks.forEach((tick, i) => {
+      tick.position.copy(i ? end : this.from);
+      tick.quaternion.setFromUnitVectors(UP, across);
+    });
+    this.label.position.copy(this.bar.position);
+    this.label.element.textContent = `${this.length.toFixed(2)} m`;
+  }
+
+  discard() {
+    this.label.element.remove();
+    this.removeFromParent();
+  }
+}
 
 export class Measure {
   constructor(scene) {
     this.group = new THREE.Group();
-    this.group.renderOrder = 10;
     scene.add(this.group);
     this.active = false;
     this.start = null;
-    this.preview = null;
+    this.preview = null; // the line being drawn
     this.count = 0;
   }
 
+  // Pulls a point onto a wall face when it is close to one.
   snap(p, rects) {
     let x = p.x;
     let y = -p.z;
@@ -37,74 +108,44 @@ export class Measure {
     return new THREE.Vector3(x, p.y < 0.1 ? 0.03 : p.y, -y);
   }
 
-  makeLine(a, b) {
-    const g = new THREE.Group();
-    const d = a.distanceTo(b);
-    for (const p of [a, b]) {
-      const dot = new THREE.Mesh(dotGeo, mat);
-      dot.position.copy(p);
-      dot.renderOrder = 10;
-      g.add(dot);
-    }
-    if (d > 0.001) {
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, d, 8), mat);
-      bar.position.lerpVectors(a, b, 0.5);
-      bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-      bar.renderOrder = 10;
-      g.add(bar);
-      const el = document.createElement('div');
-      el.className = 'measure-label';
-      el.textContent = `${d.toFixed(2)} m`;
-      const label = new CSS2DObject(el);
-      label.position.lerpVectors(a, b, 0.5);
-      g.add(label);
-    }
-    return g;
-  }
-
-  discard(g) {
-    if (!g) return;
-    g.traverse(o => {
-      if (o.isCSS2DObject) o.element.remove();
-      if (o.geometry && o.geometry !== dotGeo) o.geometry.dispose();
-    });
-    g.removeFromParent();
-  }
-
+  // The first point starts a line, the second finishes it and returns its length.
   place(point) {
     if (!this.start) {
       this.start = point;
+      this.preview = new Ruler(point);
+      this.group.add(this.preview);
       return null;
     }
-    this.discard(this.preview);
-    this.preview = null;
-    const a = this.start;
-    this.group.add(this.makeLine(a, point));
-    this.start = null;
-    this.count++;
-    return a.distanceTo(point);
+    const { length } = this.finish(point);
+    return length;
   }
 
-  hover(point) {
-    this.discard(this.preview);
+  finish(point) {
+    const line = this.preview;
+    line.stretchTo(point);
+    this.start = null;
     this.preview = null;
-    if (!this.start || !point) return;
-    this.preview = this.makeLine(this.start, point);
-    this.group.add(this.preview);
+    this.count++;
+    return line;
+  }
+
+  // Shows the live length to the pointer. With no point, only the first dot stays.
+  hover(point) {
+    this.preview?.stretchTo(point ?? this.start);
   }
 
   // Drops the point in progress. Returns false if there was nothing to cancel.
   cancel() {
     if (!this.start) return false;
     this.start = null;
-    this.discard(this.preview);
+    this.preview.discard();
     this.preview = null;
     return true;
   }
 
   clear() {
     this.cancel();
-    for (const g of [...this.group.children]) this.discard(g);
+    for (const line of [...this.group.children]) line.discard();
     this.count = 0;
   }
 }

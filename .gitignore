@@ -1,8 +1,24 @@
 # The architect's original drawing has personal contact details in its title block.
 # plans/ground_floor.png is a crop of the lot only and is safe to publish.
 plans/plan1.pdf
+# Answers to questions.html can include where the house will be built.
+plans/answers.json
+
+# Personal /teach workspace: lessons about this code, kept off the repo and the live site.
+MISSION.md
+NOTES.md
+RESOURCES.md
+GLOSSARY.md
+course.html
+lessons/
+reference/
+learning-records/
+assets/
 
 __pycache__/
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
+
+# Blender itself and its working files, used to make the pictures
+.blender/

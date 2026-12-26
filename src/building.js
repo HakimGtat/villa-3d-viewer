@@ -2,191 +2,67 @@
 // plan x maps to world x, plan y maps to world -z, height is world y.
 import * as THREE from '../vendor/three/three.module.js';
 import { CSS2DObject } from '../vendor/three/jsm/renderers/CSS2DRenderer.js';
-import { buildFurniture, plant } from './furniture.js';
-import { makeDoor, applyDoor } from './doors.js';
+import { Batch } from './batch.js';
+import { daylight } from './daylight.js';
+import { applyDoor } from './doors.js';
+import { plant } from './furniture.js';
+import { addBeds } from './garden.js';
+import { lampFitting, lampsOf } from './lamps.js';
+import { buildWalls } from './walls.js';
 
-function canvasTexture(size, draw) {
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  draw(c.getContext('2d'), size);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-}
+const ROOF = 0.2; // thickness of the slab above the ceilings
+const MULLION = 1.3; // widest pane in a glass wall
 
-// Textures repeat once per world unit given by `scale` in floorMesh's UVs.
-function woodTexture() {
-  return canvasTexture(1024, (x, s) => {
-    const planks = 8;
-    const h = s / planks;
-    for (let i = 0; i < planks; i++) {
-      const l = 74 + ((i * 37) % 7);
-      x.fillStyle = `hsl(33, 34%, ${l}%)`;
-      x.fillRect(0, i * h, s, h);
-      x.fillStyle = 'rgba(95,70,45,.22)';
-      x.fillRect(0, i * h, s, 2);
-      x.fillRect(((i * 397) % s), i * h, 2, h);
-    }
-  });
-}
+// Low planting at the foot of the outer walls, clear of every door.
+const BEDS = [
+  [4.8, 8.6, 1.6, 2.35], [13.3, 17.7, 2.6, 3.35], [3.75, 4.5, 2.5, 11.3],
+  [4.05, 4.85, 17.8, 22.9], [5, 13.3, 23.05, 23.8], [17.95, 18.7, 3.5, 12.9],
+];
 
-function tileTexture() {
-  return canvasTexture(512, (x, s) => {
-    x.fillStyle = '#e9e8e4';
-    x.fillRect(0, 0, s, s);
-    x.strokeStyle = '#c8c6c0';
-    x.lineWidth = 6;
-    x.strokeRect(0, 0, s, s);
-  });
-}
-
-function stoneTexture() {
-  return canvasTexture(512, (x, s) => {
-    x.fillStyle = '#e4e0d8';
-    x.fillRect(0, 0, s, s);
-    x.strokeStyle = '#d2cdc3';
-    x.lineWidth = 3;
-    x.strokeRect(0, 0, s, s);
-  });
-}
-
-function gravelTexture() {
-  return canvasTexture(512, (x, s) => {
-    x.fillStyle = '#d3cfc6';
-    x.fillRect(0, 0, s, s);
-    for (let i = 0; i < 2600; i++) {
-      x.fillStyle = `hsl(${40 + (i % 90)}, 8%, ${58 + (i * 13) % 34}%)`;
-      x.beginPath();
-      x.arc((i * 193) % s, (i * 317) % s, 2 + (i % 4), 0, 7);
-      x.fill();
-    }
-  });
-}
-
-function materials() {
-  const floorMat = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.7 });
-  return {
-    wall: new THREE.MeshStandardMaterial({ color: '#f5f3ef', roughness: 0.9 }),
-    wallCut: new THREE.MeshStandardMaterial({ color: '#4c5560', roughness: 0.9 }),
-    // Single-sided and facing down, so a camera above the house (flying into the walkthrough) sees through it.
-    ceiling: new THREE.MeshStandardMaterial({ color: '#fbfaf8', emissive: '#a8a59f', roughness: 0.95 }),
-    frame: new THREE.MeshStandardMaterial({ color: '#6f6a63', roughness: 0.5 }),
-    door: new THREE.MeshStandardMaterial({ color: '#c8a980', roughness: 0.6 }),
-    glass: new THREE.MeshStandardMaterial({ color: '#a9d2e6', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false }),
-    floors: {
-      wood: { mat: floorMat(woodTexture()), scale: 2.4 },
-      tile: { mat: floorMat(tileTexture()), scale: 0.6 },
-      stone: { mat: floorMat(stoneTexture()), scale: 1.2 },
-      gravel: { mat: floorMat(gravelTexture()), scale: 1.5 },
-    },
-  };
-}
-
-function box(x0, x1, y0, y1, h0, h1, mat) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h1 - h0, y1 - y0), mat);
-  m.position.set((x0 + x1) / 2, (h0 + h1) / 2, -(y0 + y1) / 2);
-  m.castShadow = m.receiveShadow = true;
-  return m;
-}
-
-function floorMesh(r, h, spec) {
-  const [x0, x1, y0, y1] = r;
-  const geo = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
-  const pos = geo.attributes.position;
-  const uv = geo.attributes.uv;
-  for (let i = 0; i < pos.count; i++) {
-    uv.setXY(i, (pos.getX(i) + (x0 + x1) / 2) / spec.scale, (pos.getY(i) + (y0 + y1) / 2) / spec.scale);
-  }
-  const m = new THREE.Mesh(geo, spec.mat);
-  m.rotation.x = -Math.PI / 2;
-  m.position.set((x0 + x1) / 2, h, -(y0 + y1) / 2);
-  m.receiveShadow = true;
-  return m;
-}
-
-function buildWall(wall, index, params, height, mats, b) {
-  const [x0, x1, y0, y1] = wall.r;
-  const alongX = x1 - x0 > y1 - y0;
-  const [a0, a1] = alongX ? [x0, x1] : [y0, y1];
-  const [c0, c1] = alongX ? [y0, y1] : [x0, x1];
-  const rect = (p, q) => (alongX ? [p, q, c0, c1] : [c0, c1, p, q]);
-  const capped = [mats.wall, mats.wall, mats.wallCut, mats.wall, mats.wall, mats.wall];
-  const piece = (p, q, h0, h1, mat) => {
-    const top = Math.min(h1, height);
-    if (top <= h0) return;
-    const [px0, px1, py0, py1] = rect(p, q);
-    b.walls.add(box(px0, px1, py0, py1, h0, top, mat ?? (top >= height ? capped : mats.wall)));
-  };
-
-  let cursor = a0;
-  const openings = [...(wall.open ?? [])].sort((p, q) => p.from - q.from);
-  openings.forEach((o, i) => {
-    if (o.from > cursor) {
-      piece(cursor, o.from, 0, height);
-      b.colliders.push(rect(cursor, o.from));
-    }
-    cursor = o.to;
-    if (o.type === 'window') {
-      const sill = o.small ? params.smallSill : params.windowSill;
-      const head = params.windowHead;
-      piece(o.from, o.to, 0, sill);
-      piece(o.from, o.to, head, height);
-      const c = (c0 + c1) / 2;
-      const [gx0, gx1, gy0, gy1] = alongX ? [o.from, o.to, c - 0.02, c + 0.02] : [c - 0.02, c + 0.02, o.from, o.to];
-      if (Math.min(head, height) > sill) {
-        const glass = box(gx0, gx1, gy0, gy1, sill, Math.min(head, height), mats.glass);
-        glass.castShadow = false;
-        b.walls.add(glass);
-      }
-      const t = 0.04;
-      for (const p of [o.from, o.to - t]) piece(p, p + t, sill, head, mats.frame);
-      piece(o.from, o.to, sill, sill + t, mats.frame);
-      piece(o.from, o.to, head - t, head, mats.frame);
-      b.colliders.push(rect(o.from, o.to));
-      return;
-    }
-
-    const head = params.doorHead;
-    piece(o.from, o.to, head, height);
-    if (o.type === 'arch') return;
-
-    const sign = o.swing ?? 1;
-    const edge = sign > 0 ? c1 : c0;
-    const plan = (along, cross) => (alongX ? [along, cross] : [cross, along]);
-    const swing = plan(0, sign);
-    const addDoor = (id, hingeAt, jamb, from, to, pair) => {
-      const door = makeDoor({
-        id, pair, swing,
-        hinge: plan(hingeAt, edge),
-        toJamb: plan(jamb, 0),
-        width: to - from,
-        height: head - 0.02,
-        rect: rect(from, to),
-      }, mats, height);
-      b.doorGroup.add(door.pivot, door.hit);
-      b.doors.push(door);
-    };
-    if (o.type === 'double') {
-      const mid = (o.from + o.to) / 2;
-      addDoor(`${index}:${i}:a`, o.from, 1, o.from, mid, `${index}:${i}`);
-      addDoor(`${index}:${i}:b`, o.to, -1, mid, o.to, `${index}:${i}`);
-    } else if (o.hinge === 'to') {
-      addDoor(`${index}:${i}`, o.to, -1, o.from, o.to);
-    } else {
-      addDoor(`${index}:${i}`, o.from, 1, o.from, o.to);
-    }
-  });
-  if (cursor < a1) {
-    piece(cursor, a1, 0, height);
-    b.colliders.push(rect(cursor, a1));
-  }
+// Texture coordinates are metres; each floor material knows its own real size.
+function floorMesh(r, h, material) {
+  const batch = new Batch();
+  batch.level(material, r, h, 1);
+  const holder = new THREE.Group();
+  batch.addTo(holder, { shadow: false });
+  return holder.children[0];
 }
 
 function clearGroup(group) {
   group.traverse(o => o.geometry?.dispose());
   group.clear();
+}
+
+// A glass wall with slim posts and rails.
+function addGlassWall(r, height, mats, batches) {
+  const [x0, x1, y0, y1] = r;
+  const alongX = x1 - x0 > y1 - y0;
+  const [from, to] = alongX ? [x0, x1] : [y0, y1];
+  const bar = (p, q, h0, h1) => batches.trim.box(mats.frame, alongX ? [p, q, y0, y1] : [x0, x1, p, q], h0, h1);
+  const t = 0.05;
+  batches.solid.box(mats.glass, alongX ? [x0, x1, y0 + 0.03, y1 - 0.03] : [x0 + 0.03, x1 - 0.03, y0, y1], 0, height);
+  bar(from, to, 0, t);
+  bar(from, to, height - t, height);
+  const panes = Math.ceil((to - from) / MULLION);
+  for (let i = 0; i <= panes; i++) {
+    const at = from + (to - from - t) * i / panes;
+    bar(at, at + t, t, height - t);
+  }
+}
+
+// Ceilings, and a roof above them so that sunlight only enters through the windows.
+function addCeilings(floor, params, b) {
+  const { mats } = b;
+  const ceilings = new Batch();
+  const roof = new Batch(); // starts a hair above the ceiling, leaving no gap for the sun
+  const rects = [...floor.rooms, ...(floor.patches ?? [])].flatMap(r => r.rects);
+  for (const [x0, x1, y0, y1] of rects) {
+    ceilings.level(mats.ceiling, [x0, x1, y0, y1], params.ceiling - 0.004, -1);
+    roof.box(mats.outside, [x0 - ROOF, x1 + ROOF, y0 - ROOF, y1 + ROOF], params.ceiling - 0.002, params.ceiling + ROOF);
+  }
+  ceilings.addTo(b.ceilings, { solid: false, shadow: false });
+  roof.addTo(b.ceilings, { solid: false });
+  for (const lamp of lampsOf(floor)) b.ceilings.add(lampFitting(lamp, params.ceiling));
 }
 
 // Builds everything that depends on heights. `cut` lowers walls in dollhouse view.
@@ -197,34 +73,31 @@ export function buildShell(b, floor, params, cut = Infinity) {
   clearGroup(b.doorGroup);
   b.doors = [];
   b.colliders = [];
+  b.mats.applyStyle();
+  daylight.setHeights(params);
+  daylight.setFinishes(room => b.mats.finishOf(room));
   const height = Math.min(params.ceiling, cut);
-  const { mats } = b;
 
-  floor.walls.forEach((wall, i) => buildWall(wall, i, params, height, mats, b));
-  for (const old of b.doors) {
-    const was = previous.get(old.id);
+  const batches = { solid: new Batch(), trim: new Batch(), cornice: new Batch() };
+  buildWalls(floor, params, height, b, batches);
+  for (const door of b.doors) {
+    const was = previous.get(door.id);
     if (was) {
-      old.t = was.t;
-      old.target = was.target;
+      door.t = was.t;
+      door.target = was.target;
     }
-    applyDoor(old);
+    applyDoor(door);
   }
   for (const g of floor.glass ?? []) {
-    const [x0, x1, y0, y1] = g.r;
-    const pane = box(x0, x1, y0, y1, 0, height, mats.glass);
-    pane.castShadow = false;
-    b.walls.add(pane);
+    addGlassWall(g.r, height, b.mats, batches);
     b.colliders.push(g.r);
   }
-
-  const addCeiling = r => {
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(r[1] - r[0], r[3] - r[2]), mats.ceiling);
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.set((r[0] + r[1]) / 2, params.ceiling, -(r[2] + r[3]) / 2);
-    b.ceilings.add(ceil);
-  };
-  for (const room of floor.rooms) room.rects.forEach(addCeiling);
-  for (const p of floor.patches ?? []) p.rects.forEach(addCeiling);
+  batches.solid.addTo(b.walls);
+  // Decoration lets pointer rays through, so it never gets in the way of a door.
+  batches.trim.addTo(b.walls, { solid: false });
+  batches.cornice.addTo(b.ceilings, { solid: false, shadow: false });
+  for (const m of b.walls.children) if (m.material === b.mats.glass) m.castShadow = false;
+  addCeilings(floor, params, b);
 }
 
 function rectsBounds(rects) {
@@ -232,28 +105,33 @@ function rectsBounds(rects) {
     [Infinity, -Infinity, Infinity, -Infinity]);
 }
 
-export function buildFloor(floor, site, params) {
-  const mats = materials();
+// Swaps floor finishes in place, without rebuilding the house.
+export function applyFinishes(b) {
+  for (const m of b.pickables) m.material = b.mats.floor(b.mats.finishOf(m.userData.room).floor);
+  // Thresholds and the porch belong to no room, so they always follow the style.
+  for (const { mesh, kind } of b.patches) mesh.material = b.mats.floor(b.mats.floorOf(kind));
+}
+
+export function buildFloor(floor, site, params, mats) {
   const group = new THREE.Group();
   const walls = new THREE.Group();
   const floors = new THREE.Group();
   const furniture = new THREE.Group();
+  const scenery = new THREE.Group();
+  furniture.userData.standsOnFloor = true; // see contact.js
   const ceilings = new THREE.Group();
   const doorGroup = new THREE.Group();
   const labels = [];
   const pickables = [];
-  group.add(walls, floors, furniture, ceilings, doorGroup);
+  const patches = [];
+  group.add(walls, floors, scenery, furniture, ceilings, doorGroup);
 
-  const slab = new THREE.Mesh(new THREE.PlaneGeometry(site.width, site.depth), new THREE.MeshStandardMaterial({ color: '#dcdcd3', roughness: 1 }));
-  slab.rotation.x = -Math.PI / 2;
-  slab.position.set(site.width / 2, -0.02, -site.depth / 2);
-  slab.receiveShadow = true;
-  floors.add(slab);
+  floors.add(floorMesh([0, site.width, 0, site.depth], -0.02, mats.ground));
 
   for (const room of floor.rooms) {
-    const spec = mats.floors[room.floor];
+    const finish = mats.floor(mats.finishOf(room).floor);
     for (const r of room.rects) {
-      const m = floorMesh(r, 0.01, spec);
+      const m = floorMesh(r, 0.01, finish);
       m.userData.room = room;
       floors.add(m);
       pickables.push(m);
@@ -262,7 +140,9 @@ export function buildFloor(floor, site, params) {
       const b = rectsBounds(room.rects);
       const [lx, ly] = room.labelAt ?? [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2];
       const el = document.createElement('div');
-      el.className = 'room-label';
+      const size = room.rects.reduce((sum, [x0, x1, y0, y1]) => sum + (x1 - x0) * (y1 - y0), 0);
+      // Small rooms lose their label on phones, where the names would overlap.
+      el.className = size < 8 ? 'room-label minor' : 'room-label';
       el.textContent = room.label;
       const label = new CSS2DObject(el);
       label.position.set(lx, 0.6, -ly);
@@ -270,53 +150,39 @@ export function buildFloor(floor, site, params) {
       labels.push(label);
     }
   }
-  for (const p of floor.patches ?? []) {
-    for (const r of p.rects) {
-      floors.add(floorMesh(r, 0.008, mats.floors[p.floor]));
-    }
-  }
+  const addPatch = (r, h, kind) => {
+    const mesh = floorMesh(r, h, mats.floor(mats.floorOf(kind)));
+    floors.add(mesh);
+    patches.push({ mesh, kind });
+  };
+  for (const p of floor.patches ?? []) p.rects.forEach(r => addPatch(r, 0.008, p.floor));
+  for (const r of floor.porch?.rects ?? []) addPatch(r, 0.006, 'stone');
 
-  const curb = new THREE.MeshStandardMaterial({ color: '#c9c6bf', roughness: 0.9 });
+  const edging = new Batch();
   for (const court of floor.courts ?? []) {
     for (const r of court.rects) {
-      floors.add(floorMesh(r, 0.03, mats.floors.gravel));
+      floors.add(floorMesh(r, 0.03, mats.floor('gravel')));
       if (court.curb) {
         const [x0, x1, y0, y1] = r;
         const t = 0.06;
         for (const c of [[x0, x1, y0, y0 + t], [x0, x1, y1 - t, y1], [x0, x0 + t, y0, y1], [x1 - t, x1, y0, y1]]) {
-          floors.add(box(c[0], c[1], c[2], c[3], 0, 0.15, curb));
+          edging.box(mats.curb, c, 0, 0.15);
         }
       }
     }
     const g = new THREE.Group();
     plant(g, 1.7);
     g.position.set(court.plant[0], 0.03, -court.plant[1]);
-    furniture.add(g);
+    scenery.add(g);
   }
 
-  if (floor.porch) {
-    const p = floor.porch;
-    const stone = new THREE.MeshStandardMaterial({ color: '#d9d4ca', roughness: 0.9 });
-    for (const r of p.rects) floors.add(box(r[0], r[1], r[2], r[3], -0.02, 0.005, stone));
-  }
+  edging.addTo(floors);
+  addBeds(scenery, BEDS, { seed: 9, gap: 0.36, scale: 0.9 });
 
   group.position.y = floor.elevation;
   group.updateMatrixWorld(true);
-  const footprints = [];
-  for (const item of floor.furniture) {
-    const m = buildFurniture(item);
-    const key = `${item.type}@${item.x},${item.y}`;
-    m.userData.furniture = { key, type: item.type };
-    furniture.add(m);
-    if (item.type === 'rug') continue;
-    m.updateMatrixWorld(true);
-    const bb = new THREE.Box3().setFromObject(m);
-    let rect = [bb.min.x, bb.max.x, -bb.max.z, -bb.min.z];
-    if (item.type === 'plant') rect = [item.x - 0.22, item.x + 0.22, item.y - 0.22, item.y + 0.22];
-    footprints.push({ key, type: item.type, rect, height: bb.max.y });
-  }
-
-  const b = { group, walls, floors, furniture, ceilings, doorGroup, doors: [], colliders: [], labels, pickables, footprints, allFootprints: footprints, mats };
+  // Furniture is added by furnish.js, from the design.
+  const b = { group, walls, floors, scenery, furniture, ceilings, doorGroup, doors: [], colliders: [], labels, pickables, patches, footprints: [], items: new Map(), mats };
   buildShell(b, floor, params);
   return b;
 }

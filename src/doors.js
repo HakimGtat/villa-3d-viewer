@@ -1,7 +1,38 @@
 // Hinged doors. A door is open or closed by `target`; `t` animates between them.
 import * as THREE from '../vendor/three/three.module.js';
+import { Batch } from './batch.js';
 
 const SWING_TIME = 0.4;
+const THICK = 0.04;
+
+// Raised borders round two panels, and a lever handle, on both faces of a leaf.
+// Only the parts below `h` are made, because lowered walls cut doors down too.
+function decorate(pivot, width, height, h, mats) {
+  const batch = new Batch();
+  const edge = 0.13; // from the leaf's edge to a panel
+  const bead = 0.018;
+  const middle = 0.95; // the rail between the panels
+  for (const face of [-1, 1]) {
+    const strip = (x0, x1, h0, h1, material = mats.doorEdge, reach = 0.008) => {
+      const [near, far] = [THICK / 2, THICK / 2 + reach].map(v => v * face).sort((a, b) => a - b);
+      if (h1 <= h) batch.box(material, [x0, x1, near, far], h0, h1);
+    };
+    for (const [low, high] of [[0.2, middle - 0.08], [middle + 0.12, height - edge]]) {
+      strip(edge, width - edge, low, low + bead);
+      strip(edge, width - edge, high - bead, high);
+      strip(edge, edge + bead, low + bead, high - bead);
+      strip(width - edge - bead, width - edge, low + bead, high - bead);
+    }
+    strip(width - 0.085, width - 0.045, middle - 0.07, middle + 0.09, mats.metal, 0.008); // plate
+    strip(width - 0.075, width - 0.055, middle, middle + 0.02, mats.metal, 0.05); // neck
+  }
+  // The levers stand clear of the leaf, joined to it by the necks.
+  for (const y of [-0.075, 0.055]) {
+    if (middle + 0.02 <= h) batch.box(mats.metal, [width - 0.17, width - 0.055, y, y + 0.02], middle, middle + 0.02);
+  }
+  // Rays pass through, so a click always lands on the leaf itself.
+  batch.addTo(pivot, { solid: false });
+}
 
 function yawOf([dx, dy]) {
   // Yaw that points local +x along a plan direction (plan y is world -z).
@@ -14,15 +45,11 @@ export function makeDoor(spec, mats, cutHeight) {
   const pivot = new THREE.Group();
   pivot.position.set(hinge[0], 0.01, -hinge[1]);
 
-  const leaf = new THREE.Mesh(new THREE.BoxGeometry(width, h, 0.04), mats.door);
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(width, h, THICK), mats.door);
   leaf.position.set(width / 2, h / 2, 0);
   leaf.castShadow = leaf.receiveShadow = true;
   pivot.add(leaf);
-  if (h > 1.05) {
-    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.1), mats.frame);
-    handle.position.set(width - 0.1, 1.0, 0);
-    pivot.add(handle);
-  }
+  decorate(pivot, width, height, h, mats);
 
   const closedYaw = yawOf(toJamb);
   let delta = yawOf(swing) - closedYaw;

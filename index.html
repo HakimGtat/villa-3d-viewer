@@ -2,65 +2,318 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Villa Floor Plan</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>Villa in 3D</title>
+  <meta name="description" content="Walk through a villa built to scale from the architect's drawing, then furnish it your way.">
+  <meta name="theme-color" content="#0d6153">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Villa in 3D">
+  <meta property="og:description" content="Walk through a villa built to scale from the architect's drawing, then furnish it your way.">
+  <!-- Some apps only show the picture when this is a full https:// address. -->
+  <meta property="og:image" content="icons/preview.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="fonts/familjen-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/scene.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/panels.css">
+  <link rel="stylesheet" href="styles/design.css">
+  <link rel="stylesheet" href="styles/dialogs.css">
 </head>
 <body>
-  <div id="stage"></div>
-  <div id="loading">Building model…</div>
+  <!-- The 3D view draws itself in here. -->
+  <main id="stage" aria-label="3D view of the villa"></main>
 
-  <aside class="panel top-left">
-    <h1>Villa</h1>
-    <div id="floor-tabs" class="row"></div>
-    <button id="rooms-toggle" class="link">Hide rooms</button>
-    <nav id="room-list" aria-label="Rooms"></nav>
-  </aside>
-
-  <nav class="panel top-right" aria-label="View controls">
-    <div class="row">
-      <button id="walk" class="chip">Walk through</button>
-      <button id="reset-view" class="chip">Reset view</button>
-      <button id="labels" class="chip">Labels</button>
-      <button id="overlay" class="chip">Plan overlay</button>
-      <button id="measure" class="chip">Measure</button>
-      <button id="measure-clear" class="chip" hidden>Clear</button>
-      <button id="doors" class="chip">Open all doors</button>
-      <button id="restore" class="chip" hidden>Restore furniture</button>
-      <button id="settings" class="chip">Assumptions</button>
-      <button id="cinematic" class="chip">Cinematic</button>
-    </div>
-    <section id="settings-panel" hidden>
-      <div class="settings-head">
-        <h2>Not on the plan</h2>
-        <button id="guess-all" class="link">Guess all</button>
-      </div>
-      <div id="settings-rows"></div>
-    </section>
-  </nav>
-
-  <aside class="panel bottom-left">
-    <canvas id="minimap" aria-label="Floor plan map. Click to walk to a spot."></canvas>
-    <button id="map-toggle" class="link">Hide map</button>
-  </aside>
-
-  <div class="bottom-bar">
-    <div class="panel-inline slider">
-      <label id="mode-label" for="mode-range"></label>
-      <input id="mode-range" type="range">
-      <output id="mode-value" for="mode-range"></output>
-    </div>
-    <p id="hint"></p>
+  <div id="loading" role="status">
+    <!-- The villa's own walls, seen from above. -->
+    <svg viewBox="4 -.6 16 24.4" aria-hidden="true"><path pathLength="1" d="M4.7 23.2V14.2M4.6 23.1H9M8.9 23.2V16.8M4.6 16.9H17.9M6.9 16.8V14.4M4.6 14.3H8.4M7.5 14.2V12.6M6.4 12.5H8M6.5 12.6V7.8M4.9 7.9H15M5 8V2.6M4.9 2.7H13.7M9.2 6.4V2.6M9.1 5.9H13.7M11.4 7.8V2.6M13.6 6V0M13.6 16.8V12.4M15.2 12.5H17.9M17.8 22.2V12.4M13.1 22.2V17M13 22.1H17.9M11.4 21V18.6M11.3 20.9H13M11.3 18.7H13M9 19.9H11.3M16.1 12.4V8.6M15 8.5H19.4M15.1 8.6V4.4M13.7 4.3H19.4M19.3 8.6V0M13.5 0.1H19.4"/></svg>
+    <p>Building the villa</p>
+    <noscript>This page needs JavaScript to draw the house.</noscript>
   </div>
 
-  <div id="crosshair" hidden></div>
-  <div id="prompt" hidden></div>
-  <div id="room-now" hidden></div>
-  <div id="room-card" hidden></div>
-  <div id="notice" hidden></div>
-  <div id="cinema-hint">Press C or Esc to bring the controls back</div>
+  <!-- Every control lives in here. body.cinematic hides the whole block. -->
+  <div id="ui">
+
+    <header id="topbar">
+      <div class="bar surface">
+        <strong id="home-name">Villa</strong>
+        <button id="rooms-button" class="button bare" aria-expanded="false" aria-controls="rooms-panel">
+          <svg class="icon"><use href="#i-plan"/></svg><span id="rooms-button-text">Rooms</span>
+        </button>
+      </div>
+
+      <div id="time" class="surface">
+        <label for="time-range"><span class="sr">Time of day</span><output id="time-text" for="time-range"></output></label>
+        <input id="time-range" type="range">
+      </div>
+
+      <div class="bar surface">
+        <button id="questions-button" class="button bare" aria-label="Questionnaire" title="Questionnaire" hidden>
+          <svg class="icon"><use href="#i-form"/></svg><span>Questionnaire</span>
+        </button>
+        <a id="renders-link" class="button bare" href="renders.html" aria-label="Pictures" title="Realistic pictures">
+          <svg class="icon"><use href="#i-photo"/></svg><span>Pictures</span>
+        </a>
+        <button id="view-button" class="button bare" aria-label="View" aria-expanded="false" aria-controls="view-panel">
+          <svg class="icon"><use href="#i-sliders"/></svg><span>View</span>
+        </button>
+        <button id="share-button" class="button bare" aria-label="Share">
+          <svg class="icon"><use href="#i-share"/></svg><span>Share</span>
+        </button>
+        <button id="help-button" class="icon-button" aria-label="Help" title="Help (?)">
+          <svg class="icon"><use href="#i-help"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Messages that come and go, stacked under the top bar. -->
+    <div id="messages">
+      <div id="visiting" class="surface" hidden>
+        <p>You are visiting <strong id="visiting-name"></strong></p>
+        <button id="make-mine" class="button main">Make it mine</button>
+      </div>
+      <div id="notice" class="surface" role="status" aria-live="polite"></div>
+    </div>
+
+    <section id="rooms-panel" class="panel surface" tabindex="-1" aria-label="Rooms" hidden>
+      <div class="panel-head">
+        <h2>Rooms</h2>
+        <button class="icon-button" data-close aria-label="Close rooms"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="rooms-body">
+        <figure id="map">
+          <canvas id="minimap" role="img" aria-label="Map of the villa. The list of rooms does the same job."></canvas>
+          <figcaption id="map-caption"></figcaption>
+        </figure>
+        <ul id="room-list" class="scroll"></ul>
+      </div>
+    </section>
+
+    <section id="view-panel" class="panel surface scroll" tabindex="-1" aria-label="View" hidden>
+      <div class="panel-head">
+        <h2>View</h2>
+        <button class="icon-button" data-close aria-label="Close view options"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <button id="labels" class="row switch"><svg class="icon"><use href="#i-tag"/></svg><span>Room names</span></button>
+      <button id="overlay" class="row switch"><svg class="icon"><use href="#i-plan"/></svg><span>Architect's drawing</span></button>
+      <button id="doors" class="row"><svg class="icon"><use href="#i-door"/></svg><span id="doors-text">Open all doors</span></button>
+      <button id="measure" class="row"><svg class="icon"><use href="#i-ruler"/></svg><span>Measure a distance</span></button>
+      <button id="reset-view" class="row"><svg class="icon"><use href="#i-overview"/></svg><span>See the whole house</span></button>
+      <button id="cinematic" class="row"><svg class="icon"><use href="#i-hide"/></svg><span>Hide the controls</span></button>
+      <div id="cut-row" class="slider-row">
+        <label for="cut-range">Wall height</label><output id="cut-text" for="cut-range"></output>
+        <input id="cut-range" type="range" min="0.3" step="0.05">
+      </div>
+      <div id="fov-row" class="slider-row">
+        <label for="fov-range">How wide you see</label><output id="fov-text" for="fov-range"></output>
+        <input id="fov-range" type="range" min="50" max="120" step="1">
+      </div>
+      <details id="heights">
+        <summary class="row"><svg class="icon"><use href="#i-height"/></svg><span>Ceiling and windows</span><svg class="icon chevron"><use href="#i-down"/></svg></summary>
+        <p class="quiet">The drawing shows widths but no heights, so these are guesses. If you know a real height, set it here.</p>
+        <div id="height-rows"></div>
+        <button id="heights-reset" class="button small-text bare">Use all the guesses</button>
+      </details>
+    </section>
+
+    <div id="crosshair" hidden></div>
+    <button id="prompt" class="surface" tabindex="-1" hidden><span id="prompt-text"></span><kbd>E</kbd></button>
+    <div id="room-card" class="surface" hidden><strong></strong><span></span></div>
+
+    <!-- Follows the selected piece of furniture. -->
+    <div id="piece" class="surface" role="toolbar" aria-label="Selected furniture" hidden>
+      <div class="piece-actions">
+        <button id="piece-turn"><svg class="icon"><use href="#i-turn"/></svg><span>Turn</span></button>
+        <button id="piece-lift" aria-expanded="false"><svg class="icon"><use href="#i-lift"/></svg><span>Height</span></button>
+        <button id="piece-copy"><svg class="icon"><use href="#i-copy"/></svg><span>Copy</span></button>
+        <button id="piece-color" aria-expanded="false"><svg class="icon"><use href="#i-drop"/></svg><span>Colour</span></button>
+        <button id="piece-width" aria-expanded="false"><svg class="icon"><use href="#i-width"/></svg><span>Width</span></button>
+        <button id="piece-delete" class="danger"><svg class="icon"><use href="#i-trash"/></svg><span>Delete</span></button>
+      </div>
+      <div id="piece-colors" hidden></div>
+      <div id="piece-lift-row" class="slider-row" hidden>
+        <label for="piece-lift-range">Height</label><output id="piece-lift-text" for="piece-lift-range"></output>
+        <input id="piece-lift-range" type="range" step="0.01">
+      </div>
+      <div id="piece-width-row" class="slider-row" hidden>
+        <label for="piece-width-range">Width</label><output id="piece-width-text" for="piece-width-range"></output>
+        <input id="piece-width-range" type="range" step="0.1">
+      </div>
+    </div>
+
+    <!-- Stacked from the bottom of the screen upwards. -->
+    <div id="bottom">
+      <div id="strip" class="surface" hidden>
+        <p id="strip-text"></p>
+        <button id="strip-action" class="button small-text bare" hidden></button>
+        <button id="strip-close" class="icon-button"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+
+      <section id="design-panel" class="surface" aria-label="Design" hidden>
+        <div class="design-head">
+          <button id="undo" class="icon-button" aria-label="Undo" title="Undo"><svg class="icon"><use href="#i-undo"/></svg></button>
+          <button id="redo" class="icon-button" aria-label="Redo" title="Redo"><svg class="icon"><use href="#i-redo"/></svg></button>
+          <div class="segments" role="group" aria-label="How to see the house">
+            <button id="view-above" title="From above">Above</button>
+            <button id="view-3d">3D</button>
+            <button id="view-walk">Walk</button>
+          </div>
+          <button id="more-button" class="icon-button" aria-label="More design actions" aria-expanded="false" aria-controls="more-panel"><svg class="icon"><use href="#i-more"/></svg></button>
+          <button id="design-fold" class="icon-button" aria-label="Show or hide the design panel" aria-expanded="true"><svg class="icon chevron"><use href="#i-down"/></svg></button>
+        </div>
+        <div id="more-panel" class="surface" tabindex="-1" hidden>
+          <button id="empty-house" class="row"><svg class="icon"><use href="#i-trash"/></svg><span>Empty the house</span></button>
+          <button id="furniture-back" class="row"><svg class="icon"><use href="#i-design"/></svg><span>Put the furniture back</span></button>
+          <button id="start-over" class="row"><svg class="icon"><use href="#i-turn"/></svg><span>Start over</span></button>
+        </div>
+        <div id="design-body">
+          <div class="tabs" role="tablist" aria-label="What to design">
+            <button role="tab" id="tab-furniture" aria-controls="pane-furniture">Furniture</button>
+            <button role="tab" id="tab-style" aria-controls="pane-style">Style</button>
+            <button role="tab" id="tab-rooms" aria-controls="pane-rooms">Rooms</button>
+          </div>
+          <div id="pane-furniture" class="pane" role="tabpanel" aria-labelledby="tab-furniture">
+            <div class="search">
+              <svg class="icon"><use href="#i-search"/></svg>
+              <input id="search" type="search" placeholder="Search furniture" aria-label="Search furniture" autocomplete="off">
+            </div>
+            <div id="categories" class="scroll" role="group" aria-label="Kinds of furniture"></div>
+            <div id="cards" class="scroll"></div>
+          </div>
+          <div id="pane-style" class="pane scroll" role="tabpanel" aria-labelledby="tab-style">
+            <p class="quiet">A style sets the floors and walls of the whole house.</p>
+            <div id="styles"></div>
+          </div>
+          <div id="pane-rooms" class="pane scroll" role="tabpanel" aria-labelledby="tab-rooms">
+            <label for="finish-room">Room</label>
+            <select id="finish-room"></select>
+            <h3 id="floor-title">Floor</h3>
+            <div id="floors" class="swatches" role="group" aria-labelledby="floor-title"></div>
+            <h3 id="paint-title">Walls</h3>
+            <div id="paints" class="swatches" role="group" aria-labelledby="paint-title"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tour-bar" class="surface" aria-label="Tour" hidden>
+        <div class="tour-text" aria-live="polite"><h2 id="tour-title"></h2><p id="tour-words"></p></div>
+        <div id="tour-progress" role="img"></div>
+        <div class="tour-buttons">
+          <button id="tour-stop" class="button bare"><svg class="icon"><use href="#i-close"/></svg><span>End tour</span></button>
+          <span class="spacer"></span>
+          <button id="tour-prev" class="button"><svg class="icon"><use href="#i-prev"/></svg><span>Back</span></button>
+          <button id="tour-next" class="button main"><span>Next</span><svg class="icon"><use href="#i-next"/></svg></button>
+        </div>
+      </section>
+
+      <nav id="dock" class="surface" aria-label="Main">
+        <button data-mode="overview"><svg class="icon"><use href="#i-overview"/></svg><span>Overview</span></button>
+        <button data-mode="walk"><svg class="icon"><use href="#i-walk"/></svg><span>Walk</span></button>
+        <button data-mode="tour"><svg class="icon"><use href="#i-tour"/></svg><span>Tour</span></button>
+        <button data-mode="design"><svg class="icon"><use href="#i-design"/></svg><span>Design</span></button>
+      </nav>
+    </div>
+
+    <section id="welcome" class="surface" aria-labelledby="welcome-title" tabindex="-1" hidden>
+      <div class="welcome-words">
+        <h1 id="welcome-title">Come in and look around</h1>
+        <p>This is a villa, built to scale from the architect's drawing. Walk through it, then furnish it your way.</p>
+      </div>
+      <div class="choices">
+        <button id="welcome-tour" class="choice main"><svg class="icon"><use href="#i-tour"/></svg><span><strong>Take the tour</strong>See the best rooms in order</span></button>
+        <button id="welcome-look" class="choice"><svg class="icon"><use href="#i-overview"/></svg><span><strong>Look around</strong>Turn the house, step into a room</span></button>
+        <button id="welcome-design" class="choice"><svg class="icon"><use href="#i-design"/></svg><span><strong>Make it yours</strong>Move furniture, change colours</span></button>
+      </div>
+      <a id="welcome-renders" class="button bare" href="renders.html"><svg class="icon"><use href="#i-photo"/></svg><span>See the realistic pictures</span></a>
+      <button id="welcome-questions" class="button bare" hidden><svg class="icon"><use href="#i-form"/></svg><span>Fill in what the drawing leaves out</span></button>
+    </section>
+  </div>
+
+  <p id="cinema-hint">Press C or Esc to bring the controls back</p>
+
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <div class="panel-head">
+      <h2 id="share-title">Share your home</h2>
+      <button class="icon-button" data-close aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <label for="name-input">Name your home</label>
+    <input id="name-input" type="text" maxlength="40" placeholder="Our dream villa" autocomplete="off">
+    <label for="link-text">Link to this design</label>
+    <div class="link-line">
+      <input id="link-text" type="text" readonly>
+      <button id="copy-link" class="button main"><svg class="icon"><use href="#i-link"/></svg><span>Copy link</span></button>
+    </div>
+    <p class="quiet">The whole design is inside the link. Nothing is stored online, so if you change something later, send a new link.</p>
+    <div class="dialog-buttons">
+      <button id="send-link" class="button" hidden><svg class="icon"><use href="#i-share"/></svg><span>Send to someone</span></button>
+      <button id="save-picture" class="button"><svg class="icon"><use href="#i-camera"/></svg><span>Save a picture</span></button>
+    </div>
+    <p id="share-status" class="quiet" role="status"></p>
+  </dialog>
+
+  <dialog id="replace-dialog" aria-labelledby="replace-title">
+    <h2 id="replace-title">Replace your own design?</h2>
+    <p>You already have a design saved in this browser. Keeping this one replaces it, and that cannot be undone.</p>
+    <div class="dialog-buttons">
+      <button id="replace-cancel" class="button">Keep my own</button>
+      <button id="replace-confirm" class="button main">Replace it</button>
+    </div>
+  </dialog>
+
+  <!-- Only on the owner's computer: see src/ui/questionnaire.js -->
+  <dialog id="questions-dialog" aria-label="Questionnaire">
+    <iframe id="questions-frame" title="Questionnaire about the floor plan"></iframe>
+  </dialog>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="panel-head">
+      <h2 id="help-title">How to get around</h2>
+      <button class="icon-button" data-close aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="help-body"></div>
+  </dialog>
+
+  <!-- Icons, drawn once here and used by name: <use href="#i-walk"/> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-overview" viewBox="0 0 24 24"><path d="M12 3 21 8v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4.2" r="1.9"/><path d="m9 21 2.5-6.5L9.8 12l1-4.5L14 9l1.2 2.5L18 12.5M10.8 7.5 7.5 9.5 7 13M11.5 14.5l3 2L16 21"/></symbol>
+    <symbol id="i-tour" viewBox="0 0 24 24"><circle cx="6" cy="18.5" r="2.2"/><path d="M8.2 18.5H15a3.3 3.3 0 0 0 0-6.6H9a3.3 3.3 0 0 1-.8-6.5M18 9c-2-2.2-3-3.5-3-4.8a3 3 0 0 1 6 0C21 5.5 20 6.8 18 9z"/></symbol>
+    <symbol id="i-design" viewBox="0 0 24 24"><path d="M5.5 11V8a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2"/></symbol>
+    <symbol id="i-plan" viewBox="0 0 24 24"><path d="M4 4h16v16h-5M11 20H4V4M4 12h6M14 12h6M12 4v4"/></symbol>
+    <symbol id="i-form" viewBox="0 0 24 24"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8.5 13.5l2.2 2.2 4.8-4.8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7h14v-7"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.45-1.2.9-1.2 1.8M12 16.7v.1"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 7h13l5 5-5 5H3zM7 12h6"/></symbol>
+    <symbol id="i-door" viewBox="0 0 24 24"><path d="M4 21h16M6 21V3h8v18M14 5l4 2v14M11 12v.1"/></symbol>
+    <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M2.5 8.5h19v7h-19zM6.5 8.5v3M10.5 8.5v4M14.5 8.5v3M18 8.5v4"/></symbol>
+    <symbol id="i-hide" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-height" viewBox="0 0 24 24"><path d="M4 3h16M4 21h16M12 6.5v11M9 9l3-3 3 3M9 15l3 3 3-3"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path stroke-width="2.8" d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+    <symbol id="i-turn" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.3M20 4.5v4.8h-4.8"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM15 9V4H4v11h5"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3c3.5 4 6 7 6 10.5a6 6 0 0 1-12 0C6 10 8.5 7 12 3z"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.2v.01"/></symbol>
+    <symbol id="i-lift" viewBox="0 0 24 24"><path d="M4 21h16M12 17V3M8 7l4-4 4 4M8 13l4 4 4-4"/></symbol>
+    <symbol id="i-width" viewBox="0 0 24 24"><path d="M3 4v16M21 4v16M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  </svg>
 
   <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
-  <script type="module" src="src/main.js"></script>
+  <script type="module" src="src/main.js" onerror="import('./src/ui/error.js').then(m => m.showError())"></script>
 </body>
 </html>

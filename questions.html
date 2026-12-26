@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What the drawing doesn't say</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/questions.css">
+</head>
+<body class="questions">
+  <header>
+    <div>
+      <h1>What the drawing doesn't say</h1>
+      <p class="quiet">Fill in what you know, in metres. Leave a box empty and the villa keeps the guess shown in grey.</p>
+    </div>
+    <p id="progress" class="quiet" aria-live="polite"></p>
+    <button id="download" class="button">Download a copy</button>
+    <a id="back" class="button main" href="./">Go to the villa</a>
+  </header>
+
+  <main>
+    <section id="plan-box" aria-label="Floor plan">
+      <div id="plan"><img src="plans/ground_floor.png" alt="The architect's ground floor plan"></div>
+    </section>
+    <form id="list" autocomplete="off"></form>
+  </main>
+
+  <script type="module" src="src/questions/page.js"></script>
+</body>
+</html>

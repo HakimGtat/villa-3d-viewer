@@ -1,0 +1,100 @@
+# How the viewer is put together
+
+Plain HTML, CSS and ES modules, Three.js r170 vendored, no build step, no npm. Everything a visitor can change lives in one object, the **design**. Controls change the design; the design announces the change; the 3D view redraws. Nothing else holds a copy.
+
+```
+page controls (src/ui/) ──calls──▶ App / Design / Editor / Tour
+        ▲                                   │
+        └────────── events ◀────────────────┘──▶ 3D modules
+```
+
+## Files
+
+| File | Job |
+| --- | --- |
+| `src/main.js` | Start-up: load data, restore or open a shared design, start the app |
+| `src/app.js` | `App`: view state, input routing, doors, room info, navigation. No page elements. |
+| `src/design.js` | `Design`: the state, undo, saving, share links |
+| `src/editor.js` | `Editor`: select, drag, snap, add, duplicate, remove furniture |
+| `src/catalog.js` | `CATALOG`, `CATEGORIES`: what can be placed, with sizes |
+| `src/furniture.js` | `buildFurniture`, `boundsOf`, `footprintOf`, `disposeFurniture`, `plant` |
+| `src/furniture/` | How each piece is made: one file per family, plus `kit.js` (building blocks), `models.js` (GLB files), `surfaces.js` (materials) |
+| `src/furnish.js` | Keeps furniture meshes in step with the design |
+| `src/materials.js` | `FLOORS`, `PAINTS`, `STYLES`, `Materials` |
+| `src/building.js` | Floors, labels and the shell, from `data/house.json` |
+| `src/walls.js`, `src/batch.js` | Wall pieces with each room's own paint; merging many boxes into few meshes |
+| `src/environment.js`, `src/sky.js` | `Environment`: sun, moon, sky photos, reflections and exposure for a given hour |
+| `src/daylight.js`, `src/daylight-worker.js` | Daylight indoors, worked out in the background: bright by the windows, softer further in |
+| `src/contact.js` | Soft shadows on the floor under furniture |
+| `src/lamps.js`, `src/garden.js` | Evening lamp light, worked out on the plan so it stops at walls; garden wall and planting |
+| `src/landscape.js` | Everything beyond: lawn, street, hedges, trees, hills and haze |
+| `src/lift-handle.js` | The up and down arrows above a selected piece |
+| `src/engine.js` | `Engine`: renderer, post-processing, `snapshot()` |
+| `src/controls.js` | `Views`: orbit, walking, camera moves, `walkTo` |
+| `src/pathfinding.js`, `src/joystick.js` | Finding a way round furniture; the touch walking pad |
+| `src/tour.js` | `Tour`: the guided walk |
+| `src/doors.js`, `src/measure.js`, `src/validate.js` | Doors, measuring, layout check |
+| `src/ui/` | Every page control. Starts at `index.js`, `initUI(app)`. |
+
+## The design
+
+`app.design.state` = `{ name, style, time, heights, finishes, items }`. Read it freely, never write to it. Change it with `setName`, `setTime(hour)`, `setStyle(id)`, `setFinish(roomId, { floor?, wall? })` (`null` goes back to the style), `setHeight(key, metres | null)`, `resetHeights()`, `addItem`, `updateItem(id, patch)`, `removeItem`, `clearItems`, `resetItems`, `reset()`, `undo()`, `redo()`; read `canUndo`, `canRedo`, `isGuess(key)`, `heights()`. Wrap a gesture such as a slider drag in `begin()` and `commit()` so it is one undo step; `cancel()` puts it back. It fires `change` with `detail.kind`: `name | time | style | finishes | heights | items | history | all`.
+
+- An item is `{ id, type, x, y, rot, floor, w?, d?, color? }` in plan metres. `rot` is degrees, 0 faces plan -y. `x, y` is the centre.
+- Original pieces have ids like `sofa@5.25,5.4`. Finish ids, style ids and furniture types end up in share links, so **never rename or remove one**; adding is fine.
+- `roomId(room)` from `design.js` names a room.
+- Share links are untrusted input: `unpack()` checks everything. Show names with `textContent`, never `innerHTML`.
+
+## App
+
+State: `tool` (`look | design | measure`), `walking`, `cinematic`, `labelsOn`, `overlayOn`, `cut`, `fov`, `currentRoom`, `anyDoorOpen`, `sharedName` (set when opened from a share link, else null; that design is not saved until `design.persist = true`).
+Calls: `setTool`, `setCinematic`, `setLabels`, `setOverlay`, `setCut(m)`, `setFov(deg)`, `setAllDoors(open)`, `goToRoom(room)`, `goTo(x, y)`, `enterWalkDefault()`, `views.exitWalk()`, `views.resetView()`, `measure.clear()`, `roomInfo(room)`, `shareLink()` (async, returns the address), `engine.snapshot()` (async, PNG blob), `engine.setQuality('auto' | 'high' | 'low')`, `validate()`.
+Events: `change`; `frame` (every frame); `room` (room or null); `hover` (`{ title, text, x, y }` or null); `prompt` (text or null, the walking door prompt); `notice` (short message); `groundtap` (`{ room, x, y }`, a tap on the floor while walking).
+
+## Editor
+
+`selected`, `item`, `select(id | null)`, `add(type)` (finds a free spot), `dragIn(type, pointerEvent)` (call while the pointer is down, to drag from the catalogue), `rotate(deg)`, `duplicate()`, `remove()`, `restyle({ w?, d?, color? })`. Fires `change`. A dragged piece is always at a spot where `fits()` is true: `settle()` slides it along walls and furniture, and it waits where it is when the pointer has no free spot near it.
+
+`app.designView` is `'above'` (straight down, dragging the floor slides the view), `'3d'` (tilted, dragging turns it) or `'walk'` (on foot). An item's optional `lift` is its height in metres above where it normally rests; `src/lift-handle.js` draws the arrows that change it; change it with `app.setDesignView(view)`.
+
+## Tour
+
+`playing`, `index`, `stops` (`[{ title, text }]`), `start()`, `stop()`, `next()`, `prev()`. Fires `change`. `update(dt)` runs every frame.
+
+## Finishes and catalogue
+
+- `FLOORS[id] = { name, swatch, outdoor? }`, `swatch` is any CSS background. Skip `outdoor` ones in pickers.
+- `PAINTS[id] = { name, color }`. `STYLES[id] = { name, blurb, swatch: [3 colours] }`.
+- `CATALOG[type] = { name, category, w, d, h, sizes?, tint?, wall?, loose?, rests?, top?, hangs?, model?, thumb? }`, explained at the top of `src/catalog.js`. `thumb` is an image path, if there is one. `CATEGORIES = [{ id, name }]`.
+
+## Checking your work
+
+Open `http://localhost:8000/?fresh` (starts from the default design and saves nothing). `app.validate()` returns `[]`: the default layout must pass, a visitor's own design may not. `tools/thumbnails.html` redraws the catalogue pictures. The browser pane may not animate; drive it with `app.scene.updateMatrixWorld(true); app.tick(0.05); app.engine.render()`.
+
+## The questionnaire
+
+`questions.html` asks for what the drawing leaves out. It works as a page of its own and shares only the styles and `src/ui/dom.js`. `src/ui/questionnaire.js` shows it in a window over the house: from the Questionnaire button, and by itself the first time a new drawing is found in `plans/`. It only appears on localhost, so visitors to the website never see it. The questions are in `src/questions/questions.js`. `serve.py` saves the answers in `plans/answers.json` (git-ignored, because it can hold the plot's location) as `{ "W1.sill": "0.90", ... }`. The villa does not read that file: answers are copied into `data/house.json` by hand.
+
+## The realistic pictures
+
+These are made on the owner's computer with Blender, not in the browser. Blender and everything it needs live in `.blender/` (git-ignored). `tools/render/` holds the scripts:
+
+| File | Job |
+| --- | --- |
+| `villa.py` | The outside pictures: builds the house from `data/house.json`, adds the exterior and garden, and makes a picture |
+| `kit.py` | Building blocks for `villa.py`: solids, materials, lights, plants |
+| `fetch.py` | Downloads the full-detail plants, surfaces and skies for `villa.py` (CC0, Poly Haven) |
+| `rooms.py` | The six room pictures: puts the furniture in each room, sets the camera, and makes a picture |
+| `room_shell.py` | The empty rooms from `data/house.json`: walls, windows, doors, floors and daylight |
+| `room_things.py` | The furniture of the room pictures, one function per piece |
+| `room_soft.py` | Makes the cushions, bedding and curtains once, by simulating cloth |
+| `room_kit.py` | Building blocks for the room files: materials, rounded solids, scanned models |
+| `room_fetch.py` | Downloads what the rooms need (CC0, listed in `ROOMS_CREDITS.md`) |
+| `export.js`, `receive.py` | Send the web page's furniture to `.blender/furniture.glb`. Only the older room views in `villa.py` used it; the current pictures don't |
+| `thumbs.py` | Makes the small pictures in `renders/thumbs/` |
+
+Walls, doors and windows sit where the drawing has them. The roof, cladding, lamps, terrace and garden are written in `villa.py`, the black and white interiors in `rooms.py`, and both are our own design. The furniture is made for the pictures and is not the furniture of the 3D villa. What shows through the windows from outside is a simple stand-in (`staging()` in `villa.py`), so it does not match the room pictures. A change in the data shows only after rendering again.
+
+`docs/picture-brief.md` says what makes such a picture look like a photo, with sources, and gives each room its colours, furniture and camera. Read it before making new ones.
+
+`villa.py --view front|corner|porch|terrace --time day|sunset|night --out renders/<view>-<time>.jpg` makes one outside picture, and `rooms.py --room <room> --samples 1024 --out renders/<room>-day.jpg` one room. The full commands are at the top of each file. Run `thumbs.py` afterwards, then check that the texts in `views.js` still match. `renders.html` shows them, with `src/renders/main.js` (the tour) and `src/renders/views.js` (the list). It shares only styles with the villa. `tools/sky.py` and `tools/trees.py` make the sky photos and the light trees of the web page.

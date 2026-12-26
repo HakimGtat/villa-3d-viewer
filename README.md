@@ -1,51 +1,42 @@
-# Villa 3D Floor Plan
+# Villa in 3D
 
-A walkable 3D model of the villa's ground floor, built to scale from the architect's drawing. It runs in your web browser.
+Walk through a villa in your browser, then make it your own: move the furniture, change the style, set the time of day and send a friend the result as a link. The house is built to scale from the architect's drawing.
 
-The original PDF is not in this repository because its title block has personal contact details. `plans/ground_floor.png` is a crop of just the lot, used by the Plan overlay.
-
-On a phone, the dollhouse view works with touch (drag, pinch, tap doors). The walkthrough needs a keyboard to walk, so on touch screens you move by picking a room from the list.
+The original PDF is not in this repository because its title block has personal contact details. `plans/ground_floor.png` is a crop of just the lot, used by the "Architect's drawing" view.
 
 ## Opening it
 
 1. Double-click **`run.bat`**. Your browser opens at http://localhost:8000.
-2. Leave the black server window open while you use the viewer. Close it when you're done.
+2. Leave the black server window open while you use it. Close it when you're done.
 
-This needs [Python](https://www.python.org/downloads/) installed. Opening `index.html` directly won't work, because the model loads its data from the local server.
+This needs [Python](https://www.python.org/downloads/) installed. Opening `index.html` directly won't work, because the page loads its data from the local server.
 
-## Two ways to look
+To share it with friends, the folder has to be on a web host. It is a plain static site, so any host works and there is nothing to build. A link copied from `localhost` only opens on your own computer.
 
-- **Dollhouse:** an overview with the roof off. Drag to orbit, scroll to zoom. Hover a room to see its size and area, and double-click a room to walk into it.
-- **Walkthrough:** first person at eye height. Click **Walk through**, or use the room list or the mini-map.
+## What you can do
 
-## Controls
+- **Overview:** the house from above with the roof off. Drag to turn it, scroll or pinch to zoom, double-click a room to step inside.
+- **Walk:** first person at eye height. On a phone, use the round pad. You can also tap the floor or pick a room, and you'll walk there, opening doors on the way.
+- **Tour:** a guided walk of about two minutes through the main rooms.
+- **Design:** arrange the house from straight above, like a floor plan, in 3D, or while walking through it. Pieces can also be raised and lowered. There are 70 pieces of furniture, six styles, and floors and wall colours for each room. Pieces line up with walls, and everything can be undone.
+- **Time of day:** from dawn to night, with the lamps coming on in the evening.
+- **Share:** name your home, copy a link or save a picture. The design is stored inside the link itself, not online.
+- **Pictures:** realistic pictures of the outside by day, at sunset and at night, and of six rooms, on their own page (`renders.html`).
+- **View:** room names, the architect's drawing, measuring, doors, wall height and ceiling heights.
 
-| Action | How |
-| --- | --- |
-| Move | W A S D or the arrow keys |
-| Look around | Drag with the mouse |
-| Open or close a door | Look at it and press **E**, or click it. Doors can be clicked in the dollhouse too. |
-| Remove a piece of furniture | Aim at it (or hover it in the dollhouse) and press **F** twice |
-| Bring removed furniture back | **Restore furniture** button |
-| Cinematic view | **C** or the **Cinematic** button hides all the controls. On a touch screen, tap to bring them back. |
-| Back out | **Esc**: leaves cinematic view, cancels a measurement, or exits the walkthrough |
+Press **?** in the page for all the keys and gestures.
 
-The bottom slider changes with the view. In the walkthrough it sets the field of view (50° to 120°). In the dollhouse it lowers the walls so you can see into the rooms.
-
-Other buttons:
-- **Labels:** show or hide room names.
-- **Plan overlay:** lays the original drawing under the model, so you can check it matches.
-- **Measure:** click two points to get the distance. Points snap to walls.
-- **Open all doors:** opens or closes every door at once.
+Your design is saved in your browser. A friend's link opens as a visit and never replaces your own design unless you choose "Make it mine".
 
 ## What's real and what's a guess
 
 - **From the drawing:** walls, doors, windows, room shapes and room sizes.
-- **Guesses:** heights, because the drawing doesn't give them. That covers the ceiling (2.4 m), doors (2.0 m) and window sills and tops. Change them under **Assumptions**: each value shows *Guess* or *Yours*, and **Guess all** resets them.
-- **Placeholders:** all the furniture, which stays clear of doorways and walkways. The one exception is the rug in the women's salon, which is where the drawing puts it.
+- **Guesses:** all heights (ceiling 2.4 m, doors 2.0 m, window sills and tops), because the drawing doesn't give them. Change them under **View**. The sun's direction is also a guess, as is everything in the garden.
+- **Placeholders:** all the furniture and finishes. The one exception is the rug in the women's salon, which is where the drawing puts it.
+- **Our own design:** in the realistic pictures, the outside (stone, cedar, roofs, terrace, garden) and the black and white rooms. The furniture in them is not the furniture in the 3D villa, and the pictures don't change with your design.
 
-Your heights, field of view and removed furniture are saved in your browser. They stay between visits but don't carry over to another browser or computer.
+## How it's made
 
-## Changing the layout
+Plain HTML, CSS and JavaScript with [Three.js](https://threejs.org), with no build step. [docs/architecture.md](docs/architecture.md) explains the code, and the house itself is in `data/house.json`.
 
-Everything in the model is generated from `data/house.json`. To move furniture, fix a wall or add another floor, edit that file. Adding a new floor plan means transcribing it into the same format, which is the step Claude Code can help with, using `CLAUDE.md` for the details.
+Furniture models and textures are from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), all CC0. Details are in the credits files: [furniture](models/CREDITS.md), [surfaces](textures/CREDITS.md), [plants](plants/CREDITS.md), [sky](sky/CREDITS.md) and [font](fonts/CREDITS.md).

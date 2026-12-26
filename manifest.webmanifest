@@ -1,0 +1,14 @@
+{
+  "name": "Villa in 3D",
+  "short_name": "Villa",
+  "description": "Walk through a villa built to scale from the architect's drawing, then furnish it your way.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#dfe5e2",
+  "theme_color": "#0d6153",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
