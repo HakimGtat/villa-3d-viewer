@@ -5,7 +5,7 @@ You asked for this to be done unattended, so every choice is listed here. **Tick
 ## Direction
 - [x] 1. **No build tools.** Still plain files and Three.js, easy to read and to host.
 - [x] 2. **Friends can't edit the architect's walls, rooms or doors.** They change furniture, finishes, light and heights, so it always stays your villa.
-- [x] 3. **Nothing is stored online.** A share link carries the whole design inside the address. No accounts, no server, no tracking.
+- [x] 3. **Nothing is stored online.** A share link carries the whole design inside the address. No accounts, no server, no tracking. Requests are the one exception, see 41.
 - [x] 4. **A shared design never overwrites the visitor's own** unless they press "Make it mine".
 - [x] 5. **Only free CC0 models and textures**, kept in the repo with credits. Kenney's kit was skipped because its toy look clashed with the realistic pieces.
 - [x] 6. **Nothing committed or pushed.** That stays your call.
@@ -46,7 +46,14 @@ You asked for this to be done unattended, so every choice is listed here. **Tick
 - [x] 39. The furniture in the pictures is made only for the pictures. It is not the furniture in the 3D villa, and it never follows a visitor's design. The page says so.
 - [x] 40. **Black and white interiors in the pictures.** Simple and modern: white walls, black and white furniture, with oak and a little brass for warmth. The women's salon keeps its Moroccan seating. The rooms are written in `tools/render/rooms.py`, and the reasons are in `docs/picture-brief.md`. The 3D villa keeps its own look.
 
+## Requests
+- [x] 41. **Requests are stored in Google Firebase, once you connect it.** Free, and it doesn't pause when little used. The other options are compared in `docs/requests.md`.
+- [x] 42. **Requests start closed.** The public site shows no link to the form until storage is connected. On this computer it works with invented people.
+- [x] 43. The form asks only for a name and an email address, besides the home itself. Floor plans are asked for by email after you accept, because drawings often have addresses on them.
+- [x] 44. Nothing is sent by itself. You get a ready-made email to change and send.
+
 ## Left for you
+- [ ] 45. **Open requests:** follow `docs/requests.md`, and decide how long you keep them and how people can ask you to delete theirs.
 - [ ] 27. **Try it on a real phone.** It was only tested at phone sizes on this computer.
 - [ ] 28. **Put it online.** Until then, share links only open on this computer.
 - [ ] 29. **Link previews.** Chat apps need the full web address of `icons/preview.jpg` in `index.html`, once the site has one.

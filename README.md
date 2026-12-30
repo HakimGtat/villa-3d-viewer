@@ -22,6 +22,7 @@ To share it with friends, the folder has to be on a web host. It is a plain stat
 - **Time of day:** from dawn to night, with the lamps coming on in the evening.
 - **Share:** name your home, copy a link or save a picture. The design is stored inside the link itself, not online.
 - **Pictures:** realistic pictures of the outside by day, at sunset and at night, and of six rooms, on their own page (`renders.html`).
+- **Ask for your own home:** a form for requests, with a private page where the owner accepts or declines them. It is closed until storage is connected: see [docs/requests.md](docs/requests.md).
 - **View:** room names, the architect's drawing, measuring, doors, wall height and ceiling heights.
 
 Press **?** in the page for all the keys and gestures.

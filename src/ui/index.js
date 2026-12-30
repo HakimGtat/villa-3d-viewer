@@ -9,6 +9,7 @@ import { initNotices } from './notices.js';
 import { closeAll, initPanels } from './panels.js';
 import { initPieceToolbar } from './piece-toolbar.js';
 import { initQuestionnaire } from './questionnaire.js';
+import { initRequestLinks } from './request-link.js';
 import { initRooms } from './rooms.js';
 import { initShare } from './share.js';
 import { initStrip } from './strip.js';
@@ -44,6 +45,7 @@ export function initUI(app) {
   refresh();
   initWelcome(app);
   initQuestionnaire(app);
+  initRequestLinks();
 }
 
 // The state of the page as classes on <body>, which the style sheets use.
