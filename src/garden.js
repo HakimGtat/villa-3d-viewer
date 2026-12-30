@@ -10,7 +10,7 @@ import { Landscape } from './landscape.js';
 const WALL = { x0: -4.6, x1: 24, y0: -6, y1: 30.4, height: 0.75, thick: 0.22, gate: 1.7 };
 const BED = 1.15; // depth of the planting along the garden wall
 const GAP = 0.05; // metres kept free between a plant's leaves and the edge of its bed
-const PATH = { x: 10.2, y0: -9.9, y1: -0.5, width: 1.7, step: 0.72 };
+const PATH = { x: 10.2, y0: -9.9, y1: 0.2, width: 2.2, step: 0.92 };
 const FADE_SPEED = 3; // full fades per second
 
 // Plan x, y, height in metres. Every trunk is outside the lot, so none stands in a room.
@@ -127,11 +127,13 @@ function pickKind(random) {
   return 'grass';
 }
 
-// Fills rectangles [x0, x1, y0, y1] with soil and mixed low plants.
-export function addBeds(group, rects, { seed = 5, gap = 0.75, scale = 1 } = {}) {
+// Fills rectangles [x0, x1, y0, y1] with soil and mixed low plants. `balls` is the share of
+// clipped evergreen balls among them.
+export function addBeds(group, rects, { seed = 5, gap = 0.75, scale = 1, balls = 0.1 } = {}) {
   const random = makeRandom(seed);
   soil ??= texturedMaterial({ folder: 'gravel', color: '#5d5044', scale: 1.1, rough: 1, tint: '#6b5a4b' });
   const spots = { shrub: [], greyshrub: [], grass: [] };
+  const round = [];
   for (const [x0, x1, y0, y1] of rects) {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), soil);
     const { uv } = ground.geometry.attributes;
@@ -144,6 +146,17 @@ export function addBeds(group, rects, { seed = 5, gap = 0.75, scale = 1 } = {}) 
     const length = Math.max(x1 - x0, y1 - y0);
     const depth = Math.min(x1 - x0, y1 - y0);
     for (let at = gap / 2; at < length; at += gap * (0.75 + random() * 0.5)) {
+      if (random() < balls) {
+        const size = Math.min(depth - 0.12, 0.5 + random() * 0.32);
+        const across = size / 2 + 0.05 + (depth - size - 0.1) * random();
+        const shade = 0.85 + random() * 0.25;
+        round.push({
+          x: alongX ? x0 + at : x0 + across, y: alongX ? y0 + across : y0 + at, h: size * 0.4,
+          size: [size, size * 0.92, size], turn: random() * 6.28, color: new THREE.Color(shade, shade, shade * 0.92),
+        });
+        at += size * 0.45;
+        continue;
+      }
       const kind = pickKind(random);
       const { heights: [low, high], spread } = KINDS[kind];
       const tall = (low + (high - low) * random()) * scale;
@@ -158,7 +171,36 @@ export function addBeds(group, rects, { seed = 5, gap = 0.75, scale = 1 } = {}) 
       });
     }
   }
+  if (round.length) group.add(copies(ballShape(), ballMaterial(), round));
   for (const [kind, list] of Object.entries(spots)) if (list.length) plantBed(group, kind, list);
+}
+
+// A clipped ball, one metre across, with the uneven skin of small leaves.
+let ball = null;
+function ballShape() {
+  if (ball) return ball;
+  ball = new THREE.IcosahedronGeometry(0.5, 12);
+  const p = ball.attributes.position;
+  const shade = new Float32Array(p.count * 3);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const rough = Math.sin(v.x * 61 + 3 * Math.sin(v.y * 47)) * Math.sin(v.y * 57 + 2 * Math.sin(v.z * 53)) * Math.sin(v.z * 59 + 2 * Math.sin(v.x * 43));
+    v.multiplyScalar(1 + 0.05 * rough);
+    p.setXYZ(i, v.x, v.y, v.z);
+    shade.fill((0.72 + 0.5 * rough) * (0.72 + 0.56 * (v.y + 0.5)), i * 3, i * 3 + 3); // darker in the gaps and underneath
+  }
+  ball.setAttribute('color', new THREE.BufferAttribute(shade, 3));
+  ball.computeVertexNormals();
+  return ball;
+}
+
+let ballGreen = null;
+function ballMaterial() {
+  if (ballGreen) return ballGreen;
+  ballGreen = texturedMaterial({ folder: 'grass', color: '#4d5a3a', scale: 0.35, rough: 0.9, tint: '#9aa078' });
+  ballGreen.vertexColors = true;
+  return ballGreen;
 }
 
 async function plantBed(group, kind, spots) {
@@ -214,7 +256,7 @@ export class Garden {
     addBeds(this.group, [
       [x0 + t, x0 + t + BED, y0 + 3, y1 - t], [x1 - t - BED, x1 - t, y0 + 3, y1 - t], [x0 + t + BED, x1 - t - BED, y1 - t - BED, y1 - t],
       [x0 + t, PATH.x - gate - 0.3, y0 + t, y0 + t + BED], [PATH.x + gate + 0.3, x1 - t, y0 + t, y0 + t + BED],
-    ], { gap: 0.62, scale: 1.35 });
+    ], { gap: 0.42, scale: 1.3, balls: 0.14 });
   }
 
   async addTrees() {

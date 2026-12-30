@@ -22,7 +22,7 @@ function basin(k, rim, x, y, z, w, d) {
 // Plain base units with a worktop, to continue a counter.
 function kitchenUnits(k, { w, d }) {
   const cols = Math.max(1, Math.round(w / 0.6));
-  k.box('shadow', w - 0.02, 0.1, d - 0.1, 0, 0, -0.03);
+  k.box('black', w - 0.02, 0.1, d - 0.1, 0, 0, -0.03);
   cabinet(k, 'cabinet', 'cabinet', { w, d: d - 0.02, h: 0.8 }, { cols, rows: [0.28, 1], y: 0.1 });
   k.box('marble', w, 0.04, d, 0, 0.9, 0, { r: 0.006 });
 }
@@ -39,24 +39,40 @@ function counter(k, { w, d }) {
   tap(k, 'steel', sx, WORKTOP, -d / 2 + 0.07, 0.28, 0.18);
 }
 
+// A stone back panel with a narrow shelf, for the wall above a worktop.
+function splashback(k, { w, d, h }) {
+  const y = 0.94;
+  k.box('marble', w, h - y - 0.02, 0.018, 0, y, -d / 2 + 0.009, { r: 0.002 });
+  k.box('marble', w, 0.02, d, 0, h - 0.02, 0, { r: 0.003 });
+}
+
+// Two wooden boards leaning back, a dark bottle and a small bowl.
+function kitchenSet(k, { w, d }) {
+  const back = -d / 2;
+  k.box('oak', 0.2, 0.32, 0.018, -w / 2 + 0.12, 0.004, back + 0.05, { r: 0.008, tilt: [-0.2, 0, 0] });
+  k.box('walnutBoard', 0.15, 0.25, 0.018, -w / 2 + 0.2, 0.004, back + 0.085, { r: 0.008, tilt: [-0.2, 0, 0] });
+  k.turned('gloss', [[0, 0], [0.032, 0], [0.034, 0.02], [0.034, 0.13], [0.014, 0.17], [0.013, 0.225], [0.016, 0.23], [0, 0.232]], w / 2 - 0.13, 0, back + 0.09, { sides: 24 });
+  k.turned('black', [[0, 0], [0.035, 0], [0.075, 0.035], [0.08, 0.05], [0.073, 0.045], [0.03, 0.01], [0, 0.008]], w / 2 - 0.085, 0, d / 2 - 0.085, { smooth: true });
+}
+
 function island(k, { w, d, h }) {
-  k.box('oak', w - 0.2, h - 0.1, d - 0.12, 0, 0.06, 0, { r: 0.006 });
+  k.box('islandWood', w - 0.2, h - 0.1, d - 0.12, 0, 0.06, 0, { r: 0.006 });
   k.box('shadow', w - 0.26, 0.06, d - 0.18, 0, 0, 0);
   // Upright grooves down both long sides.
   const n = Math.round((d - 0.14) / 0.06);
-  for (let i = 0; i < n; i++) for (const s of [-1, 1]) k.box('oak', 0.014, h - 0.12, 0.044, s * (w / 2 - 0.095), 0.07, -d / 2 + 0.07 + (d - 0.14) * (i + 0.5) / n, { r: 0.004 });
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) k.box('islandWood', 0.014, h - 0.12, 0.044, s * (w / 2 - 0.095), 0.07, -d / 2 + 0.07 + (d - 0.14) * (i + 0.5) / n, { r: 0.004 });
   k.box('marble', w, 0.045, d, 0, h - 0.045, 0, { r: 0.008 });
 }
 
 function fridge(k, { w, d, h }) {
-  k.box('steel', w, h - 0.03, d - 0.04, 0, 0.03, -0.02, { r: 0.012 });
+  k.box('fridgeDoor', w, h - 0.03, d - 0.04, 0, 0.03, -0.02, { r: 0.012 });
   k.box('black', w - 0.06, 0.03, d - 0.1, 0, 0, -0.02);
   const split = h * 0.36;
   for (const s of [-1, 1]) {
-    k.box('steel', w / 2 - 0.004, h - split - 0.012, 0.03, s * w / 4, split, d / 2 - 0.027, { r: 0.01 });
+    k.box('fridgeDoor', w / 2 - 0.004, h - split - 0.012, 0.03, s * w / 4, split, d / 2 - 0.027, { r: 0.01 });
     k.box('black', 0.014, (h - split) * 0.5, 0.012, s * 0.028, split + 0.2, d / 2 - 0.008, { r: 0.005 });
   }
-  k.box('steel', w - 0.004, split - 0.05, 0.03, 0, 0.04, d / 2 - 0.027, { r: 0.01 });
+  k.box('fridgeDoor', w - 0.004, split - 0.05, 0.03, 0, 0.04, d / 2 - 0.027, { r: 0.01 });
   k.box('black', w * 0.6, 0.014, 0.012, 0, split - 0.07, d / 2 - 0.008, { r: 0.005 });
 }
 
@@ -173,4 +189,4 @@ function shower(k, { w, d, h }) {
   k.box('brass', 0.24, 0.04, 0.04, 0, 0.98, -d / 2 + 0.03, { r: 0.015 });
 }
 
-export const service = { counter, kitchenUnits, island, fridge, oven, washingMachine, toilet, sink, tub, shower };
+export const service = { counter, kitchenUnits, splashback, kitchenSet, island, fridge, oven, washingMachine, toilet, sink, tub, shower };

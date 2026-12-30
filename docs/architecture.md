@@ -22,6 +22,7 @@ page controls (src/ui/) ──calls──▶ App / Design / Editor / Tour
 | `src/furnish.js` | Keeps furniture meshes in step with the design |
 | `src/materials.js` | `FLOORS`, `PAINTS`, `STYLES`, `Materials` |
 | `src/building.js` | Floors, labels and the shell, from `data/house.json` |
+| `src/exterior.js` | Roofs, stone, cedar and wall lamps, for styles with `clad: true` |
 | `src/walls.js`, `src/batch.js` | Wall pieces with each room's own paint; merging many boxes into few meshes |
 | `src/environment.js`, `src/sky.js` | `Environment`: sun, moon, sky photos, reflections and exposure for a given hour |
 | `src/daylight.js`, `src/daylight-worker.js` | Daylight indoors, worked out in the background: bright by the windows, softer further in |
@@ -47,8 +48,8 @@ page controls (src/ui/) ──calls──▶ App / Design / Editor / Tour
 
 ## App
 
-State: `tool` (`look | design | measure`), `walking`, `cinematic`, `labelsOn`, `overlayOn`, `cut`, `fov`, `currentRoom`, `anyDoorOpen`, `sharedName` (set when opened from a share link, else null; that design is not saved until `design.persist = true`).
-Calls: `setTool`, `setCinematic`, `setLabels`, `setOverlay`, `setCut(m)`, `setFov(deg)`, `setAllDoors(open)`, `goToRoom(room)`, `goTo(x, y)`, `enterWalkDefault()`, `views.exitWalk()`, `views.resetView()`, `measure.clear()`, `roomInfo(room)`, `shareLink()` (async, returns the address), `engine.snapshot()` (async, PNG blob), `engine.setQuality('auto' | 'high' | 'low')`, `validate()`.
+State: `tool` (`look | design | measure`), `walking`, `cinematic`, `labelsOn`, `overlayOn`, `roofOn`, `cut`, `fov`, `currentRoom`, `anyDoorOpen`, `sharedName` (set when opened from a share link, else null; that design is not saved until `design.persist = true`).
+Calls: `setTool`, `setCinematic`, `setLabels`, `setOverlay`, `setRoof(on)` (from outside with the roof on; anything that looks into the rooms takes it off), `setCut(m)`, `setFov(deg)`, `setAllDoors(open)`, `goToRoom(room)`, `goTo(x, y)`, `enterWalkDefault()`, `views.exitWalk()`, `views.resetView()`, `measure.clear()`, `roomInfo(room)`, `shareLink()` (async, returns the address), `engine.snapshot()` (async, PNG blob), `engine.setQuality('auto' | 'high' | 'low')`, `validate()`.
 Events: `change`; `frame` (every frame); `room` (room or null); `hover` (`{ title, text, x, y }` or null); `prompt` (text or null, the walking door prompt); `notice` (short message); `groundtap` (`{ room, x, y }`, a tap on the floor while walking).
 
 ## Editor
@@ -64,7 +65,7 @@ Events: `change`; `frame` (every frame); `room` (room or null); `hover` (`{ titl
 ## Finishes and catalogue
 
 - `FLOORS[id] = { name, swatch, outdoor? }`, `swatch` is any CSS background. Skip `outdoor` ones in pickers.
-- `PAINTS[id] = { name, color }`. `STYLES[id] = { name, blurb, swatch: [3 colours] }`.
+- `PAINTS[id] = { name, color }`. `STYLES[id] = { name, blurb, swatch: [3 colours] }`, plus what it paints. `clad` gives the outside its stone, cedar and roofs. `furniture` is a palette: `applyStyle()` hands it to `dressFurniture()` in `src/furniture/surfaces.js`, which recolours the shared furniture materials, so changing style rebuilds nothing.
 - `CATALOG[type] = { name, category, w, d, h, sizes?, tint?, wall?, loose?, rests?, top?, hangs?, model?, thumb? }`, explained at the top of `src/catalog.js`. `thumb` is an image path, if there is one. `CATEGORIES = [{ id, name }]`.
 
 ## Checking your work
@@ -93,8 +94,8 @@ These are made on the owner's computer with Blender, not in the browser. Blender
 | `export.js`, `receive.py` | Send the web page's furniture to `.blender/furniture.glb`. Only the older room views in `villa.py` used it; the current pictures don't |
 | `thumbs.py` | Makes the small pictures in `renders/thumbs/` |
 
-Walls, doors and windows sit where the drawing has them. The roof, cladding, lamps, terrace and garden are written in `villa.py`, the black and white interiors in `rooms.py`, and both are our own design. The furniture is made for the pictures and is not the furniture of the 3D villa. What shows through the windows from outside is a simple stand-in (`staging()` in `villa.py`), so it does not match the room pictures. A change in the data shows only after rendering again.
+Walls, doors and windows sit where the drawing has them. The roof, cladding, lamps, terrace and garden are written in `villa.py`, the black and white interiors in `rooms.py`, and both are our own design. The web page has its own, simpler version of that outside in `src/exterior.js`: change both together. The furniture is made for the pictures and is not the furniture of the 3D villa. What shows through the windows from outside is a simple stand-in (`staging()` in `villa.py`), so it does not match the room pictures. A change in the data shows only after rendering again.
 
 `docs/picture-brief.md` says what makes such a picture look like a photo, with sources, and gives each room its colours, furniture and camera. Read it before making new ones.
 
-`villa.py --view front|corner|porch|terrace --time day|sunset|night --out renders/<view>-<time>.jpg` makes one outside picture, and `rooms.py --room <room> --samples 1024 --out renders/<room>-day.jpg` one room. The full commands are at the top of each file. Run `thumbs.py` afterwards, then check that the texts in `views.js` still match. `renders.html` shows them, with `src/renders/main.js` (the tour) and `src/renders/views.js` (the list). It shares only styles with the villa. `tools/sky.py` and `tools/trees.py` make the sky photos and the light trees of the web page.
+`villa.py --view front|corner|porch|terrace --time day|sunset|night --out renders/<view>-<time>.jpg` makes one outside picture, and `rooms.py --room <room> --samples 1024 --out renders/<room>-day.jpg` one room. The full commands are at the top of each file. Run `thumbs.py` afterwards, then check that the texts in `views.js` still match. `renders.html` shows them, with `src/renders/main.js` (the tour) and `src/renders/views.js` (the list). It shares only styles with the villa. `tools/sky.py`, `tools/trees.py` and `tools/surfaces.py` make the sky photos, the light trees and some of the surfaces of the web page.

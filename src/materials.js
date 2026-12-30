@@ -1,6 +1,7 @@
 // Surfaces of the house: floors, wall paints and the styles that combine them.
 import * as THREE from '../vendor/three/three.module.js';
 import { roomId } from './design.js';
+import { dressFurniture } from './furniture/surfaces.js';
 
 const photo = (id, color) => `${color} url("textures/${id}/swatch.webp") center / cover`;
 const floor = (name, folder, color, scale, more) => ({ name, swatch: photo(folder, color), folder, color, scale, ...more });
@@ -23,6 +24,8 @@ export const FLOORS = {
   slate: floor('Dark slate', 'slate', '#4d5054', 2.4),
   terrazzo: floor('Terrazzo', 'terrazzo', '#cbc2b7', 1.4, { flat: true }),
   concrete: floor('Polished concrete', 'concrete', '#b5b3af', 3),
+  naturaloak: floor('Wide natural oak', 'naturaloak', '#baa080', 2.4),
+  limestone: floor('Limestone slabs', 'limestone', '#c3bdb2', 3),
   carpet: floor('Wool carpet', 'carpet', '#cfc6b6', 1.7, { rough: 0.95 }),
   gravel: floor('Gravel', 'gravel', '#cfcac0', 1.5, { rough: 0.95, outdoor: true }),
 };
@@ -30,6 +33,7 @@ export const FLOORS = {
 export const PAINTS = {
   white: { name: 'Soft white', color: '#f5f3ef' },
   snow: { name: 'Snow', color: '#fbfbfa' },
+  chalk: { name: 'Warm chalk', color: '#eeeae2' },
   oat: { name: 'Oat', color: '#e8dfd0' },
   sand: { name: 'Sand', color: '#e6d9c3' },
   greige: { name: 'Greige', color: '#c9c0b3' },
@@ -46,10 +50,33 @@ export const PAINTS = {
   charcoal: { name: 'Charcoal', color: '#606367' },
 };
 
+// Turns the warm oak picture into pale, almost grey oak.
+const PALE_OAK = { color: '#d7e5ff', bright: 2.1 };
+
 // `floors` maps the plan's floor kinds (house.json) to a finish. `outside` is the
 // house's outer colour, `trim` skirting and door surrounds, `frame` the window frames,
 // `metal` door handles, `top` the cut top of the walls seen from above.
+// Optional: `clad` puts split stone and cedar on the outer walls (see exterior.js), `cornice:
+// false` leaves out the moulding under the ceilings, and `furniture` gives furniture
+// surfaces another colour or picture (see surfaces.js). A visitor's own colours stay.
 export const STYLES = {
+  mono: {
+    name: 'Black and white', blurb: 'Warm white, black, pale oak and stone', swatch: ['#eeeae2', '#baa080', '#2a2928'],
+    wall: 'chalk', floors: { wood: 'naturaloak', tile: 'limestone', stone: 'limestone' },
+    outside: '#efece4', trim: '#e9e5dc', door: '#e4e0d7', frame: '#2a2928', metal: '#232221', top: '#3a3835',
+    clad: true, cornice: false,
+    furniture: {
+      linen: '#eae5da', linenLight: '#efeae0', drape: '#ddd6c8', bedding: '#efebe3', boucle: '#e8e3d9', knit: '#e2dccf',
+      sage: '#e2dbce', clay: '#4f4d4b', ochre: '#a79e90', throw: '#6a6865', cordSeat: '#d8ccb6',
+      salonCushion: { color: '#e9e4d9', art: null },
+      oak: PALE_OAK, tableWood: PALE_OAK, headboard: PALE_OAK, seatWood: '#5b6d8c', islandWood: '#5b6d8c', darkWood: '#667a90', walnut: '#667a90',
+      tan: '#3f3d3b', leather: '#8d8f96', cabinet: '#e6e2d9', pendantShade: '#3a3937', cane: '#d3c4a8', brass: '#a88b55',
+      pull: { color: '#262524', roughness: 0.45, metalness: 0.2 }, fridgeDoor: { color: '#e6e2d9', roughness: 0.5, metalness: 0 },
+      bookRed: '#33312f', bookBlue: '#8c8880', bookGreen: '#d9d3c7', bookSand: '#b7a68c', terracotta: '#45423f', stoneware: '#d9d4ca',
+      artAbstract: { art: 'brush' }, artDunes: { art: 'lake' }, artStar: { art: 'carved' },
+      models: { side_table_01: '#5b6d8c', modern_coffee_table_01: '#6f7682', coffee_table_round_01: '#8a8a8c' },
+    },
+  },
   warm: {
     name: 'Warm modern', blurb: 'Oak, linen and soft white', swatch: ['#f5f3ef', '#cdab7f', '#5a5149'],
     wall: 'white', floors: { wood: 'oak', tile: 'tile', stone: 'stone' },
@@ -129,10 +156,17 @@ export class Materials {
     this.door = std('#b88f63', 0.55);
     this.doorEdge = std('#94714f', 0.55); // the borders round the door panels
     this.metal = std('#3a3633', 0.35, { metalness: 0.7 });
+    this.stone = texturedMaterial({ folder: 'splitstone', color: '#989185', scale: 2.4, rough: 0.92, tint: '#ffffff' });
+    this.cedar = texturedMaterial({ folder: 'cedar', color: '#84502e', scale: 1.44, rough: 0.6, tint: '#ffffff' });
+    this.roof = std('#2d2c2a', 0.6, { metalness: 0.25 });
+    this.soffit = texturedMaterial({ folder: 'cedar', color: '#84502e', scale: 1.44, rough: 0.6, tint: '#e8dccf' });
     this.ceiling = std('#fbfaf8', 0.95);
     this.glass = std('#c4dde4', 0.05, { metalness: 0.1, transparent: true, opacity: 0.2, depthWrite: false });
     this.curb = std('#c9c6bf', 0.9);
     this.ground = texturedMaterial({ ...FLOORS.concrete, scale: 4, tint: '#d8cfc0' });
+    // The front door has its own wood where the outside is clad.
+    this.frontDoor = texturedMaterial({ folder: 'cedar', color: '#5a3a26', scale: 1.44, rough: 0.5, tint: '#a8988c' });
+    this.front = { door: this.frontDoor, doorEdge: this.metal, metal: this.metal };
     this.addPlaster();
     this.applyStyle();
   }
@@ -156,7 +190,8 @@ export class Materials {
 
   // Recolours the parts that follow the style and are never chosen one by one.
   applyStyle() {
-    const { outside, trim, door, frame, metal, top } = this.style;
+    const { outside, trim, door, frame, metal, top, furniture } = this.style;
+    dressFurniture(furniture);
     this.outside.color.set(outside);
     this.trim.color.set(trim);
     this.door.color.set(door);
@@ -195,7 +230,7 @@ export class Materials {
   // Makes the house see-through while the architect's drawing is showing.
   setGhost(on) {
     this.ghost = on;
-    for (const m of [...this.walls.values(), this.outside, this.wallCut, this.trim, this.door, this.doorEdge, this.frame, this.metal]) this.fade(m);
+    for (const m of [...this.walls.values(), this.outside, this.wallCut, this.trim, this.door, this.doorEdge, this.frame, this.metal, this.stone, this.cedar, this.frontDoor]) this.fade(m);
   }
 
   fade(material) {

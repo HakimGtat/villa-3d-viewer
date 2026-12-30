@@ -6,9 +6,13 @@ const SPINES = ['paper', 'bookRed', 'bookSand', 'bookBlue', 'bookGreen', 'paper'
 export function books(k, x0, x1, y, z, tall = 0.24) {
   let x = x0;
   for (let i = 0; x < x1 - 0.03; i++) {
-    const t = 0.022 + (i * 7 % 5) * 0.006;
-    const h = tall * (0.78 + (i * 5 % 4) * 0.07);
-    k.box(SPINES[(i * 3 + Math.round(x0 * 10) + 70) % SPINES.length], t, h, 0.15, x + t / 2, y, z, { r: 0.003 });
+    const t = 0.018 + (i * 7 % 5) * 0.006;
+    const h = tall * (0.72 + (i * 5 % 7) * 0.045);
+    const deep = 0.13 + (i * 3 % 4) * 0.012;
+    const c = SPINES[(i * 3 + Math.round(x0 * 10) + 70) % SPINES.length];
+    const lean = x + t * 3 > x1 - 0.03 ? 0.1 : 0; // the last one leans on the others
+    k.box(c, t, h, deep, x + t / 2, y, z + (0.15 - deep) / 2, { r: 0.002, tilt: [0, 0, lean] });
+    if (!lean) k.box('paper', t - 0.005, 0.001, deep - 0.01, x + t / 2, y + h, z + (0.15 - deep) / 2 - 0.004, { r: 0.0004 });
     x += t + 0.002;
   }
 }
@@ -18,15 +22,35 @@ export function smallVase(k, name, x, y, z, s = 1) {
 }
 
 function diningTable(k, { w, d, h }) {
-  k.box('oak', w, 0.04, d, 0, h - 0.04, 0, { r: 0.012 });
-  k.box('oak', w - 0.24, 0.07, d - 0.24, 0, h - 0.11, 0, { r: 0.004 });
-  k.legs('oak', w - 0.12, d - 0.12, h - 0.04, 0.075, { round: true });
+  k.box('tableWood', w, 0.035, d, 0, h - 0.035, 0, { r: 0.006 });
+  k.box('tableWood', w - 0.3, 0.06, d - 0.4, 0, h - 0.095, 0, { r: 0.004 });
+  // Legs that lean out a little towards the corners.
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    k.bar('tableWood', [[sx * (w / 2 - 0.05), 0, sz * (d / 2 - 0.12)], [sx * (w / 2 - 0.13), h - 0.035, sz * (d / 2 - 0.24)]], 0.03, { sides: 16 });
+  }
 }
 
 function roundTable(k, { w, d, h }) {
   const r = Math.min(w, d) / 2;
-  k.turned('oak', [[0, h - 0.035], [r * 0.95, h - 0.035], [r, h - 0.015], [r - 0.006, h], [0, h]], 0, 0, 0, { sides: 56 });
-  k.turned('oak', [[0, 0], [r * 0.48, 0], [r * 0.48, 0.02], [r * 0.3, 0.05], [0.09, 0.2], [0.065, h * 0.5], [0.09, h - 0.1], [r * 0.4, h - 0.035]], 0, 0, 0, { sides: 40, smooth: true });
+  k.turned('tableWood', [[0, h - 0.035], [r * 0.95, h - 0.035], [r, h - 0.015], [r - 0.006, h], [0, h]], 0, 0, 0, { sides: 56 });
+  k.turned('tableWood', [[0, 0], [r * 0.48, 0], [r * 0.48, 0.02], [r * 0.3, 0.05], [0.09, 0.2], [0.065, h * 0.5], [0.09, h - 0.1], [r * 0.4, h - 0.035]], 0, 0, 0, { sides: 40, smooth: true });
+}
+
+// A round black-stained table on three thick round legs.
+function blackTable(k, { w, d, h }) {
+  const r = Math.min(w, d) / 2;
+  k.turned('blackWood', [[0, h - 0.04], [r * 0.985, h - 0.04], [r, h - 0.034], [r, h - 0.006], [r - 0.006, h], [0, h]], 0, 0, 0, { sides: 72 });
+  for (let i = 0; i < 3; i++) {
+    const a = PI / 2 + i * PI * 2 / 3;
+    k.cyl('blackWood', 0.052, 0.052, h - 0.04, Math.cos(a) * r * 0.6, 0, Math.sin(a) * r * 0.6, { sides: 28 });
+  }
+}
+
+// A long low black-stained table with a shelf underneath.
+function lowTable(k, { w, d, h }) {
+  k.box('blackWood', w, 0.035, d, 0, h - 0.035, 0, { r: 0.004 });
+  k.legs('blackWood', w - 0.03, d - 0.03, h - 0.035, 0.05);
+  k.box('blackWood', w - 0.08, 0.022, d - 0.08, 0, 0.11, 0, { r: 0.004 });
 }
 
 // A brass tray on folding legs, for mint tea.
@@ -47,11 +71,11 @@ function teaTable(k, { w, d, h: tallest }) {
 }
 
 function console_(k, { w, d, h }) {
-  k.box('walnut', w, 0.03, d, 0, h - 0.03, 0, { r: 0.006 });
-  k.box('walnut', w - 0.1, 0.13, d - 0.05, 0, h - 0.16, 0, { r: 0.006 });
-  for (const s of [-1, 1]) k.box('brass', 0.12, 0.012, 0.014, s * w / 4, h - 0.1, d / 2 - 0.02, { r: 0.004 });
+  k.box('darkWood', w, 0.03, d, 0, h - 0.03, 0, { r: 0.006 });
+  k.box('darkWood', w - 0.1, 0.13, d - 0.05, 0, h - 0.16, 0, { r: 0.006 });
+  for (const s of [-1, 1]) k.box('pull', 0.12, 0.012, 0.014, s * w / 4, h - 0.1, d / 2 - 0.02, { r: 0.004 });
   k.legs('black', w - 0.04, d - 0.03, h - 0.03, 0.022);
-  k.box('walnut', w - 0.06, 0.02, d - 0.05, 0, 0.16, 0, { r: 0.005 });
+  k.box('darkWood', w - 0.06, 0.02, d - 0.05, 0, 0.16, 0, { r: 0.005 });
 }
 
 function desk(k, { w, d, h }) {
@@ -59,11 +83,11 @@ function desk(k, { w, d, h }) {
   k.legs('black', w - 0.06, d - 0.06, h - 0.03, 0.03);
   const drawers = Math.min(0.4, w * 0.35);
   k.box('white', drawers, 0.13, d - 0.08, w / 2 - drawers / 2 - 0.06, h - 0.16, 0, { r: 0.006 });
-  k.box('brass', 0.1, 0.01, 0.014, w / 2 - drawers / 2 - 0.06, h - 0.1, d / 2 - 0.036, { r: 0.003 });
+  k.box('pull', 0.1, 0.01, 0.014, w / 2 - drawers / 2 - 0.06, h - 0.1, d / 2 - 0.036, { r: 0.003 });
 }
 
 // Cabinet with doors or drawers in a grid. `rows` are shares of the height.
-export function cabinet(k, body, front, { w, d, h }, { cols, rows, y = 0, handles = 'brass', knobs = false }) {
+export function cabinet(k, body, front, { w, d, h }, { cols, rows, y = 0, handles = 'pull', knobs = false }) {
   k.box(body, w, h, d - 0.02, 0, y, -0.01, { r: 0.006 });
   k.box('shadow', w - 0.03, h - 0.03, 0.004, 0, y + 0.015, d / 2 - 0.019, { r: 0.001 });
   const total = rows.reduce((a, b) => a + b, 0);
@@ -87,7 +111,7 @@ export function cabinet(k, body, front, { w, d, h }, { cols, rows, y = 0, handle
 function sideboard(k, { w, d, h }) {
   const legs = 0.16;
   k.legs('black', w - 0.16, d - 0.08, legs, 0.025);
-  k.box('walnut', w, h - legs, d - 0.03, 0, legs, -0.015, { r: 0.008 });
+  k.box('darkWood', w, h - legs, d - 0.03, 0, legs, -0.015, { r: 0.008 });
   // Sliding doors of thin upright slats.
   const n = Math.round((w - 0.08) / 0.035);
   for (let i = 0; i < n; i++) k.box('oak', 0.02, h - legs - 0.07, 0.022, -w / 2 + 0.04 + (w - 0.08) * (i + 0.5) / n, legs + 0.035, d / 2 - 0.02, { r: 0.002 });
@@ -103,14 +127,15 @@ function bookshelf(k, { w, d, h }) {
   const [x0, x1] = [-w / 2 + t + 0.02, w / 2 - t - 0.02];
   const span = x1 - x0;
   const on = i => 0.05 + i * gap + t;
-  books(k, x0, x0 + span * 0.6, on(4), -0.02);
-  smallVase(k, 'terracotta', x1 - 0.12, on(4), 0, 1.1);
-  books(k, x0 + span * 0.42, x1, on(3), -0.02);
-  smallVase(k, 'ceramic', x0 + 0.13, on(3), 0, 1.2);
-  books(k, x0, x0 + span * 0.35, on(2), -0.02);
-  books(k, x0 + span * 0.62, x1, on(2), -0.02);
-  books(k, x0, x0 + span * 0.72, on(1), -0.02);
-  for (const s of [-1, 1]) k.box('cane', span / 2 - 0.03, gap * 0.62, d - 0.07, s * span / 4, on(0), 0.01, { r: 0.02 });
+  // Half empty, so the eye can rest.
+  books(k, x0, x0 + span * 0.42, on(4), -0.02);
+  smallVase(k, 'terracotta', x1 - 0.14, on(4), 0, 1.1);
+  smallVase(k, 'ceramic', x0 + 0.15, on(3), 0, 1.3);
+  books(k, x0 + span * 0.6, x1, on(3), -0.02);
+  books(k, x0 + span * 0.05, x0 + span * 0.5, on(2), -0.02);
+  k.turned('black', [[0, 0], [0.04, 0], [0.1, 0.045], [0.11, 0.06], [0.1, 0.055], [0.03, 0.012], [0, 0.01]], x1 - 0.17, on(2), 0.01, { smooth: true });
+  books(k, x0 + span * 0.45, x1, on(1), -0.02);
+  for (const s of [-1, 1]) k.box('cane', span / 2 - 0.03, gap * 0.62, d - 0.07, s * span / 4, on(0), 0.01, { r: 0.012 });
 }
 
 function nightstand(k, { w, d, h }) {
@@ -130,5 +155,5 @@ function wardrobe(k, { w, d, h }) {
 }
 
 export const tables = {
-  diningTable, roundTable, teaTable, console: console_, desk, sideboard, bookshelf, nightstand, dresser, wardrobe,
+  diningTable, roundTable, blackTable, lowTable, teaTable, console: console_, desk, sideboard, bookshelf, nightstand, dresser, wardrobe,
 };

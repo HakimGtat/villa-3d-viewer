@@ -18,7 +18,7 @@ export const HEIGHTS = [
   { key: 'smallSill', label: 'Small window sill', min: 1.0, max: 2.0 },
 ];
 export const TIME = { min: 5, max: 23, default: 15 };
-export const DEFAULT_STYLE = 'warm';
+export const DEFAULT_STYLE = 'mono';
 
 export const roomId = room => room.name ?? room.label;
 

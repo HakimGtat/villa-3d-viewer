@@ -2,29 +2,36 @@
 
 function bedWith(k, { w, d, h }, { headboard, cover, throwOver, pillows }) {
   const back = -d / 2;
-  k.legs('oak', w - 0.1, d - 0.1, 0.12, 0.05, { round: true });
-  k.box('oak', w - 0.02, 0.16, d - 0.05, 0, 0.1, 0.02, { r: 0.015 });
-  k.box(headboard, w, h - 0.08, 0.09, 0, 0.08, back + 0.045, { r: 0.04, puff: 0.006 });
-  k.box('bedding', w - 0.06, 0.24, d - 0.14, 0, 0.24, 0.05, { r: 0.07 });
-  // The duvet hangs a little over the sides and folds back below the pillows.
-  const long = d - 0.72;
-  k.box(cover, w - 0.005, 0.27, long, 0, 0.26, d / 2 - long / 2, { r: 0.075, puff: 0.012, wrinkle: 0.012 });
-  k.box('bedding', w, 0.075, 0.26, 0, 0.475, d / 2 - long + 0.06, { r: 0.035, wrinkle: 0.006 });
-  k.box(throwOver, w, 0.27, 0.5, 0, 0.3, d / 2 - 0.42, { r: 0.07, puff: 0.012, wrinkle: 0.004 });
+  k.legs('darkWood', w - 0.2, d - 0.2, 0.1, 0.06);
+  k.box('headboard', w - 0.14, 0.14, d - 0.12, 0, 0.08, 0, { r: 0.01 });
+  // Wooden panels behind the bed, with a cushion for each sleeper.
+  const panels = Math.max(2, Math.round(w / 0.45));
+  for (let i = 0; i < panels; i++) k.box('headboard', w / panels - 0.004, h - 0.12, 0.035, -w / 2 + w / panels * (i + 0.5), 0.12, back + 0.018, { r: 0.003 });
   const each = (w - 0.1) / pillows;
+  k.box('bedding', w - 0.13, 0.24, d - 0.14, 0, 0.22, 0.02, { r: 0.06, puff: 0.006 });
+  const lie = 0.46;
   for (let i = 0; i < pillows; i++) {
     const x = -w / 2 + 0.05 + each * (i + 0.5);
-    k.pillow('bedding', each - 0.04, 0.2, 0.44, x, 0.5, back + 0.3, [0.55, 0, 0]);
-    k.pillow(cover, each - 0.16, 0.16, 0.38, x, 0.52, back + 0.45, [0.75, 0, 0]);
+    k.cushion(headboard, each - 0.02, 0.4, 0.09, x, h - 0.48, back + 0.085, { fat: 0.03, seed: i });
+    k.scatter('bedding', each - 0.06, 0.22, 0.52, x, lie + 0.06, back + 0.31, [0.72, 0, 0], i + 1);
+    k.scatter(cover, each - 0.24, 0.18, 0.44, x + (i ? -0.02 : 0.03), lie + 0.09, back + 0.47, [0.95, 0, i ? 0.05 : -0.06], i + 4);
   }
+  // The duvet hangs over the sides and the foot; its top is folded back below the pillows.
+  const top = w - 0.1;
+  const long = d - 0.7;
+  const start = d / 2 - long;
+  const cloth = { bulge: 0.034, crease: 0.009, seed: 1 };
+  k.blanket(cover, top, long - 0.04, 0.29, 0, lie, start, cloth);
+  k.blanket('bedding', top + 0.012, 0.3, 0.24, 0, lie + 0.012, start - 0.02, { ...cloth, front: 0, back: -0.02 });
+  k.blanket(throwOver, top + 0.012, 0.55, 0.33, 0, lie + 0.012, d / 2 - 0.78, { ...cloth, front: 0, back: long - 0.78 });
 }
 
 function bed(k, size) {
-  bedWith(k, size, { headboard: 'linen', cover: 'tint:linenLight', throwOver: 'clay', pillows: size.w > 1.3 ? 2 : 1 });
+  bedWith(k, size, { headboard: 'linen', cover: 'tint:linenLight', throwOver: 'throw', pillows: size.w > 1.3 ? 2 : 1 });
 }
 
 function singleBed(k, size) {
-  bedWith(k, size, { headboard: 'oak', cover: 'tint:sage', throwOver: 'ochre', pillows: 1 });
+  bedWith(k, size, { headboard: 'linen', cover: 'tint:sage', throwOver: 'throw', pillows: 1 });
 }
 
 function crib(k, { w, d, h }) {

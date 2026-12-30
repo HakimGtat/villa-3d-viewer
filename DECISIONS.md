@@ -12,8 +12,8 @@ You asked for this to be done unattended, so every choice is listed here. **Tick
 
 ## Look
 - [x] 7. White controls with one deep tile green, turning dark in the evening. Font: Familjen Grotesk.
-- [x] 8. Six styles: Warm modern (the default), Scandinavian, Moroccan riad, Coastal, Dark and moody, Japandi.
-- [x] 9. The starting home has a Moroccan women's salon and a classic gents' salon. The drawing only fixes the women's salon rug.
+- [x] 8. Seven styles: Black and white (the default, see 41), Warm modern, Scandinavian, Moroccan riad, Coastal, Dark and moody, Japandi.
+- [x] 9. The starting home has a Moroccan women's salon (low seating along the walls, a lantern, a diamond rug) and a modern gents' salon with charcoal sofas. The drawing only shows a small rug in the women's salon (1.82 × 1.0 m at 7.28, 5.4); the one there now is larger (2.3 × 3.4 m).
 - [x] 10. A garden with a low wall, planting, trees, paving and a path. None of it is on the drawing.
 - [x] 11. The sun's direction is a guess, because the plan shows no north.
 - [x] 12. The page opens at 3 pm.
@@ -39,12 +39,19 @@ You asked for this to be done unattended, so every choice is listed here. **Tick
 
 ## The latest round
 - [x] 34. The surroundings are invented: a street in front, hedges, trees and low hills.
-- [x] 35. Curtains are pleated cloth on a wooden pole, always open beside the glass.
+- [x] 35. Curtains are pleated cloth on a slim black rail with a sheer behind them, always open beside the glass.
 - [x] 36. Pieces can be lifted freely, even to float. They can't pass through other pieces.
 - [x] 37. The realistic pictures: four outside views by day, at sunset and at night, and six rooms by day only. Each is always shown whole, never cropped. The list and its words are in `src/renders/views.js`.
 - [x] 38. A paved terrace with cedar, a corner sofa and two armchairs outside the living room. It is my design, only in the pictures, and not on the drawing.
 - [x] 39. The furniture in the pictures is made only for the pictures. It is not the furniture in the 3D villa, and it never follows a visitor's design. The page says so.
-- [x] 40. **Black and white interiors in the pictures.** Simple and modern: white walls, black and white furniture, with oak and a little brass for warmth. The women's salon keeps its Moroccan seating. The rooms are written in `tools/render/rooms.py`, and the reasons are in `docs/picture-brief.md`. The 3D villa keeps its own look.
+- [x] 40. **Black and white interiors in the pictures.** Simple and modern: white walls, black and white furniture, with oak and a little brass for warmth. The women's salon keeps its Moroccan seating. The rooms are written in `tools/render/rooms.py`, and the reasons are in `docs/picture-brief.md`. The 3D villa now opens in the same spirit, see 41.
+
+## The realistic look
+- [x] 41. **The 3D villa opens in Black and white**, a new style close to the pictures: warm white walls, pale oak, limestone, black and charcoal, a little brass. To open in the old look again, set `DEFAULT_STYLE` in `src/design.js` to `'warm'`. Every older style is still there.
+- [x] 42. **A style now also dresses the furniture** that has no colour of its own: cloth, wood, metal, books and prints. A colour a visitor picks for a piece always wins.
+- [x] 43. **The outside in the 3D villa**, only in Black and white: the stone, cedar, dark roofs, taller entrance and wall lamps of the pictures. As in 33, it is our own design and not on the drawing. Walls, doors, windows and rooms did not change.
+- [x] 44. **View > From outside, with the roof** shows the finished house from the garden. The overview still opens with the roof off.
+- [x] 45. **Some starting furniture was swapped or moved** to suit the look, with seven new pieces: two black tables, a bar of light, a lake print, a branch vase, a splashback and kitchen things. A link made earlier keeps its style and colours but shows the new starting furniture, and forgets a change it made to a piece that was swapped or moved.
 
 ## Left for you
 - [ ] 27. **Try it on a real phone.** It was only tested at phone sizes on this computer.

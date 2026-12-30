@@ -56,8 +56,8 @@ function paintLand(wall) {
         float stripe = smoothstep(-0.25, 0.25, sin(plan.x * 3.1416 / 1.1));
         vec3 meadow = grass * (0.62 + 0.85 * patches) * mix(vec3(1.0), vec3(1.1, 1.02, 0.86), 1.0 - patches);
         meadow = mix(vec3(dot(meadow, vec3(0.3, 0.6, 0.1))), meadow, 0.66);
-        vec3 mown = grass * (0.9 + 0.24 * patches) * mix(0.93, 1.08, stripe) * vec3(0.9, 1.0, 0.86);
-        mown = mix(vec3(dot(mown, vec3(0.3, 0.6, 0.1))), mown, 0.72);
+        vec3 mown = grass * (0.9 + 0.24 * patches) * mix(0.97, 1.03, stripe) * vec3(0.96, 0.98, 0.8);
+        mown = mix(vec3(dot(mown, vec3(0.3, 0.6, 0.1))), mown, 0.62);
         diffuseColor.rgb *= mix(meadow, mown, lawn);
       #endif`).replace('uniform vec3 hazeColor;', `uniform vec3 hazeColor;\n#define MAP_METRES ${GRASS_SIZE.toFixed(2)}`);
   };

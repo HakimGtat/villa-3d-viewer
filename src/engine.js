@@ -16,9 +16,9 @@ const LEVELS = [
   { pixelRatio: 1, ao: false, bloom: false, shadow: 1024 },
 ];
 const BLOOM = { strength: 0.06, radius: 0.5 };
-const CONTRAST = 1.45;
+const CONTRAST = 1.36;
 const WHITE = 1.12; // lets white walls reach white instead of light grey
-const COLOR = 1.22;
+const COLOR = 1.14;
 const CORNERS = 0.16; // how much darker the corners of the picture are, as with a real lens
 const SLOW = 1 / 40; // seconds per frame that count as too slow
 const SAMPLE = 45; // frames measured before deciding
@@ -95,9 +95,9 @@ export class Engine {
 
   createAO() {
     const gtao = new GTAOPass(this.scene, this.camera, 1, 1);
-    gtao.updateGtaoMaterial({ radius: 0.4, distanceExponent: 1.2, thickness: 0.6, scale: 1, samples: 16 });
+    gtao.updateGtaoMaterial({ radius: 0.7, distanceExponent: 1.4, thickness: 0.8, scale: 1, samples: 16 });
     gtao.updatePdMaterial({ samples: 16, rings: 2, radius: 9, radiusExponent: 1.2 });
-    gtao.blendIntensity = 0.75;
+    gtao.blendIntensity = 0.9;
     this.smoothTwice(gtao);
     // This pass redraws the scene as solid shapes. Leave out glass, so corners behind a
     // window still darken, and anything that asks to be left out.

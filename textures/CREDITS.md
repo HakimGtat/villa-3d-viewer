@@ -1,6 +1,6 @@
 # Texture credits
 
-Every texture here comes from [ambientCG](https://ambientcg.com) and is released under
+Every texture in the first table comes from [ambientCG](https://ambientcg.com) and is released under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): free to use, change and
 share, no credit required. We list them anyway, with thanks.
 
@@ -27,3 +27,11 @@ were shifted to suit the house.
 | `gravel` | [Gravel023](https://ambientcg.com/view?id=Gravel023) |
 | `grass` | [Grass004](https://ambientcg.com/view?id=Grass004) |
 | `plaster` | [Plaster001](https://ambientcg.com/view?id=Plaster001) |
+
+These were made from CC0 pictures already in this repository, with `tools/surfaces.py`, and are
+CC0 too:
+
+| Folder | Made from |
+| --- | --- |
+| `naturaloak`, `cedar` | [oak_veneer_01](https://polyhaven.com/a/oak_veneer_01) (Poly Haven) |
+| `limestone`, `splitstone` | [Concrete034](https://ambientcg.com/view?id=Concrete034) (ambientCG) |

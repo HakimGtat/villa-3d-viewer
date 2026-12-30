@@ -10,7 +10,7 @@ const LEVELS = [0.12, 0.5, 0.88]; // probe heights, as a share of the ceiling he
 const MARGIN = 0.6; // metres of open air kept round the lot, so its outer walls have light to read
 const ZONE_CELL = 0.05;
 const RAYS = matchMedia('(pointer: coarse)').matches ? 80 : 200;
-const EVEN = 0.45; // 0: true contrast between bright and dark corners, 1: none
+const EVEN = 0.3; // 0: true contrast between bright and dark corners, 1: none
 const CEILING = '#f4f2ee';
 const FURNISHED = 0.7; // furniture covers part of the floor and soaks up light
 const SKIN = 0.03;
@@ -77,7 +77,8 @@ if (indoorAmount > 0.0) {
   at += facing * 0.2; // read the air in front of the surface, never the far side of a wall
   vec3 cell = vec3(at.x + ${MARGIN}, ${MARGIN} - at.z, at.y) / roomSize;
   vec4 sky = lightFrom(skyLight, cell, facing);
-  if (sky.a > 0.0001) {
+  bool onRoof = facing.y > 0.5 && cell.z > 1.0;
+  if (sky.a > 0.0001 && !onRoof) {
     vec3 light = sky.rgb / sky.a * skyTint + lightFrom(sunLight, cell, facing).rgb / sky.a * sunTint;
     light = adapt(light);
     irradiance = mix(irradiance, vec3(0.0), indoorAmount);

@@ -4,7 +4,7 @@ import { RoomEnvironment } from '../vendor/three/jsm/environments/RoomEnvironmen
 import { ContactShadows } from './contact.js';
 import { daylight } from './daylight.js';
 import { Garden } from './garden.js';
-import { setLampPower, startLamps } from './lamps.js';
+import { setDayGlow, setLampPower, startLamps } from './lamps.js';
 import { Sky } from './sky.js';
 
 // The look of the day at a few chosen hours; anything between is a blend.
@@ -37,7 +37,7 @@ const SKYLIGHT = 1.5; // brightness of the sky as the rooms see it
 const EXPOSURE = { room: 2.6, garden: 1.05, above: 1.5 };
 const PLEASANT = 0.44; // the average brightness a room should appear to have
 const ADAPT = 2.5; // how fast, per second
-const WHITE_BALANCE = new THREE.Color(1.05, 1, 0.92); // a camera set for indoors warms the blue skylight
+const WHITE_BALANCE = new THREE.Color(1.07, 1, 0.87); // a camera set for indoors warms the blue skylight
 const EYE = 1.5; // height the indoor reflections are seen from
 
 const ramp = THREE.MathUtils.smoothstep;
@@ -129,6 +129,7 @@ export class Environment {
     this.paintSky(look);
     this.balance();
     setLampPower(look.lamps);
+    setDayGlow(look.fill * (1 - this.dark) * (1 - look.dusk * 0.6));
     this.stale = this.roomStale = true;
     daylight.setSun(this.sun.position.clone().sub(this.center).normalize());
   }
@@ -173,7 +174,7 @@ export class Environment {
     this.fill.intensity = fill * (1 - evening) * 1.15;
     const skylight = this.fill.color.clone().multiply(WHITE_BALANCE).multiplyScalar(SKYLIGHT * fill * (1 - evening));
     const sunlight = this.sun.color.clone().multiplyScalar(this.sunPower / Math.PI);
-    daylight.setStrength(skylight, sunlight, this.walking ? 1 : 0);
+    daylight.setStrength(skylight, sunlight, this.walking || this.roofed ? 1 : 0);
     this.scene.environment = (this.walking ? this.room?.texture ?? this.studio : this.outdoors?.texture) ?? null;
     this.scene.environmentIntensity = this.walking ? 1 : 0.65;
   }
@@ -209,6 +210,12 @@ export class Environment {
     this.balance();
   }
 
+  // The roof is on while the visitor looks from outside, so the rooms need their own light.
+  setRoofed(on) {
+    this.roofed = on;
+    this.balance();
+  }
+
   // The engine hands over its camera, so trees can move out of its way.
   update(dt) {
     daylight.update(dt);
@@ -240,7 +247,7 @@ export class Environment {
     // A doorway belongs to no room. The light setting stays as it was until the next one.
     const inside = this.rooms.find(within) ?? (this.doorways.some(within) ? this.lastRoom : undefined);
     this.lastRoom = inside;
-    let goal = EXPOSURE[this.walking ? (inside ? 'room' : 'garden') : 'above'];
+    let goal = EXPOSURE[this.walking ? (inside ? 'room' : 'garden') : this.roofed ? 'garden' : 'above'];
     if (this.walking && inside) goal *= mix(this.meter(inside), 1, Math.min(1, this.look.lamps * 1.5)) * (1 - 0.32 * this.look.lamps); // lamps are brighter than daylight in a corner
     else goal *= 1 + 0.2 * this.look.dusk; // the low sun hardly lights the ground
     this.exposure += (goal - this.exposure) * Math.min(1, dt * ADAPT);

@@ -66,6 +66,7 @@ export class Tour extends EventTarget {
     if (this.playing) return;
     this.app.setTool('look');
     this.app.setOverlay(false);
+    this.app.setRoof(false, false);
     this.plan = planStops(this.app); // again, because furniture may have moved
     this.playing = true;
     this.goTo(0);

@@ -45,4 +45,5 @@ There are no automated tests. Check in the browser:
 - Open `http://localhost:8000/?fresh`: it starts from the default design and never touches the saved one. In the console, `app.validate()` must return `[]`.
 - `window.app` exposes the whole app for scripted checks.
 - The browser pane often produces no animation frames, so drive the loop by hand: `app.scene.updateMatrixWorld(true); app.tick(0.05); app.engine.render()`. Raycasts read stale object transforms otherwise.
+- **View > From outside, with the roof** shows the finished house. The overview and the design view keep the roof off.
 - Use **View > Architect's drawing** in the app to compare walls against the drawing. The drawing's scale is 24.72 PDF points per metre, with the lot origin at page point (103.7, 263.6). `plans/ground_floor.png` is the overlay image, cropped to the lot.

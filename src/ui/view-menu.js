@@ -71,12 +71,17 @@ export function initViewMenu(app) {
   });
   $('labels').addEventListener('click', () => app.setLabels(!app.labelsOn));
   $('doors').addEventListener('click', () => app.setAllDoors(!app.anyDoorOpen));
+  onceOnly('roof', () => app.setRoof(!app.roofOn));
   onceOnly('overlay', () => {
     app.setTool('look');
     app.setOverlay(!app.overlayOn);
   });
   onceOnly('measure', () => app.setTool('measure'));
-  onceOnly('reset-view', () => (app.walking ? app.views.exitWalk() : app.views.resetView()));
+  onceOnly('reset-view', () => {
+    app.setRoof(false, false);
+    if (app.walking) app.views.exitWalk();
+    else app.views.resetView();
+  });
   onceOnly('cinematic', () => {
     closeAll();
     app.setCinematic(true);
@@ -86,8 +91,10 @@ export function initViewMenu(app) {
     if (!panel.isOpen) return;
     press($('labels'), app.labelsOn);
     press($('overlay'), app.overlayOn);
+    press($('roof'), app.roofOn);
     // Names and the drawing only show from above.
-    $('labels').disabled = $('overlay').disabled = app.walking;
+    $('labels').disabled = app.walking || app.roofOn;
+    $('overlay').disabled = app.walking;
     $('doors-text').textContent = app.anyDoorOpen ? 'Close all doors' : 'Open all doors';
     refreshSliders();
     refreshHeights();

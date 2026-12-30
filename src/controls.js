@@ -351,6 +351,17 @@ export class Views extends EventTarget {
     this.flyHome();
   }
 
+  // In front of the house at the height of a raised arm, far enough back to see all of it.
+  flyOutside() {
+    const target = this.center.clone().add(new THREE.Vector3(0.6, 1.3, this.half.y - 3));
+    const away = new THREE.Vector3(-6.4, 2.5, 15.5).normalize();
+    const wide = this.half.x * 1.35 / (Math.tan(degToRad(ORBIT_FOV / 2)) * Math.min(1.7, this.camera.aspect));
+    // A tall phone screen can't show the whole front from inside the garden: further back,
+    // the trees of the street get in the way.
+    const far = this.camera.aspect < 1 ? 21 : Infinity;
+    this.flyOrbit(target.clone().addScaledVector(away, Math.min(far, Math.max(15, wide + 5))), target);
+  }
+
   flyHome(options) {
     const home = this.homePosition();
     this.orbit.maxDistance = home.distanceTo(this.center) * 1.5;

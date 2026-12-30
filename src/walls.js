@@ -3,6 +3,7 @@
 // Two rooms can share one wall, so a wall has no single colour. Each long face is cut
 // wherever the room beside it changes, and every bit is painted for the room it faces.
 import { makeDoor } from './doors.js';
+import { claddingAt } from './exterior.js';
 
 const PROBE = 0.05; // how far beside a face to look for the room it belongs to
 const FOOT = -0.08; // outer faces reach below the lawn, so the house does not hover over it
@@ -138,10 +139,10 @@ class WallBuilder {
     if (top <= h0) return;
     const { alongX, c, rect } = this.frame;
     this.eachFace(from, to, (p, q, zone, side) => {
-      this.solid.upright(this.paint(zone), alongX, c[side], p, q, !zone && h0 === 0 ? FOOT : h0, top, side ? 1 : -1);
+      this.solid.upright(claddingAt(this.mats, alongX, c[side], (p + q) / 2) ?? this.paint(zone), alongX, c[side], p, q, !zone && h0 === 0 ? FOOT : h0, top, side ? 1 : -1);
       if (!zone) return;
       if (h0 === 0) this.strip(this.trim, this.mats.trim, p, q, side, SKIRT.depth, 0, SKIRT.height);
-      if (h1 === this.params.ceiling && !openToPorch(this.floor, zone)) this.addCornice(p, q, side);
+      if (h1 === this.params.ceiling && this.mats.style.cornice !== false && !openToPorch(this.floor, zone)) this.addCornice(p, q, side);
     });
     if (h1 >= this.height) this.solid.level(this.mats.wallCut, rect(from, to, c[0], c[1]), top, 1);
   }
@@ -161,7 +162,7 @@ class WallBuilder {
     const { alongX, c, point } = this.frame;
     const zone = zoneAt(this.floor, ...point(along + facing * PROBE, (c[0] + c[1]) / 2));
     if (zone === 'wall') return;
-    this.solid.upright(this.paint(zone), !alongX, along, c[0], c[1], zone ? 0 : FOOT, this.height, facing);
+    this.solid.upright(claddingAt(this.mats, !alongX, along, (c[0] + c[1]) / 2) ?? this.paint(zone), !alongX, along, c[0], c[1], zone ? 0 : FOOT, this.height, facing);
   }
 
   // The inner sides of an opening. Each half takes the colour of the room it is nearer to.
@@ -234,7 +235,7 @@ class WallBuilder {
         width: to - from,
         height: head - 0.02,
         rect: rect(from, to, c[0], c[1]),
-      }, this.mats, this.height);
+      }, pair && this.mats.style.clad ? this.mats.front : this.mats, this.height);
       this.b.doorGroup.add(door.pivot, door.hit);
       this.b.doors.push(door);
     };

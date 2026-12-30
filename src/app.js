@@ -41,6 +41,7 @@ export class App extends EventTarget {
     this.designView = 'above'; // how the design tool shows the house: 'above' | '3d' | 'walk'
     this.labelsOn = true;
     this.overlayOn = false;
+    this.roofOn = false; // the finished house from outside, instead of the open one
     this.cinematic = false;
     this.cut = Infinity;
     this.fov = 68;
@@ -140,7 +141,7 @@ export class App extends EventTarget {
   }
 
   rebuildShell() {
-    const cut = this.walking ? Infinity : this.cut;
+    const cut = this.walking || this.roofOn ? Infinity : this.cut;
     this.built.forEach((b, i) => buildShell(b, this.house.floors[i], this.design.heights(), cut));
     this.applyVisibility();
     this.refreshSolids();
@@ -167,14 +168,18 @@ export class App extends EventTarget {
   }
 
   applyVisibility() {
-    const { walking, overlayOn } = this;
+    const { walking, overlayOn, roofOn } = this;
     this.built.forEach((b, i) => {
       const active = i === this.floorIndex;
       b.group.visible = active;
-      b.ceilings.visible = walking;
+      b.ceilings.visible = b.roof.visible = walking || roofOn;
+      // Indoors the eaves would keep out the sun that makes the rooms look alive.
+      for (const m of b.roof.children) if (m.userData.eaves) m.castShadow = !walking;
+      // From outside the overhanging roof covers the plain slab, whose edges would glint through.
+      for (const m of b.ceilings.children) if (m.userData.slab) m.visible = walking || !b.roof.children.length;
       b.furniture.visible = b.scenery.visible = b.floors.visible = !overlayOn;
       if (this.overlays) this.overlays[i].visible = overlayOn;
-      for (const l of b.labels) l.visible = active && this.labelsOn && !walking && !this.cinematic && this.tool !== 'design';
+      for (const l of b.labels) l.visible = active && this.labelsOn && !walking && !roofOn && !this.cinematic && this.tool !== 'design';
     });
     this.mats.setGhost(overlayOn);
     this.engine.setAO(!overlayOn);
@@ -193,6 +198,7 @@ export class App extends EventTarget {
     if (tool === this.tool) return;
     if (this.tool === 'measure') this.measure.cancel();
     if (tool !== 'look') this.tour.stop();
+    if (tool !== 'look') this.setRoof(false, false);
     const wasDesigning = this.tool === 'design';
     this.tool = tool;
     if (tool === 'design') {
@@ -258,8 +264,29 @@ export class App extends EventTarget {
 
   setOverlay(on) {
     if (on === this.overlayOn) return;
+    if (on) this.setRoof(false);
     this.overlayOn = on;
     this.applyVisibility();
+    this.notify();
+  }
+
+  // Puts the roof on and stands in front of the house, or takes it off again. Anything
+  // that needs to look into the rooms takes it off too.
+  setRoof(on, fly = true) {
+    if (on === this.roofOn) return;
+    if (on) {
+      this.tour.stop();
+      this.setTool('look');
+      this.setOverlay(false);
+      this.setHover(null);
+      this.views.toOrbit();
+    }
+    this.roofOn = on;
+    if (this.cut !== Infinity) this.rebuildShell();
+    else this.applyVisibility();
+    this.env.setRoofed(on);
+    if (on) this.views.flyOutside();
+    else if (fly && !this.walking) this.views.flyHome();
     this.notify();
   }
 
@@ -277,6 +304,7 @@ export class App extends EventTarget {
   }
 
   onModeChange() {
+    this.setRoof(false, false);
     if (this.cut !== Infinity) this.rebuildShell();
     else this.applyVisibility();
     this.env.setWalking(this.walking);
@@ -465,7 +493,7 @@ export class App extends EventTarget {
       this.measure.hover(this.pickSurface(ndc));
       return;
     }
-    if (this.tool === 'design' || this.walking || this.overlayOn || this.views.tween || this.tour.playing || e.pointerType === 'touch') return this.setHover(null);
+    if (this.tool === 'design' || this.walking || this.overlayOn || this.roofOn || this.views.tween || this.tour.playing || e.pointerType === 'touch') return this.setHover(null);
     this.setHover(this.pickRoom(ndc)?.room ?? null, e);
   }
 
@@ -574,6 +602,7 @@ export class App extends EventTarget {
       if (view && this.views.walkTo(view.x, view.y, { within: room.rects, facing: view.yaw })) return;
       return this.goTo(cx, cy, room.rects);
     }
+    this.setRoof(false, false);
     const { x0, x1, y0, y1 } = extentOf(room.rects);
     if (this.views.plan) {
       this.views.flyToPart({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, halfX: (x1 - x0) / 2 + 0.8, halfY: (y1 - y0) / 2 + 0.8 });

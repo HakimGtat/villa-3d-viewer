@@ -2,6 +2,7 @@
 import * as THREE from '../../vendor/three/three.module.js';
 import { GLTFLoader } from '../../vendor/three/jsm/loaders/GLTFLoader.js';
 import { track } from './loading.js';
+import { keepModel } from './surfaces.js';
 
 const loader = new GLTFLoader();
 const files = new Map();
@@ -9,7 +10,11 @@ const files = new Map();
 // Each file is fetched once. Gives the untouched parts, or null if it failed.
 export function loadModel(file) {
   if (!files.has(file)) {
-    files.set(file, track(loader.loadAsync(`models/${file}.glb`).then(gltf => partsOf(gltf.scene)), `model ${file}`));
+    files.set(file, track(loader.loadAsync(`models/${file}.glb`).then(gltf => {
+      const parts = partsOf(gltf.scene);
+      keepModel(file, [...new Set(parts.map(p => p.material))]);
+      return parts;
+    }), `model ${file}`));
   }
   return files.get(file);
 }
