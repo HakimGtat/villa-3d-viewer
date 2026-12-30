@@ -11,7 +11,7 @@ The original PDF is not in this repository because its title block has personal 
 
 This needs [Python](https://www.python.org/downloads/) installed. Opening `index.html` directly won't work, because the page loads its data from the local server.
 
-To share it with friends, it goes on Cloudflare: every change to `main` is published there, and every pull request gets a preview address. `wrangler.jsonc` holds the settings and `.assetsignore` says which files are published. A link copied from `localhost` only opens on your own computer.
+To share it with friends, send them https://3dfloorplans.kimo-g.workers.dev/. Every change to `main` is published there by Cloudflare, and every pull request gets a preview address. `wrangler.jsonc` holds the settings and `.assetsignore` says which files are published. A link copied from `localhost` only opens on your own computer.
 
 ## What you can do
 
