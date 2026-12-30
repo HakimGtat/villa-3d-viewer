@@ -34,7 +34,7 @@ This takes about 15 minutes, once. Menu names in Firebase can change a little.
 5. **Make that account the owner:** in Firestore Database > Data, start a collection called `owners` and add a document whose ID is that User UID. It needs no fields.
 6. **Connect the site:** in Project settings, add a web app. Copy only its `projectId` and `apiKey` into `src/requests/config.js`. Both are [meant to be public](https://firebase.google.com/docs/projects/api-keys). Your password and any "service account" key are not: never put those in this repository. GitHub may still warn about the API key.
 7. **Check it before you publish:** open the pages on localhost again, where they now use the real store. Send a request with an invented name. Open `review.html` in a private window: it must ask you to sign in. Sign in, find the request, and delete it.
-8. **Publish**, and repeat the check on the public address. `review.html` is not linked anywhere on the public site, so bookmark it.
+8. **Publish** by merging the change into `main`, and repeat the check on https://3dfloorplans.kimo-g.workers.dev. The pages there are `/request` and `/review`. The review page is not linked anywhere on the public site, so bookmark it.
 
 To close requests again, set `FIREBASE` back to `null` and publish. That only hides the form. To really stop new requests, also change `allow create` to `allow create: if false` in the rules.
 
