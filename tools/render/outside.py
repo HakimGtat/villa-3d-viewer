@@ -30,15 +30,15 @@ ROAD_TOP = GROUND - 0.1
 VIEWS = {
     "front": {"at": (11.0, -14.6, 1.25), "to": (11.2, 5), "lens": 30, "shift": 0.1, "open": [], "sun": (218, 42)},
     "corner": {"at": (29.5, -3.4, 1.2), "to": (17.2, 10.6), "lens": 33, "shift": 0.075, "open": [2], "sun": (292, 38)},
-    "porch": {"at": (8.3, -3.4, 1.15), "to": (11.4, 5), "lens": 30, "shift": 0.09, "open": [], "sun": (228, 40)},
+    "porch": {"at": (9.6, -5.6, 1.15), "to": (11.0, 5), "lens": 31, "shift": 0.09, "open": [], "sun": (228, 40)},
     "terrace": {"at": (2.2, 3.6, 1.15), "to": (3.5, 16), "lens": 27, "shift": 0.08, "open": [], "sun": (205, 44)},
     "garden": {"at": (-12.6, 29.5, 1.15), "to": (6.2, 16.4), "lens": 33, "shift": 0.075, "open": [0, 1], "sun": (165, 36)},
 }
 # sky: colours from the horizon up. light: strength of the sky. lamps: wall lamps and lines of
 # light. rooms: ceiling lights behind the curtains.
 TIMES = {
-    "day": {"sky": ["#e9f0f6", "#bcd4ee", "#6f9fd8"], "light": 1.0, "cloud": 0.35, "sun": 3.6, "lamps": 0, "rooms": 0.15, "exposure": -0.15},
-    "sunset": {"sky": ["#d9cfd0", "#a9b6c6", "#6d88a8"], "light": 0.36, "cloud": 0.4, "sun": 0, "lamps": 1, "rooms": 1, "exposure": 0.62},
+    "day": {"sky": ["#eef4fa", "#b4d2f2", "#5f97dc"], "light": 1.15, "cloud": 0.3, "sun": 4.2, "lamps": 0, "rooms": 0.15, "exposure": 0.1},
+    "sunset": {"sky": ["#d9cfd0", "#a9b6c6", "#6d88a8"], "light": 0.8, "cloud": 0.4, "sun": 0, "lamps": 1.15, "rooms": 1.1, "exposure": 0.3},
     "night": {"sky": ["#5b6d90", "#33466f", "#16223f"], "light": 0.17, "cloud": 0.4, "sun": 0, "lamps": 0.7, "rooms": 0.75, "exposure": 0.95},
 }
 WARM = (1.0, 0.66, 0.36)
@@ -183,7 +183,7 @@ def window_glass():
     clear, shine = m.add("BsdfTransparent", {"Color": (0.9, 0.93, 0.94, 1)}), m.add("BsdfGlossy", {"Roughness": 0.0})
     fresnel = m.add("Fresnel", {"IOR": 1.55})
     see = m.add("LightPath")
-    share = m.math("MULTIPLY", m.math("MULTIPLY", fresnel, 1.8), see.outputs["Is Camera Ray"])
+    share = m.math("MULTIPLY", m.math("MULTIPLY", fresnel, 1.0), see.outputs["Is Camera Ray"])
     m.set(m.output.inputs[0], m.add("MixShader", {0: share, 1: clear, 2: shine}))
     return m.material
 
@@ -406,6 +406,18 @@ class Outside:
             uv = None if d["uv"] is None else np.array(d["uv"]).reshape(-1, 2)
             if uv is not None and not data["materials"][d["material"]]["flip"]:
                 uv = uv * [1, -1] + [0, 1]
+            if not d["smooth"] and len(points) % 4 == 0 and d["material"] not in ("glass", "sheer"):
+                # Walls overlap at the corners, and two faces in the very same place shade each
+                # other black. So every face moves out by its own fraction of a millimetre.
+                corners = points[: len(points) // 4 * 4].reshape(-1, 4, 3)
+                normal = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+                normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9)
+                facing = np.zeros((len(corners), 1))
+                first = faces[::2][: len(corners)]
+                if len(first) == len(corners):
+                    out = np.cross(points[first[:, 1]] - points[first[:, 0]], points[first[:, 2]] - points[first[:, 0]])
+                    facing = np.sign((out * normal).sum(1, keepdims=True))
+                points = (corners + (normal * facing * nrng.uniform(0.0001, 0.0012, (len(corners), 1)))[:, None]).reshape(-1, 3)
             obj = mesh_object(f"Shell {i}", points, faces, material(d["material"]), uv, d["smooth"])
             if d["smooth"]:
                 # Corners that share a place join up, so curved things shade smoothly.
@@ -453,7 +465,7 @@ class Outside:
         cx, cy, _ = self.view["at"]
         look = np.array(self.view["to"], float) - [cx, cy]
         look /= np.linalg.norm(look)
-        lawn = grass_material("Lawn", "#3e5a14", "#7d9a33")
+        lawn = grass_material("Lawn", "#4d6326", "#93a552")
         # Grass: thick near the camera, thinner and coarser further away.
         for ring, (near, far, density, size) in enumerate(((0, 9, 420, 0.055), (9, 20, 170, 0.075), (20, 46, 45, 0.12))):
             n = int(density * (2 * far) ** 2)
@@ -467,11 +479,11 @@ class Outside:
                 m = pick.sum()
                 scatter(f"Lawn {ring}{k}", tuft(9, 1.0, 0.55, 10 * ring + k, lawn), np.stack([x[pick], y[pick], np.full(m, GROUND)], -1), nrng.uniform(0.7, 1.2, m) * size)
 
-        shrub = leaf("shrub", (0.95, 1.0, 0.72))
+        shrub = leaf("shrub", (1.9, 2.1, 1.3))
         kinds = {
             "shrub": load_plant("shrub", {"plant": shrub}),
-            "greyshrub": load_plant("greyshrub", {"plant": leaf("greyshrub", (0.9, 0.95, 0.85))}),
-            "grass": load_plant("grass", {"plant": leaf("grass", (0.9, 1.0, 0.7))}),
+            "greyshrub": load_plant("greyshrub", {"plant": leaf("greyshrub", (1.7, 1.85, 1.5))}),
+            "grass": load_plant("grass", {"plant": leaf("grass", (1.6, 1.8, 1.2))}),
         }
         for kind in kinds.values():
             kind.hide_render = True
@@ -498,8 +510,8 @@ class Outside:
                 plant("shrub", x, y, GROUND, tall, tall * 1.15)
 
         bark = plain("Bark", "#5b4c3d", 0.9)
-        tree = load_plant("tree", {"leaves": leaf("tree-leaves", (0.8, 0.95, 0.6)), "wood": bark})
-        light = load_plant("tree-light", {"leaves": leaf("tree-leaves", (0.62, 0.78, 0.5)), "wood": bark})
+        tree = load_plant("tree", {"leaves": leaf("tree-leaves", (2.0, 2.2, 1.3)), "wood": bark})
+        light = load_plant("tree-light", {"leaves": leaf("tree-leaves", (1.7, 1.9, 1.25)), "wood": bark})
         near = {
             "front": [(1.6, -9.6, 6.6), (21.4, -10.0, 6.8)], "corner": [(33.5, 9.0, 7)], "porch": [], "terrace": [],
             "garden": [(-9.0, 13.8, 7.5)],
@@ -547,7 +559,7 @@ class Outside:
         side /= np.linalg.norm(side, axis=1, keepdims=True)
         long, thick = nrng.uniform(0.05, 0.11, (n, 1)), nrng.uniform(0.007, 0.014, (n, 1))
         points = np.stack([at - side * thick, at + side * thick, at + out * long], 1).reshape(-1, 3)
-        self.cypress_green = getattr(self, "cypress_green", None) or grass_material("Cypress", "#26381a", "#4a6129")
+        self.cypress_green = getattr(self, "cypress_green", None) or grass_material("Cypress", "#3c5226", "#6c8440")
         mesh_object("Cypress", points, np.arange(3 * n).reshape(-1, 3), self.cypress_green)
         core = [(x + math.cos(a) * tall * 0.045 * w, y + math.sin(a) * tall * 0.045 * w, GROUND + h * tall) for h, w in ((0, 0.6), (0.15, 1), (0.6, 0.75), (0.93, 0.05)) for a in np.linspace(0, 6.28, 9)[:-1]]
         mesh_object("Cypress core", core, [(8 * r + i, 8 * r + (i + 1) % 8, 8 * r + 8 + (i + 1) % 8, 8 * r + 8 + i) for r in range(3) for i in range(8)], plain("Cypress core", "#141d0d", 1))
