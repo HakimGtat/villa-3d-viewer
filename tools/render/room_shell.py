@@ -3,8 +3,8 @@ import json
 import math
 import random
 
+import bpy  # first: outside Blender itself, it is what makes the other modules known
 import bmesh
-import bpy
 from mathutils import Vector
 
 import room_kit as k
@@ -33,14 +33,16 @@ class Shell:
 
     def heights(self, hole):
         if hole["type"] != "window":
-            return 0, self.h["doorHead"]
-        return (self.h["smallSill"] if hole.get("small") else self.h["windowSill"]), self.h["windowHead"]
+            return 0, hole.get("head", self.h["doorHead"])
+        return hole.get("sill", self.h["smallSill"] if hole.get("small") else self.h["windowSill"]), hole.get("head", self.h["windowHead"])
 
     # Walls
 
     def walls(self, hide=()):
         for i, wall in enumerate(self.floor["walls"]):
-            x0, x1, y0, y1 = wall["r"]
+            # Where two walls meet, their faces must not lie in the same place: that renders black.
+            hair = 0.0003 * (i % 9)
+            x0, x1, y0, y1 = (v + s * hair for v, s in zip(wall["r"], (-1, 1, -1, 1)))
             along = x1 - x0 > y1 - y0
 
             def part(name, a, b, z0, z1, material, c=None, d=None, bevel=0.0):
@@ -140,9 +142,9 @@ class Shell:
     def ceiling(self, lights=()):
         rects = [r for room in self.floor["rooms"] for r in room["rects"]]
         # One plate over everything but the two open gardens.
-        for r in ((4.6, 11.0, 2.4, 8.8), (11.0, 17.9, 3.4, 8.8), (4.6, 11.0, 8.8, 13.0), (13.5, 17.9, 8.8, 13.0),
-                  (4.6, 16.2, 13.0, 17.8), (4.6, 19.4, 17.0, 25.6)):
-            z = self.top + (0.0002 * r[0])
+        for i, r in enumerate(((4.6, 11.0, 2.4, 8.8), (11.0, 17.9, 3.4, 8.8), (4.6, 11.0, 8.8, 13.0), (13.5, 17.9, 8.8, 13.0),
+                  (4.6, 16.2, 13.0, 17.8), (4.6, 19.4, 17.0, 25.6))):
+            z = self.top + 0.0004 * i
             box("Ceiling", *r, z, z + 0.25, self.wall, 0)
         for x, y in lights:  # small sunken lamps, switched off by day
             k.lathe("Downlight ring", [(0.034, 0.0), (0.043, 0.0), (0.043, -0.004), (0.036, -0.005), (0.034, -0.003), (0.034, 0.0)], (x, y, self.top), self.black, 48, subdivide=0)

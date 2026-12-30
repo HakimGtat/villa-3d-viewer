@@ -3,8 +3,8 @@ front towards -y, and returns its objects; `kit.group` puts it in the room."""
 import math
 import random
 
+import bpy  # first: outside Blender itself, it is what makes the other modules known
 import bmesh
-import bpy
 import numpy as np
 from mathutils import Matrix, Vector, noise
 
@@ -447,7 +447,7 @@ def branches(at, high=0.55, count=3, seed=1, spread=0.35):
 
 # Curtains
 
-def curtains(x0, x1, y, side, cloth, names, ceiling=2.4, track=None, z=0.0):
+def curtains(x0, x1, y, side, cloth, names, ceiling=k.CEILING, track=None, z=0.0):
     """Curtains along x on a flat ceiling track. `names`: (soft name, middle, width scale)."""
     out = []
     if track:
@@ -681,7 +681,7 @@ def bar_stool(wood, pad, high=0.66):
     return out
 
 
-def linear_lamp(metal, light, long, z, ceiling=2.4):
+def linear_lamp(metal, light, long, z, ceiling=k.CEILING):
     """One slim black bar on two thin wires, its lit side facing down."""
     out = [box("Lamp bar", -.016, .016, -long / 2, long / 2, z, z + .042, metal, .003),
            box("Lamp strip", -.010, .010, -long / 2 + .01, long / 2 - .01, z - .001, z + .001, light, 0),
@@ -691,7 +691,7 @@ def linear_lamp(metal, light, long, z, ceiling=2.4):
     return out
 
 
-def dome_pendant(metal, inside, z, r=0.15, ceiling=2.4):
+def dome_pendant(metal, inside, z, r=0.15, ceiling=k.CEILING):
     p = [(r, 0), (r * .985, .03), (r * .90, .075), (r * .70, .115), (r * .40, .14), (.028, .152), (.022, .160), (.020, .20), (0, .202)]
     out = [lathe("Pendant", p, (0, 0, z), metal, 96, thickness=.0018)]
     out.append(lathe("Pendant inside", [(a * .985, b_ - .0024) for a, b_ in p[:6]] + [(0, .148)], (0, 0, z), inside, 96))
@@ -757,7 +757,7 @@ def star_panel(name, wide, high, material, cell=0.24, deep=0.012, step=0.0032):
     return [k.link(bpy.data.objects.new(name, mesh))] + frame
 
 
-def lantern(brass, light, z, r=0.13, high=0.34, ceiling=2.4):
+def lantern(brass, light, z, r=0.13, high=0.34, ceiling=k.CEILING):
     """A pierced brass lantern: a bellied shape cut with rows of small diamonds."""
     m = k.Mat("Pierced brass")
     m.set(Metallic=1.0)
