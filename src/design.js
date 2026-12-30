@@ -12,7 +12,7 @@ const MAX_UNPACKED = 400_000; // bytes
 
 export const HEIGHTS = [
   { key: 'ceiling', label: 'Ceiling height', min: 2.1, max: 4.0 },
-  { key: 'doorHead', label: 'Door height', min: 1.9, max: 2.6 },
+  { key: 'doorHead', label: 'Inner door height', min: 1.9, max: 2.8 },
   { key: 'windowSill', label: 'Window sill', min: 0.3, max: 1.5 },
   { key: 'windowHead', label: 'Window top', min: 1.5, max: 3.0 },
   { key: 'smallSill', label: 'Small window sill', min: 1.0, max: 2.0 },
@@ -188,6 +188,9 @@ export class Design extends EventTarget {
       windowHead,
       windowSill: Math.min(v.windowSill, windowHead - 0.3),
       smallSill: Math.min(v.smallSill, windowHead - 0.3),
+      // How far the visitor moved them all, for openings with a height of their own.
+      raisedSill: v.windowSill - this.house.defaults.windowSill,
+      raisedHead: v.windowHead - this.house.defaults.windowHead,
     };
   }
 

@@ -77,7 +77,7 @@ export const CATALOG = {
   painting: { name: 'Framed painting', category: 'decor', w: 1.0, d: 0.05, h: 1.9, tall: 0.68, loose: true, wall: true, model: 'fancy_picture_frame_01' },
   mirror: { name: 'Tall mirror', category: 'decor', w: 0.7, d: 0.05, h: 1.75, wall: true },
   roundMirror: { name: 'Round mirror', category: 'decor', w: 0.7, d: 0.04, h: 1.85, sizes: [0.4, 1], loose: true, wall: true },
-  curtain: { name: 'Curtains', category: 'decor', w: 3.0, d: 0.14, h: 2.3, sizes: [1, 4], tint: true, loose: true, wall: true },
+  curtain: { name: 'Curtains', category: 'decor', w: 3.0, d: 0.14, h: 2.95, sizes: [1, 4], tint: true, loose: true, wall: true },
   vase: { name: 'White vase', category: 'decor', w: 0.19, d: 0.19, h: 0.36, loose: true, rests: true, model: 'ceramic_vase_01' },
   branchVase: { name: 'Vase with branches', category: 'decor', w: 0.42, d: 0.42, h: 0.68, loose: true, rests: true },
   books: { name: 'Stack of books', category: 'decor', w: 0.3, d: 0.23, h: 0.1, loose: true, rests: true },

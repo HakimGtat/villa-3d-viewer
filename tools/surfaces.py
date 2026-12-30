@@ -4,8 +4,9 @@
 
   naturaloak  wide pale oak planks, cut from models/textures/oak_veneer_01
   limestone   large quiet floor tiles, from textures/concrete
-  splitstone  stacked split stone for the outer walls, from textures/concrete
-  cedar       upright cedar boards, from models/textures/oak_veneer_01
+  doorwood    dark upright boards for the outer doors, from models/textures/oak_veneer_01
+  stucco      the relief of rough outdoor plaster
+  paving      warm slabs and cobbles in front of the house, from textures/concrete
 It also makes models/textures/soft_linen and soft_linen_n: rough_linen with soft creases, and
 wool_boucle, the light and shade of its relief.
 
@@ -132,37 +133,49 @@ def limestone(metres=3.0, across=3, down=5):
     save("limestone", color, relief(height, metres), 0.42 + 0.14 * noise(2, 30, 4))
 
 
-def splitstone(metres=2.4):
-    """Long flat stones in courses of uneven height, broken on the front."""
+def stucco(metres=1.6):
+    """Rough white plaster: broad trowel marks with a coarse grain on top. Only the relief is
+    kept, because every style paints it in its own colour."""
+    trowel = np.abs(noise(3, 22, 51)) ** 0.8
+    height = 0.012 * trowel + 0.0045 * noise(20, 90, 52) + 0.0028 * noise(90, 300, 53)
+    picture = Image.fromarray((relief(height, metres) * 255).clip(0, 255).astype(np.uint8))
+    (ROOT / "textures/stucco").mkdir(exist_ok=True)
+    picture.save(ROOT / "textures/stucco/normal.webp", quality=60, method=6)
+
+
+def paving(metres=2.4):
+    """Warm stone slabs with strips of small cobbles between them, a little wet."""
     base = grey(read("textures/concrete/color.webp"))
     base = (base - base.mean()) / base.std()
-    color = np.zeros((SIZE, SIZE, 3), np.float32) + 0.13
+    color = np.zeros((SIZE, SIZE, 3), np.float32)
     height = np.zeros((SIZE, SIZE), np.float32)
-    chips = noise(14, 260, 5)
-    tones = [("#8d857a", "#cfc7ba"), ("#a0968a", "#ddd5c6"), ("#7b7770", "#b9b4aa"), ("#94887a", "#d3c7b3"), ("#b0a99d", "#e6e0d4")]
-    chance = [0.28, 0.28, 0.16, 0.12, 0.16]
-    y = 0
-    while y < SIZE:
-        tall = int(rng.uniform(0.035, 0.095) / metres * SIZE)
-        tall = SIZE - y if SIZE - y - tall < 0.035 / metres * SIZE else tall
-        start = x = int(rng.integers(SIZE))
-        while x < start + SIZE:
-            left = start + SIZE - x
-            wide = int(rng.uniform(0.12, 0.5) / metres * SIZE)
-            wide = left if left - wide < 0.1 / metres * SIZE else wide
-            rim = edges(tall, wide, 5) ** 0.6
-            face = crop(chips, wide, tall)
-            tone = tones[rng.choice(len(tones), p=chance)]
-            piece = paint(0.5 + 0.12 * crop(base, wide, tall) + 0.55 * face + rng.normal() * 0.13, *tone)
-            tilt = np.linspace(-1, 1, tall)[:, None] * rng.uniform(-0.004, 0.004) + np.linspace(-1, 1, wide)[None] * rng.uniform(-0.005, 0.005)
-            put(color, x, y, (piece * (0.3 + 0.7 * rim)[..., None]).astype(np.float32))
-            put(height, x, y, (rim * (0.012 + rng.uniform(0, 0.012) + tilt + 0.016 * face)).astype(np.float32))
-            x += wide
-        y += tall
-    # The stone above keeps the light off the joint below it.
-    above = np.maximum.reduce([np.roll(height, k, 0) - 0.0016 * k for k in range(1, 9)])
-    color *= (1 - 0.55 * np.clip((above - height) / 0.02, 0, 1))[..., None]
-    save("splitstone", color, relief(height, metres, 0.8), 0.88 + 0.08 * chips)
+    strip = int(0.16 / metres * SIZE)
+    half = SIZE // 2
+
+    def stone(x, y, wide, tall, tones, top, vary, soft):
+        rim = edges(tall, wide, soft) ** 0.6
+        piece = paint(0.5 + 0.16 * crop(base, wide, tall) + rng.normal() * vary, *tones)
+        put(color, x, y, (piece * (0.45 + 0.55 * rim)[..., None]).astype(np.float32))
+        put(height, x, y, (top * rim).astype(np.float32))
+
+    slab = [("#8d6f58", "#c6a488"), ("#947a66", "#cbb098"), ("#86634b", "#c0987a")]
+    for j in range(2):
+        for i in range(2):
+            wide = half - strip
+            x, y = i * half, j * half
+            cut = int(wide * rng.uniform(0.42, 0.62))
+            stone(x, y, cut, wide, slab[rng.integers(3)], 0.004, 0.1, 3)
+            stone(x + cut, y, wide - cut, wide, slab[rng.integers(3)], 0.004, 0.1, 3)
+    small = [("#6f5c4d", "#b09a86"), ("#7d6a5b", "#c4b09c"), ("#5f5148", "#9b8878")]
+    size = strip // 3
+    for line in range(2):
+        for row in range(3):
+            for at in range(0, SIZE, size):
+                for x, y in [(at, line * half + half - strip + row * size), (line * half + half - strip + row * size, at)]:
+                    stone(x, y, size, size, small[rng.integers(3)], 0.006, 0.14, 7)
+    wet = noise(1, 7, 61)
+    color *= (1 + 0.1 * noise(2, 30, 62) - 0.12 * np.clip(wet * 2, 0, 1))[..., None]
+    save("paving", color, relief(height + 0.0004 * noise(20, 200, 63), metres), np.clip(0.42 - 0.5 * wet + 0.1 * noise(20, 200, 64), 0.12, 0.8))
 
 
 def creases(metres=1.0):
@@ -193,6 +206,7 @@ def creases(metres=1.0):
 if __name__ == "__main__":
     creases()
     boards("naturaloak", 2.4, 12, (1.2, 2.4), "#a08362", "#dcc3a1", 0.06, 0.0009, 0.5, 0.11, 0.78)
-    boards("cedar", 1.44, 12, (3, 4), "#5a3018", "#b9784a", 0.1, 0.004, 0.62, 0.15, 0.4)
+    boards("doorwood", 1.44, 12, (3, 4), "#30241b", "#6e543f", 0.1, 0.004, 0.5, 0.15, 0.4)
     limestone()
-    splitstone()
+    stucco()
+    paving()

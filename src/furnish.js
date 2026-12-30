@@ -3,11 +3,11 @@ import * as THREE from '../vendor/three/three.module.js';
 import { CATALOG } from './catalog.js';
 import { buildFurniture, disposeFurniture, footprintOf } from './furniture.js';
 
-// Ceiling lights are made for this ceiling height and move up or down for others.
+// Without a ceiling to measure, lights hang from this height.
 const HANG_HEIGHT = 2.4;
 
 // Everything that needs a new mesh when it changes; position and rotation do not.
-const shapeOf = i => `${i.type}|${i.w}|${i.d}|${i.color}`;
+const shapeOf = i => `${i.type}|${i.w}|${i.d}|${i.color}|${i.ceiling}`;
 
 // The surfaces that lamps and vases can stand on.
 function surfacesOf(items) {
@@ -23,10 +23,9 @@ function ceilingOf(built) {
   return HANG_HEIGHT;
 }
 
-// How far above the floor an item belongs: on the table below it, or at the ceiling.
-function heightOf(item, surfaces, ceiling) {
-  const { rests, hangs } = CATALOG[item.type];
-  if (hangs) return ceiling - HANG_HEIGHT;
+// How far above the floor an item belongs: on the table below it, or on the floor.
+function heightOf(item, surfaces) {
+  const { rests } = CATALOG[item.type];
   if (!rests) return 0;
   const below = surfaces.filter(({ rect: r }) => item.x > r[0] && item.x < r[1] && item.y > r[2] && item.y < r[3]);
   return Math.max(0, ...below.map(s => s.top));
@@ -46,7 +45,9 @@ export function syncFurniture(built, items) {
   }
   const surfaces = surfacesOf(items);
   const ceiling = ceilingOf(built);
-  for (const item of items) {
+  for (const own of items) {
+    // Lights keep their height above the floor and get a cord as long as the ceiling asks for.
+    const item = CATALOG[own.type].hangs ? { ...own, ceiling } : own;
     let mesh = built.items.get(item.id);
     if (mesh && mesh.userData.shape !== shapeOf(item)) {
       mesh.removeFromParent();
@@ -60,7 +61,7 @@ export function syncFurniture(built, items) {
       built.items.set(item.id, mesh);
       built.furniture.add(mesh);
     }
-    const rest = heightOf(item, surfaces, ceiling);
+    const rest = heightOf(item, surfaces);
     mesh.userData.rest = rest; // where it would be without `lift`
     mesh.position.set(item.x, rest + (item.lift ?? 0), -item.y);
     mesh.rotation.y = THREE.MathUtils.degToRad(item.rot);

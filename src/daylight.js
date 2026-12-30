@@ -3,7 +3,7 @@
 // answer in a small 3D picture and lets every surface look up the light around it.
 import * as THREE from '../vendor/three/three.module.js';
 import { FLOORS, PAINTS } from './materials.js';
-import { solidStretches, wallFrame } from './walls.js';
+import { openingHeights, solidStretches, wallFrame } from './walls.js';
 
 const CELL = 0.2; // metres between probes; as thin as a wall, so light cannot leak through
 const LEVELS = [0.12, 0.5, 0.88]; // probe heights, as a share of the ceiling height
@@ -94,16 +94,17 @@ const linear = color => new THREE.Color(color).toArray();
 // Every solid box in the house, heights included, as x0 x1 y0 y1 h0 h1.
 function solidBoxes(floor, params) {
   const boxes = [];
-  const { ceiling, doorHead, windowHead, windowSill, smallSill } = params;
+  const { ceiling } = params;
   for (const wall of floor.walls) {
     const f = wallFrame(wall);
     const add = (from, to, h0, h1) => { if (h1 > h0) boxes.push(...f.rect(from, to, f.c[0], f.c[1]), h0, h1); };
     for (const [from, to] of solidStretches(f)) add(from, to, 0, ceiling);
     for (const o of f.openings) {
       if (o.type === 'window') {
-        add(o.from, o.to, 0, o.small ? smallSill : windowSill);
-        add(o.from, o.to, windowHead, ceiling);
-      } else add(o.from, o.to, o.type === 'arch' ? doorHead : 0, ceiling);
+        const { sill, head } = openingHeights(o, params);
+        add(o.from, o.to, 0, sill);
+        add(o.from, o.to, head, ceiling);
+      } else add(o.from, o.to, o.type === 'arch' ? openingHeights(o, params).head : 0, ceiling);
     }
   }
   return new Float32Array(boxes);

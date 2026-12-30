@@ -180,10 +180,7 @@ export class App extends EventTarget {
       const active = i === this.floorIndex;
       b.group.visible = active;
       b.ceilings.visible = b.roof.visible = walking || roofOn;
-      // Indoors the eaves would keep out the sun that makes the rooms look alive.
-      for (const m of b.roof.children) if (m.userData.eaves) m.castShadow = !walking;
-      // From outside the overhanging roof covers the plain slab, whose edges would glint through.
-      for (const m of b.ceilings.children) if (m.userData.slab) m.visible = walking || !b.roof.children.length;
+      b.roof.traverse(m => { if (m.userData.outsideOnly) m.visible = roofOn; });
       b.furniture.visible = b.scenery.visible = b.floors.visible = !overlayOn;
       if (this.overlays) this.overlays[i].visible = overlayOn;
       for (const l of b.labels) l.visible = active && this.labelsOn && !walking && !roofOn && !this.cinematic && this.tool !== 'design';

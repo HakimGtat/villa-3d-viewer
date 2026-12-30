@@ -8,7 +8,7 @@ import { UnrealBloomPass } from '../vendor/three/jsm/postprocessing/UnrealBloomP
 import { OutputPass } from '../vendor/three/jsm/postprocessing/OutputPass.js';
 
 // From best to fastest. `ao` is the soft darkening in corners, `bloom` the faint glow
-// around lamps and sunlit windows.
+// around lamps and sunlit windows. The levels with `ao` also mirror the house in the wet street.
 const LEVELS = [
   { pixelRatio: 2, ao: true, bloom: true, shadow: 4096 },
   { pixelRatio: 1.5, ao: true, bloom: true, shadow: 2048 },
@@ -218,6 +218,7 @@ export class Engine {
     }
     // How bright something must be to glow. The environment lowers it for the evening.
     this.bloom.threshold = this.scene.userData.glowFrom ?? 2.8;
+    this.scene.userData.mirror?.(this.renderer, this.camera, LEVELS[this.level].ao);
     this.composer.render();
   }
 

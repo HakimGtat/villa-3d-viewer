@@ -33,5 +33,6 @@ CC0 too:
 
 | Folder | Made from |
 | --- | --- |
-| `naturaloak`, `cedar` | [oak_veneer_01](https://polyhaven.com/a/oak_veneer_01) (Poly Haven) |
-| `limestone`, `splitstone` | [Concrete034](https://ambientcg.com/view?id=Concrete034) (ambientCG) |
+| `naturaloak`, `doorwood` | [oak_veneer_01](https://polyhaven.com/a/oak_veneer_01) (Poly Haven) |
+| `limestone`, `paving` | [Concrete034](https://ambientcg.com/view?id=Concrete034) (ambientCG) |
+| `stucco` | nothing: it is drawn by the script |

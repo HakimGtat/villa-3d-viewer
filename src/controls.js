@@ -13,6 +13,7 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/jsm/controls/OrbitControls.js';
 import { setDoor } from './doors.js';
+import { floorLevel } from './exterior.js';
 import { Joystick } from './joystick.js';
 import { WalkMap, distanceTo, findPath, inside, openLeafRect } from './pathfinding.js';
 
@@ -389,7 +390,7 @@ export class Views extends EventTarget {
     this.setHeading(facing === undefined ? this.openYaw(spot) : degToRad(facing - 90));
     this.dispatchEvent(new Event('modechange'));
     const above = new THREE.Vector3(spot.x, 7, -spot.y);
-    this.animateTo(new THREE.Vector3(spot.x, EYE, -spot.y), this.walkQuaternion(), this.fov, null, {
+    this.animateTo(new THREE.Vector3(spot.x, this.eyeAt(spot.x, spot.y), -spot.y), this.walkQuaternion(), this.fov, null, {
       time: 1.4,
       via: [this.camera.position.clone().lerp(above, 0.4), above],
       turn: [0.3, 1],
@@ -407,7 +408,7 @@ export class Views extends EventTarget {
   // hops over the walls. `facing` is the final yaw.
   moveTo(x, y, facing = this.yaw) {
     const from = this.camera.position;
-    const to = new THREE.Vector3(x, EYE, -y);
+    const to = new THREE.Vector3(x, this.eyeAt(x, y), -y);
     const options = { time: 0.5 };
     // A short step aside is always a glide, even if it starts inside a sofa.
     const isStep = Math.hypot(to.x - from.x, to.z - from.z) < 1;
@@ -546,7 +547,7 @@ export class Views extends EventTarget {
     for (const { id } of this.doorsOn(path)) this.openDoor(id);
     const end = path.at(path.length);
     const before = path.at(path.length - 0.5);
-    this.camera.position.set(end.x, EYE, -end.y);
+    this.camera.position.set(end.x, this.eyeAt(end.x, end.y), -end.y);
     this.setHeading(facing ?? yawTowards(end.x - before.x, end.y - before.y));
   }
 
@@ -713,12 +714,17 @@ export class Views extends EventTarget {
     return { x, y };
   }
 
+  // Eye height above the floor at a plan point.
+  eyeAt(x, y) { return EYE + (this.app ? floorLevel(this.app.floor, x, y) : 0); }
+
   // A slight rise and fall with each step. It fades in and out with the walking speed.
   countStride(distance, dt) {
     const moving = this.headMovement && !this.reduced ? Math.min(1, distance / dt / WALK_SPEED) : 0;
     this.sway = damp(this.sway, moving, 6, dt);
     this.stride += distance * 5;
-    this.camera.position.y = EYE + Math.sin(this.stride) * 0.012 * this.sway;
+    const { x, z } = this.camera.position;
+    this.eye = damp(this.eye ?? EYE, this.eyeAt(x, -z), 9, dt); // stepping down onto the porch
+    this.camera.position.y = this.eye + Math.sin(this.stride) * 0.012 * this.sway;
   }
 
   // Every frame

@@ -1,95 +1,55 @@
-// The outside of the house in the style of the realistic pictures: split stone and cedar on
-// the outer walls, dark overhanging roofs, a taller roof over the entrance and wall lamps.
-// The drawing has none of this. It is our own design, from tools/render/villa.py, and only
-// styles with `clad: true` wear it. Positions are plan metres.
+// The outside of the house as the architect drew it: white plaster blocks of different
+// heights, window niches with beige panels and dark frames, a canopy over the entrance, a
+// terrace with steps, wall lamps and lines of light. All sizes are in `outside` in
+// data/house.json, measured on the elevation drawings. Heights count from the floor indoors.
 import * as THREE from '../vendor/three/three.module.js';
 import { Batch } from './batch.js';
-import { fadeWithLamps } from './lamps.js';
+import { fadeWithLamps, shineAtNight } from './lamps.js';
+import { openingHeights, wallFrame } from './walls.js';
 
-const EAVES = 0.75; // how far the roof reaches past the walls
-const ROOF = 0.32; // height of its edge
-const LIFT = 1.05; // how much taller the entrance is
-const PORCH = [9, 13]; // the entrance: x from, x to
-const HIGH = [8.25, 13.75, 1.2, 7.5]; // the roof over it
-const OPEN = [[8.95, 11.35, -5, 5.7], [11.3, 13.05, -5, 4.7]]; // where the low roof leaves room for it
-export const ENTRANCE = 'Villa Entrance'; // the room under the tall roof
-
-// Outer faces with something other than plaster: which way they run, where, and how far.
-const CLAD = [
-  { material: 'stone', alongX: true, at: 2.4, from: 4.6, to: 9 },
-  { material: 'stone', alongX: false, at: 4.6, from: 2.4, to: 11.4 },
-  { material: 'stone', alongX: false, at: 9, from: 2.4, to: 5.6 },
-  { material: 'cedar', alongX: true, at: 4.6, from: 11.3, to: 13 },
-];
-
-// The walls that carry the tall roof, above the ordinary ceiling.
-const UPPER = [[9, 13, 6.8, 7], [13, 13.2, 3.4, 7], [9, 11.3, 5.6, 5.8], [11.3, 13, 4.6, 4.8], [11.3, 11.5, 4.6, 5.8]];
-const FIN = [8.8, 9, 2.4, 7]; // the stone wall that rises beside the front door
-
-// Up and down lights: x, y of the wall face, and the way it looks.
-const LAMPS = [
-  { x: 5.25, y: 2.4, face: [0, -1] }, { x: 8.4, y: 2.4, face: [0, -1] },
-  { x: 13.8, y: 3.4, face: [0, -1] }, { x: 17.1, y: 3.4, face: [0, -1] },
-  { x: 9, y: 3.6, face: [1, 0] },
-];
-const LAMP_HEIGHT = 1.62;
+const FOOT = 0.1; // how far everything reaches below the ground
+const PARAPET = 0.2; // thickness of the walls round the roofs
+const DECK = 0.28; // the roof itself, above the ceiling
+const COPING = { height: 0.035, reach: 0.02 }; // the dark metal on top of the walls
+const EDGE = { width: 0.045, depth: 0.03 }; // the dark frame round a panel
+const PLATE = 0.012; // thickness of a coloured panel
+const LAMP_HEIGHT = 1.6;
 
 const near = (a, b) => Math.abs(a - b) < 0.01;
-const grow = ([x0, x1, y0, y1], by) => [x0 - by, x1 + by, y0 - by, y1 + by];
 const holds = ([x0, x1, y0, y1], x, y) => x > x0 && x < x1 && y > y0 && y < y1;
 
-// The material for a bit of an outer face, or null for plain plaster.
-export function claddingAt(mats, alongX, at, along) {
-  if (!mats.style.clad) return null;
-  const found = CLAD.find(c => c.alongX === alongX && near(c.at, at) && along > c.from && along < c.to);
-  return found ? mats[found.material] : null;
-}
+// Whether the entrance has its own canopy, which then takes the place of a ceiling.
+export const underCanopy = (floor, [x0, x1, y0, y1]) =>
+  !!floor.outside?.canopy.rects.some(r => holds(r, (x0 + x1) / 2, (y0 + y1) / 2));
 
-// One shape out of many overlapping rectangles, minus `holes`: its level parts and its rim.
-function outline(rects, holes) {
-  const cutsOf = i => [...new Set([...rects, ...holes].flatMap(r => [r[i], r[i + 1]]))].sort((a, b) => a - b);
+// One shape out of many overlapping rectangles: its parts and its rim.
+function outline(rects) {
+  const cutsOf = i => [...new Set(rects.flatMap(r => [r[i], r[i + 1]]))].sort((a, b) => a - b);
   const [xs, ys] = [cutsOf(0), cutsOf(2)];
   const filled = (i, j) => {
     if (i < 0 || j < 0 || i >= xs.length - 1 || j >= ys.length - 1) return false;
-    const [x, y] = [(xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2];
-    return rects.some(r => holds(r, x, y)) && !holes.some(r => holds(r, x, y));
+    return rects.some(r => holds(r, (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2));
   };
   const parts = [];
   const rim = [];
   for (let j = 0; j < ys.length - 1; j++) {
     for (let i = 0; i < xs.length - 1; i++) {
       if (!filled(i, j)) continue;
-      const cell = [xs[i], xs[i + 1], ys[j], ys[j + 1]];
-      parts.push(cell);
-      if (!filled(i - 1, j)) rim.push({ alongX: false, at: cell[0], from: cell[2], to: cell[3], facing: -1 });
-      if (!filled(i + 1, j)) rim.push({ alongX: false, at: cell[1], from: cell[2], to: cell[3], facing: 1 });
-      if (!filled(i, j - 1)) rim.push({ alongX: true, at: cell[2], from: cell[0], to: cell[1], facing: -1 });
-      if (!filled(i, j + 1)) rim.push({ alongX: true, at: cell[3], from: cell[0], to: cell[1], facing: 1 });
+      const [x0, x1, y0, y1] = [xs[i], xs[i + 1], ys[j], ys[j + 1]];
+      parts.push([x0, x1, y0, y1]);
+      if (!filled(i - 1, j)) rim.push([x0, x0 + PARAPET, y0, y1]);
+      if (!filled(i + 1, j)) rim.push([x1 - PARAPET, x1, y0, y1]);
+      if (!filled(i, j - 1)) rim.push([x0, x1, y0, y0 + PARAPET]);
+      if (!filled(i, j + 1)) rim.push([x0, x1, y1 - PARAPET, y1]);
     }
   }
   return { parts, rim };
 }
 
-// A flat roof: dark on top and along its edge, with cedar boards underneath.
-function addRoof(batch, mats, { parts, rim }, low) {
-  const high = low + ROOF;
-  for (const part of parts) {
-    const lapped = grow(part, 0.004); // parts that only touch let dots of light through
-    batch.level(mats.roof, lapped, high - 0.03, 1);
-    batch.level(mats.soffit, lapped, low, -1);
-  }
-  for (const { alongX, at, from, to, facing } of rim) {
-    batch.upright(mats.roof, alongX, at, from, to, low - 0.012, high - 0.03, facing);
-    // The metal cap on the edge stands out a little, which draws a fine line of light.
-    const lip = [Math.min(at, at + facing * 0.025) - 0.02, Math.max(at, at + facing * 0.025)];
-    batch.box(mats.roof, alongX ? [from - 0.025, to + 0.025, ...lip] : [...lip, from - 0.025, to + 0.025], high - 0.05, high);
-  }
-}
-
-let fan = null;
-// The light of one lamp on the wall above and below it: a soft fan each way.
-function fanMaterial() {
-  if (fan) return fan;
+const pictures = new Map();
+// Light on a wall, drawn once: `shape(side, up)` gives its strength, side -1..1, up 0..1.
+function lightMaterial(name, most, shape) {
+  if (pictures.has(name)) return pictures.get(name);
   const [w, h] = [128, 256];
   const canvas = document.createElement('canvas');
   [canvas.width, canvas.height] = [w, h];
@@ -97,55 +57,289 @@ function fanMaterial() {
   const picture = c.createImageData(w, h);
   for (let j = 0; j < h; j++) {
     for (let i = 0; i < w; i++) {
-      const up = Math.abs(j - h / 2) / (h / 2) - 0.09; // from the lamp's end outwards
-      const side = (i - w / 2) / (w / 2);
-      const spread = 0.12 + up * 0.75;
-      const light = up < 0 ? 0 : Math.exp(-((side / spread) ** 2) * 2.2) * Math.exp(-up * 3.4) * Math.min(1, up * 25) * (1 - up);
-      picture.data.set([255 * light, 205 * light, 140 * light, 255], (j * w + i) * 4);
+      const light = shape((i + 0.5 - w / 2) / (w / 2), 1 - (j + 0.5) / h);
+      picture.data.set([255 * light, 214 * light, 158 * light, 255], (j * w + i) * 4);
     }
   }
   c.putImageData(picture, 0, 0);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  fan = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2 });
-  fadeWithLamps(fan, 1.1);
-  return fan;
+  const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2 });
+  fadeWithLamps(material, most);
+  pictures.set(name, material);
+  return material;
 }
 
-function addLamps(group, batch, mats) {
-  for (const { x, y, face: [fx, fy] } of LAMPS) {
-    const [halfX, halfY] = fy ? [0.045, 0.04] : [0.04, 0.045];
-    const [cx, cy] = [x + fx * 0.05, y + fy * 0.05];
-    batch.box(mats.frame, [cx - halfX, cx + halfX, cy - halfY, cy + halfY], LAMP_HEIGHT - 0.11, LAMP_HEIGHT + 0.11);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 2.3), fanMaterial());
-    glow.position.set(x + fx * 0.012, LAMP_HEIGHT, -(y + fy * 0.012));
-    glow.rotation.y = Math.atan2(fx, -fy);
-    glow.raycast = () => {};
-    glow.userData.noAO = true;
-    group.add(glow);
+// The narrow beams of a lamp, one up and one down.
+const beam = (side, up) => {
+  const along = Math.abs(up - 0.5) * 2 - 0.05;
+  if (along < 0) return 0;
+  const spread = 0.1 + along * 0.5;
+  return Math.exp(-((side / spread) ** 2) * 2) * Math.exp(-along * 2.6) * Math.min(1, along * 22) * (1 - along) ** 0.6;
+};
+// What a line of light at the top throws down the wall under it.
+const wash = (side, up) => Math.min(1, (1 - Math.abs(side)) * 9) * Math.exp(-(1 - up) * 3.6) * Math.min(1, up * 4);
+
+// A sheet of light on a wall. face: the way the wall looks, in plan directions.
+function lightSheet(group, material, x, y, [fx, fy], h, wide, tall) {
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall), material);
+  sheet.position.set(x + fx * 0.02, h, -(y + fy * 0.02));
+  sheet.rotation.y = Math.atan2(fx, -fy);
+  sheet.raycast = () => {};
+  sheet.userData.noAO = true;
+  group.add(sheet);
+}
+
+let sheers = null;
+// The cloth itself, and the lamplight in it.
+function sheerMaterials() {
+  if (sheers) return sheers;
+  const fold = (x, up) => {
+    const wave = Math.sin(x * 19 * Math.PI) * 0.5 + Math.sin(x * 34 * Math.PI + 2) * 0.3 + Math.sin(x * 8 * Math.PI + 1) * 0.2;
+    return 0.8 + 0.16 * wave - 0.1 * (1 - up);
+  };
+  const lamp = lightMaterial('sheer', 1.05, fold);
+  lamp.map.wrapS = THREE.RepeatWrapping;
+  const cloth = new THREE.MeshStandardMaterial({ map: lamp.map, color: '#c9d6ea', roughness: 1 });
+  sheers = [cloth, lamp];
+  return sheers;
+}
+
+let strip = null;
+function stripMaterial() {
+  if (strip) return strip;
+  strip = new THREE.MeshStandardMaterial({ color: '#efe6d6', roughness: 0.5, emissive: '#ffd9a2', emissiveIntensity: 0.6 });
+  shineAtNight(strip);
+  return strip;
+}
+
+// Upright lines of light on a wall, as [x, y, from, to]. They face plan +x.
+export function addLines(group, lines) {
+  const batch = new Batch();
+  const glow = lightMaterial('line', 1.5, (side, up) => Math.exp(-Math.abs(side) * 3.4) * Math.min(1, (1 - Math.abs(side)) * 3) * Math.min(1, up * 8, (1 - up) * 8));
+  for (const [x, y, h0, h1] of lines) {
+    batch.box(stripMaterial(), [x, x + 0.02, y - 0.02, y + 0.02], h0, h1);
+    lightSheet(group, glow, x, y, [1, 0], (h0 + h1) / 2, 2.2, h1 - h0 + 0.5);
+  }
+  batch.addTo(group, { solid: false, shadow: false });
+}
+
+class Outside {
+  constructor(floor, params, height, mats, b) {
+    Object.assign(this, { floor, params, height, mats, b, plan: floor.outside });
+    this.ground = this.plan.ground - FOOT;
+    this.shift = params.ceiling - 3.2; // the drawing's ceiling; everything above moves with it
+    this.low = new Batch(); // stays when the roof is off
+    this.high = new Batch();
+    this.lights = new THREE.Group();
+    this.highLights = new THREE.Group();
+  }
+
+  up(h) { return h > 2.9 ? h + this.shift : h; }
+
+  // A solid from h0 to h1. The bit above the ceiling comes off with the roof.
+  put(material, r, h0, h1) {
+    this.low.box(material, r, h0, Math.min(h1, this.height));
+    if (h1 > this.params.ceiling) this.high.box(material, r, Math.max(h0, this.params.ceiling), h1);
+  }
+
+  cope([x0, x1, y0, y1], top) {
+    const { height, reach } = COPING;
+    this.high.box(this.mats.coping, [x0 - reach, x1 + reach, y0 - reach, y1 + reach], top, top + height);
+  }
+
+  blocks() {
+    for (const { rects, top: drawn } of this.plan.blocks) {
+      const top = this.up(drawn);
+      const { parts, rim } = outline(rects);
+      for (const r of rim) {
+        this.high.box(this.mats.outside, r, this.params.ceiling, top);
+        this.cope(r, top);
+      }
+      for (const r of parts) this.high.level(this.mats.deck, r, this.params.ceiling + DECK, 1);
+    }
+  }
+
+  // The openings in a wall face, as [from, to, sill, head].
+  holesAt(alongX, at) {
+    return this.floor.walls.flatMap(wall => {
+      const f = wallFrame(wall);
+      if (f.alongX !== alongX || !f.c.some(c => near(c, at))) return [];
+      return f.openings.map(o => {
+        const { sill, head } = openingHeights(o, this.params);
+        return [o.from, o.to, sill, head];
+      });
+    });
+  }
+
+  // A plate on a wall face with the windows left open. deep: how far it stands out.
+  plate(material, alongX, at, face, [from, to, low, high], deep = PLATE) {
+    const across = [at, at + face * deep].sort((a, b) => a - b);
+    const box = (a, b, h0, h1) => { if (b - a > 1e-4 && h1 - h0 > 1e-4) this.put(material, alongX ? [a, b, ...across] : [...across, a, b], h0, h1); };
+    let cursor = from;
+    for (const [a, b, sill, head] of this.holesAt(alongX, at).filter(o => o[1] > from && o[0] < to).sort((p, q) => p[0] - q[0])) {
+      box(cursor, a, low, high);
+      box(a, b, low, Math.min(high, sill));
+      box(a, b, Math.max(low, head), high);
+      cursor = b;
+    }
+    box(cursor, to, low, high);
+  }
+
+  // A dark frame, drawn just inside [from, to, low, high].
+  edge(alongX, at, face, [from, to, low, high], { width, depth } = EDGE) {
+    const across = [at, at + face * depth].sort((a, b) => a - b);
+    const box = (a, b, h0, h1) => this.put(this.mats.edge, alongX ? [a, b, ...across] : [...across, a, b], h0, h1);
+    box(from, from + width, low, high);
+    box(to - width, to, low, high);
+    box(from + width, to - width, low, low + width);
+    box(from + width, to - width, high - width, high);
+  }
+
+  // The parts that stand out from the walls, each with a niche for its window.
+  boxes() {
+    for (const { r, top: drawn, material = 'outside', niche, back } of this.plan.boxes) {
+      const top = this.up(drawn);
+      const alongX = r[1] - r[0] > r[3] - r[2];
+      const [a0, a1, c0, c1] = alongX ? r : [r[2], r[3], r[0], r[1]];
+      const [from, to, low, high] = [niche[0], niche[1], niche[2], this.up(niche[3])];
+      const part = (a, b, h0, h1) => this.put(this.mats[material], alongX ? [a, b, c0, c1] : [c0, c1, a, b], h0, h1);
+      part(a0, from, this.ground, top);
+      part(to, a1, this.ground, top);
+      part(from, to, this.ground, low);
+      part(from, to, high, top);
+      this.cope(alongX ? r : r, top);
+      // The wall behind it: whichever side touches the house.
+      const behind = this.floor.walls.some(w => wallFrame(w).alongX === alongX && wallFrame(w).c.some(c => near(c, c1))) ? [c1, -1, c0] : [c0, 1, c1];
+      this.plate(this.mats[back === 'beige' ? 'beige' : 'outside'], alongX, behind[0], behind[1], [from, to, low, high]);
+      if (back === 'beige') this.edge(alongX, behind[2] - behind[1] * 0.06, behind[1], [from, to, low, high], { width: EDGE.width, depth: 0.065 });
+      this.surround(alongX, behind[0], behind[1], from, to);
+    }
+  }
+
+  // A dark frame close round every window between `from` and `to`.
+  surround(alongX, at, face, from, to) {
+    const w = 0.05;
+    for (const [a, b, sill, head] of this.holesAt(alongX, at)) {
+      if (b < from || a > to || (a + b) / 2 < from || (a + b) / 2 > to) continue;
+      this.edge(alongX, at, face, [a - w, b + w, Math.max(sill - w, 0.005), head + w], { width: w, depth: 0.028 });
+      this.sheer(alongX, at - face * 0.16, face, a, b, sill, head);
+    }
+  }
+
+  // Thin white curtains, drawn shut and lit from inside in the evening. They are part of the
+  // view from outside only: indoors the design's own curtains hang here.
+  sheer(alongX, at, face, from, to, sill, head) {
+    const wide = to - from;
+    const sheet = new THREE.PlaneGeometry(wide, head - sill);
+    const { uv } = sheet.attributes;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * wide / 1.2); // folds of a real size
+    const out = alongX ? [0, face] : [face, 0];
+    for (const material of sheerMaterials()) {
+      const mesh = new THREE.Mesh(sheet, material);
+      const middle = (from + to) / 2;
+      mesh.position.set((alongX ? middle : at) + (material.transparent ? out[0] * 0.004 : 0), (sill + head) / 2, -((alongX ? at : middle) + (material.transparent ? out[1] * 0.004 : 0)));
+      mesh.rotation.y = Math.atan2(out[0], -out[1]);
+      mesh.raycast = () => {};
+      mesh.userData.noAO = material.transparent; // the cloth hides what is behind it
+      mesh.userData.outsideOnly = true;
+      this.highLights.add(mesh);
+    }
+  }
+
+  panels() {
+    for (const { x, face, from, to, low, high } of this.plan.panels) {
+      const span = [from, to, low, this.up(high)];
+      this.plate(this.mats.beige, false, x, face, span);
+      this.edge(false, x, face, span);
+      this.surround(false, x, face, from, to);
+    }
+    for (const [from, to, y, face] of this.plan.surrounds) this.surround(true, y, face, from, to);
+    for (const [x0, x1, y0, y1, face] of this.plan.beigeWalls) {
+      const alongX = near(y0, y1);
+      this.plate(this.mats.beige, alongX, alongX ? y0 : x0, face, alongX ? [x0, x1, this.ground, this.up(3.6)] : [y0, y1 + PLATE, this.ground, this.up(3.6)]);
+    }
+  }
+
+  // The slab over the entrance, and the raised edge round the corner of the master bedroom.
+  overhangs() {
+    const { canopy, crown } = this.plan;
+    const [low, high] = [this.up(canopy.low), this.up(canopy.high)];
+    for (const r of canopy.rects) this.high.box(this.mats.outside, r, low, high);
+    this.cope(canopy.rects[0], high);
+    const spot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 24), stripMaterial());
+    for (const x of [9.75, 10.6, 12.2]) {
+      const one = spot.clone();
+      one.position.set(x, low - 0.004, -4.35);
+      this.highLights.add(one);
+    }
+    for (const r of crown.rects) {
+      this.high.box(this.mats.outside, r, this.up(crown.low), this.up(crown.high));
+      this.cope(r, this.up(crown.high));
+    }
+    const [west, north] = crown.rects;
+    const line = this.up(crown.low);
+    this.high.box(stripMaterial(), [west[0] + 0.03, west[0] + 0.055, west[2], north[3] - 0.03], line - 0.02, line);
+    this.high.box(stripMaterial(), [north[0] + 0.03, north[1], north[3] - 0.055, north[3] - 0.03], line - 0.02, line);
+    const glow = lightMaterial('wash', 1.3, wash);
+    lightSheet(this.highLights, glow, west[1] - PLATE, (west[2] + 23) / 2, [-1, 0], line - 0.95, 23 - west[2], 1.9);
+    lightSheet(this.highLights, glow, (4.9 + north[1]) / 2, north[2] + PLATE, [0, 1], line - 0.95, north[1] - 4.9, 1.9);
+  }
+
+  lamps() {
+    const glow = lightMaterial('beam', 3.4, beam);
+    for (const [x, y, fx, fy] of this.plan.lamps) {
+      for (const side of [-0.065, 0.065]) {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.17, 20), this.mats.edge);
+        body.position.set(x + fx * 0.075 + (fy ? side : 0), LAMP_HEIGHT, -(y + fy * 0.075 + (fx ? side : 0)));
+        body.castShadow = true;
+        body.raycast = () => {};
+        this.lights.add(body);
+      }
+      if (this.height >= this.params.ceiling) lightSheet(this.lights, glow, x, y, [fx, fy], LAMP_HEIGHT, 1.0, 3.4);
+    }
+  }
+
+  build() {
+    this.blocks();
+    this.boxes();
+    this.panels();
+    this.overhangs();
+    this.lamps();
+    const { r, top } = this.plan.planter;
+    this.low.box(this.mats.outside, r, this.ground, top);
+    this.low.level(this.mats.ground, [r[0] + 0.04, r[1] - 0.04, r[2] + 0.04, r[3] - 0.04], top + 0.002, 1);
+    this.low.addTo(this.b.walls, { solid: false });
+    this.high.addTo(this.b.roof, { solid: false });
+    this.b.walls.add(this.lights);
+    this.b.roof.add(this.highLights);
   }
 }
 
-// Fills `roof` with everything above the walls, and `walls` with the lamps on them.
-export function addExterior(floor, ceiling, mats, { roof, walls }) {
-  const covered = [...floor.rooms, ...(floor.patches ?? [])].flatMap(r => r.rects).concat(floor.walls.map(w => w.r));
-  const courts = (floor.courts ?? []).flatMap(c => c.rects);
-  const low = new Batch();
-  addRoof(low, mats, outline(covered.map(r => grow(r, EAVES)), [...courts, ...OPEN]), ceiling - 0.003);
-  low.addTo(roof, { solid: false });
-  roof.children.forEach(m => { m.userData.eaves = true; });
+// Everything above the ceiling goes into b.roof, the rest into b.walls.
+export function addExterior(floor, params, height, mats, b) {
+  if (floor.outside) new Outside(floor, params, height, mats, b).build();
+}
 
-  const tall = new Batch();
-  const top = ceiling + LIFT;
-  addRoof(tall, mats, outline([HIGH], []), top);
-  for (const r of UPPER) tall.box(mats.outside, r, ceiling - 0.02, top);
-  tall.box(mats.stone, FIN, ceiling, top);
-  tall.upright(mats.cedar, true, 4.598, 11.3, PORCH[1], ceiling - 0.02, top, -1);
-  tall.addTo(roof, { solid: false });
+// The raised floors and steps outside, which stay whatever else changes.
+export function addTerraces(floor, mats, group) {
+  if (!floor.outside) return;
+  const { floors, steps, ground } = floor.outside;
+  const batch = new Batch();
+  for (const [x0, x1, y0, y1, h] of floors) {
+    batch.box(mats.outside, [x0, x1, y0, y1], ground - FOOT, h - 0.03);
+    batch.box(mats.terrace, [x0, x1, y0, y1], h - 0.03, h + 0.004);
+  }
+  for (const { r, top } of steps) {
+    batch.box(mats.step, r, ground - FOOT, top - 0.03);
+    // The tread reaches over the riser a little, which draws a shadow line.
+    batch.box(mats.step, [r[0], r[1], r[2] - 0.02, r[3] + 0.02], top - 0.03, top);
+  }
+  for (const r of floor.outside.paving) batch.level(mats.paving, r, ground + 0.012, 1);
+  batch.addTo(group);
+}
 
-  const fittings = new Batch();
-  const lamps = new THREE.Group();
-  addLamps(lamps, fittings, mats);
-  fittings.addTo(lamps, { solid: false });
-  walls.add(lamps);
+// How high the floor is at a plan point: 0 indoors, lower on the steps of the porch.
+export function floorLevel(floor, x, y) {
+  return floor.outside?.floors.find(r => holds(r, x, y))?.[4] ?? 0;
 }

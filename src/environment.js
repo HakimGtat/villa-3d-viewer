@@ -19,8 +19,8 @@ const DAY = [
   { hour: 15, day: 1, dusk: 0, night: 0, tint: '#ffffff', top: '#a3c0e0', low: '#e4ebf0', sun: '#fff1de', power: 4.4, fill: 1, lamps: 0 },
   { hour: 17, day: 1, dusk: 0, night: 0, tint: '#fff2e0', top: '#9fb8d6', low: '#f0e4d2', sun: '#ffdcae', power: 4.2, fill: 0.9, lamps: 0 },
   { hour: 18.5, day: 0.65, dusk: 0.35, night: 0, tint: '#ffd9b4', top: '#94a3bf', low: '#f3cfa6', sun: '#ffb878', power: 4.4, fill: 0.8, lamps: 0.15 },
-  { hour: 19.5, day: 0, dusk: 1, night: 0, tint: '#ffe9d2', top: '#7480a6', low: '#d9a794', sun: '#ff9c68', power: 2.4, fill: 0.8, lamps: 0.55 },
-  { hour: 20.25, day: 0, dusk: 0.8, night: 0.2, tint: '#8f8ea6', top: '#33467c', low: '#6d709c', sun: '#ff8550', power: 0, fill: 0.7, lamps: 0.9 },
+  { hour: 19.5, day: 0, dusk: 1, night: 0, tint: '#eae6ee', top: '#7489a6', low: '#d3ada0', sun: '#ff9c68', power: 2.4, fill: 0.8, lamps: 0.55 },
+  { hour: 20.25, day: 0, dusk: 0.8, night: 0.2, tint: '#94a4bc', top: '#3a5580', low: '#7486a0', sun: '#ff8550', power: 0, fill: 0.7, lamps: 0.9 },
   { hour: 21.5, day: 0, dusk: 0, night: 1, tint: '#8d8f9c', top: '#1b2a50', low: '#33446e', sun: '#8fa9e0', power: 0, fill: 0.6, lamps: 1 },
   { hour: 23, day: 0, dusk: 0, night: 1, tint: '#6d7080', top: '#152244', low: '#2a3a62', sun: '#8fa9e0', power: 0, fill: 0.55, lamps: 1 },
 ];
@@ -103,6 +103,7 @@ export class Environment {
     this.setUpRoomCamera(house);
     const contact = new ContactShadows(renderer, scene, house.site);
     // The engine calls this just before drawing, whenever something has moved.
+    scene.userData.mirror = (...a) => this.mirror(...a);
     scene.userData.moved = () => {
       const furniture = [];
       scene.traverseVisible(o => { if (o.userData.standsOnFloor) furniture.push(o); });
@@ -170,7 +171,7 @@ export class Environment {
     this.sun.intensity = this.sunPower;
     this.scene.userData.glowFrom = mix(2.8, 1.3, lamps); // see bloom in engine.js
     // On foot the eye gets used to the dark, so evenings outside stay calmer.
-    const evening = lamps * (this.walking ? 0.5 : 0.15);
+    const evening = lamps * (this.walking ? 0.5 : this.roofed ? 0.42 : 0.15);
     this.fill.intensity = fill * (1 - evening) * 1.15;
     const skylight = this.fill.color.clone().multiply(WHITE_BALANCE).multiplyScalar(SKYLIGHT * fill * (1 - evening));
     const sunlight = this.sun.color.clone().multiplyScalar(this.sunPower / Math.PI);
@@ -215,6 +216,9 @@ export class Environment {
     this.roofed = on;
     this.balance();
   }
+
+  // Just before each picture: the wet street mirrors the house.
+  mirror(renderer, camera, fine) { this.garden.mirror(renderer, this.scene, camera, !!this.roofed && fine, mix(0.45, 1, Math.min(1, this.look.lamps * 2))); }
 
   // The engine hands over its camera, so trees can move out of its way.
   update(dt) {
