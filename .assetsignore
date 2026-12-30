@@ -1,0 +1,32 @@
+# What the public website leaves out. Same rules as .gitignore.
+# Everything is left out except the lines with "!", so a new top-level page or folder
+# has to be added here before visitors can open it.
+/*
+
+!/index.html
+!/renders.html
+!/manifest.webmanifest
+!/data
+!/fonts
+!/icons
+!/models
+!/plans
+!/plants
+!/renders
+!/sky
+!/src
+!/styles
+!/textures
+!/vendor
+
+# The request page and the review page.
+!/request.html
+!/review.html
+
+# The questionnaire is only for the owner's computer.
+/src/questions
+/styles/questions.css
+
+# Private files that may lie in plans/ on the owner's computer. See .gitignore.
+/plans/plan1.pdf
+/plans/answers.json

@@ -48,8 +48,8 @@ You asked for this to be done unattended, so every choice is listed here. **Tick
 
 ## Left for you
 - [ ] 27. **Try it on a real phone.** It was only tested at phone sizes on this computer.
-- [ ] 28. **Put it online.** Until then, share links only open on this computer.
-- [ ] 29. **Link previews.** Chat apps need the full web address of `icons/preview.jpg` in `index.html`, once the site has one.
+- [ ] 28. **Put it online.** Cloudflare publishes `main` (project `3dfloorplans`). What is left is to check that its address opens and to send it to friends. Until then, share links only open on this computer.
+- [ ] 29. **Link previews.** Chat apps need the full web address of `icons/preview.jpg` in `index.html` and of `renders/front-sunset.jpg` in `renders.html`, once the public address is settled.
 - [ ] 30. **Settle the furniture list before sharing.** Removing a type later, or moving the starting pieces in `data/house.json`, changes links people already have.
 - [ ] 32. **Fill in `questions.html`**: heights, roof, windows and the unclear parts of the drawing. Answers are saved in `plans/answers.json`, which is kept off GitHub because it can include the plot's location.
 - [x] 33. **The outside in the realistic pictures**, a style you approved. It is my design, not the architect's: split stone on the women salon, white plaster on the gents salon, cedar beside the front door, a taller entrance roof, dark overhanging roofs, lamps on the walls and under the roofs, floors one step (15 cm) above the garden, and the garden itself. All of it is in `tools/render/villa.py`.
