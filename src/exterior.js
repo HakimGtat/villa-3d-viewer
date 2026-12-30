@@ -156,8 +156,11 @@ class Outside {
         this.high.box(this.mats.outside, r, this.params.ceiling, top);
         this.cope(r, top);
       }
-      // A solid slab, because a flat sheet that faces the sky casts no shadow into the rooms.
-      for (const r of parts) this.high.box(this.mats.deck, r, this.params.ceiling - 0.002, this.params.ceiling + DECK);
+      for (const r of parts) {
+        this.high.level(this.mats.deck, r, this.params.ceiling + DECK, 1);
+        // The underside keeps the sun out of the rooms: a sheet that faces the sky casts no shadow.
+        this.high.level(this.mats.deck, r, this.params.ceiling + 0.002, -1);
+      }
     }
   }
 

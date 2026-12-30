@@ -38,7 +38,7 @@ VIEWS = {
 # light. rooms: ceiling lights behind the curtains.
 TIMES = {
     "day": {"sky": ["#eef4fa", "#b4d2f2", "#5f97dc"], "light": 1.15, "cloud": 0.3, "sun": 4.2, "lamps": 0, "rooms": 0.15, "exposure": 0.1},
-    "sunset": {"sky": ["#d9cfd0", "#a9b6c6", "#6d88a8"], "light": 0.8, "cloud": 0.4, "sun": 0, "lamps": 1.15, "rooms": 1.1, "exposure": 0.3},
+    "sunset": {"sky": ["#d9cfd0", "#a9b6c6", "#6d88a8"], "light": 0.95, "cloud": 0.4, "sun": 0, "lamps": 1.15, "rooms": 1.1, "exposure": 0.55},
     "night": {"sky": ["#5b6d90", "#33466f", "#16223f"], "light": 0.17, "cloud": 0.4, "sun": 0, "lamps": 0.7, "rooms": 0.75, "exposure": 0.95},
 }
 WARM = (1.0, 0.66, 0.36)
