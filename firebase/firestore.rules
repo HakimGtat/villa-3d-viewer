@@ -1,0 +1,49 @@
+// Who may do what with the requests. Paste this into Firebase: Firestore Database > Rules.
+//
+// Anyone may send a request that has the right shape. Only the owner can read, answer or
+// delete one. The owner is whoever has a document in `owners`, which only the Firebase
+// console can create, so making an account is not enough to get in.
+//
+// The limits match src/requests/fields.js. Change both together.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/owners/$(request.auth.uid));
+    }
+    function isText(d, key, most) {
+      return d[key] is string && d[key].size() > 0 && d[key].size() <= most;
+    }
+    function isWholeOrMissing(d, key, most) {
+      return !(key in d) || (d[key] is int && d[key] >= 1 && d[key] <= most);
+    }
+    function isNewRequest(d) {
+      return d.keys().hasOnly(['wants', 'plan', 'area', 'floors', 'bedrooms', 'bathrooms', 'style',
+                               'story', 'name', 'email', 'status', 'createdAt'])
+        && d.wants is list && d.wants.size() > 0 && d.wants.size() <= 3
+        && d.wants.hasOnly(['model', 'outside', 'rooms'])
+        && d.plan in ['drawing', 'sketch', 'none']
+        && isWholeOrMissing(d, 'area', 5000)
+        && isWholeOrMissing(d, 'floors', 10)
+        && isWholeOrMissing(d, 'bedrooms', 30)
+        && isWholeOrMissing(d, 'bathrooms', 30)
+        && (!('style' in d) || isText(d, 'style', 30))
+        && isText(d, 'story', 2000)
+        && isText(d, 'name', 60)
+        && isText(d, 'email', 120)
+        && d.email.matches('[^@\\s<>"\',;?&]+@[^@\\s<>"\',;?&]+\\.[^@\\s<>"\',;?&]+')
+        && d.status == 'new'
+        && d.createdAt == request.time;
+    }
+
+    match /requests/{id} {
+      allow create: if id.size() == 36 && isNewRequest(request.resource.data);
+      allow read, delete: if isOwner();
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedAt'])
+        && request.resource.data.status in ['new', 'accepted', 'declined'];
+    }
+    // Everything else, `owners` included, is closed: what no rule allows is refused.
+  }
+}
