@@ -29,6 +29,7 @@ page controls (src/ui/) ──calls──▶ App / Design / Editor / Tour
 | `src/daylight.js`, `src/daylight-worker.js` | Daylight indoors, worked out in the background: bright by the windows, softer further in |
 | `src/contact.js` | Soft shadows on the floor under furniture |
 | `src/lamps.js`, `src/garden.js` | Evening lamp light, worked out on the plan so it stops at walls; garden wall and planting |
+| `src/lawn.js` | Real blades of grass around whoever stands in the garden (not on phones, nor at lower picture quality) |
 | `src/landscape.js` | Everything beyond: lawn, street, hedges, trees, hills and haze |
 | `src/lift-handle.js` | The up and down arrows above a selected piece |
 | `src/engine.js` | `Engine`: renderer, post-processing, `snapshot()` |
@@ -105,8 +106,8 @@ These are made on the owner's computer with Blender, not in the browser. Blender
 | `export.js`, `receive.py` | Send the web page's furniture to `.blender/furniture.glb`. Only the older room views in `villa.py` used it; the current pictures don't |
 | `thumbs.py` | Makes the small pictures in `renders/thumbs/` |
 
-Walls, doors and windows sit where the drawing has them. The outside pictures show the page's own house and furniture, so run `shell.js` again after a change. The black and white interiors are written in `rooms.py`; their furniture is made for the pictures, and they still have the older, lower ceilings.
+Walls, doors and windows sit where the drawing has them. The outside pictures show the page's own house and furniture, so run `shell.js` again after a change. The black and white interiors are written in `rooms.py`; their furniture is made for the pictures. The ceiling height and the windows come from `data/house.json`.
 
 `docs/picture-brief.md` says what makes such a picture look like a photo, with sources, and gives each room its colours, furniture and camera. Read it before making new ones.
 
-`outside.py --view front|corner|porch|terrace|garden --time day|sunset|night` makes one outside picture (it also runs with plain Python after `pip install bpy`), and `rooms.py --room <room> --samples 1024 --out renders/<room>-day.jpg` one room. The full commands are at the top of each file. Run `thumbs.py` afterwards, then check that the texts in `views.js` still match. `renders.html` shows them, with `src/renders/main.js` (the tour) and `src/renders/views.js` (the list). It shares only styles with the villa. `tools/sky.py`, `tools/trees.py` and `tools/surfaces.py` make the sky photos, the light trees and some of the surfaces of the web page.
+`outside.py --view front|corner|porch|terrace|garden --time day|sunset|night` makes one outside picture (with the full trees that `room_fetch.py` downloads, or lighter ones without them), and `rooms.py --room <room> --samples 1024 --out renders/<room>-day.jpg` one room. Both also run with plain Python after `pip install bpy OpenImageIO`; a computer with 16 GB of memory can make one room at a time. The full commands are at the top of each file. Run `thumbs.py` afterwards, then check that the texts in `views.js` still match. `renders.html` shows them, with `src/renders/main.js` (the tour) and `src/renders/views.js` (the list). It shares only styles with the villa. `tools/sky.py`, `tools/trees.py`, `tools/surfaces.py` and `tools/weave.py` make the sky photos, the light trees, some of the surfaces and the wicker of the web page.

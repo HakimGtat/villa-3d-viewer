@@ -19,8 +19,8 @@ const DAY = [
   { hour: 15, day: 1, dusk: 0, night: 0, tint: '#ffffff', top: '#a3c0e0', low: '#e4ebf0', sun: '#fff1de', power: 4.4, fill: 1, lamps: 0 },
   { hour: 17, day: 1, dusk: 0, night: 0, tint: '#fff2e0', top: '#9fb8d6', low: '#f0e4d2', sun: '#ffdcae', power: 4.2, fill: 0.9, lamps: 0 },
   { hour: 18.5, day: 0.65, dusk: 0.35, night: 0, tint: '#ffd9b4', top: '#94a3bf', low: '#f3cfa6', sun: '#ffb878', power: 4.4, fill: 0.8, lamps: 0.15 },
-  { hour: 19.5, day: 0, dusk: 1, night: 0, tint: '#e3ede6', top: '#7489a6', low: '#d3ada0', sun: '#ffb184', power: 1.7, fill: 0.8, lamps: 0.55 },
-  { hour: 20.25, day: 0, dusk: 0.8, night: 0.2, tint: '#90a8b4', top: '#3a5580', low: '#7486a0', sun: '#ff8550', power: 0, fill: 0.7, lamps: 0.9 },
+  { hour: 19.5, day: 0, dusk: 1, night: 0, tint: '#e3ede6', top: '#7c98b8', low: '#d6c0bb', sun: '#ffb184', power: 1.7, fill: 0.8, lamps: 0.55 },
+  { hour: 20.25, day: 0, dusk: 0.8, night: 0.2, tint: '#90a8b4', top: '#4a6a96', low: '#8d9cb4', sun: '#ff8550', power: 0, fill: 0.7, lamps: 0.9 },
   { hour: 21.5, day: 0, dusk: 0, night: 1, tint: '#9c958f', top: '#232d47', low: '#414b63', sun: '#8fa9e0', power: 0, fill: 0.6, lamps: 1 },
   { hour: 23, day: 0, dusk: 0, night: 1, tint: '#7b7672', top: '#1a2338', low: '#343e54', sun: '#8fa9e0', power: 0, fill: 0.55, lamps: 1 },
 ];
@@ -217,8 +217,11 @@ export class Environment {
     this.balance();
   }
 
-  // Just before each picture: the wet street mirrors the house.
-  mirror(renderer, camera, fine) { this.garden.mirror(renderer, this.scene, camera, !!this.roofed && fine, mix(0.45, 1, Math.min(1, this.look.lamps * 2))); }
+  // Just before each picture: the wet street mirrors the house, and grass grows around the visitor.
+  mirror(renderer, camera, fine) {
+    this.garden.showLawn(camera, fine && (this.walking || !!this.roofed));
+    this.garden.mirror(renderer, this.scene, camera, !!this.roofed && fine, mix(0.45, 1, Math.min(1, this.look.lamps * 2)));
+  }
 
   // The engine hands over its camera, so trees can move out of its way.
   update(dt) {

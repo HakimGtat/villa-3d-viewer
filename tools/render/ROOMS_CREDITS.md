@@ -1,4 +1,4 @@
-# What the interior pictures are made with
+# What the pictures are made with
 
 Every downloaded asset is CC0 (public domain). `python tools/render/room_fetch.py` downloads them all into `.blender/assets/`, which git ignores.
 Everything else in the rooms (sofas, beds, tables, chairs, lamps, curtains, cushions, rugs, kitchen, paintings) is built by the `room_*.py` files here.
@@ -12,13 +12,16 @@ Everything else in the rooms (sofas, beds, tables, chairs, lamps, curtains, cush
 | [ceramic_vase_02](https://polyhaven.com/a/ceramic_vase_02) | Vases |
 | [ceramic_vase_04](https://polyhaven.com/a/ceramic_vase_04) | Vases |
 | [pachira_aquatica_01](https://polyhaven.com/a/pachira_aquatica_01) | Potted plants |
-| [island_tree_03](https://polyhaven.com/a/island_tree_03) | Leaves on the cut branches |
+| [island_tree_03](https://polyhaven.com/a/island_tree_03) | Leaves on the cut branches, and trees around the house |
 | [decorative_book_set_01](https://polyhaven.com/a/decorative_book_set_01) | Books |
 | [wooden_bowl_01](https://polyhaven.com/a/wooden_bowl_01) | Bowls |
 | [wooden_bowl_02](https://polyhaven.com/a/wooden_bowl_02) | Bowls |
 | [wooden_cutting_board](https://polyhaven.com/a/wooden_cutting_board) | Cutting board in the kitchen |
 | [tea_set_01](https://polyhaven.com/a/tea_set_01) | Teapot in the women's salon |
 | [lemon](https://polyhaven.com/a/lemon) | Lemons in the kitchen |
+| [tree_small_02](https://polyhaven.com/a/tree_small_02) | Trees and overhanging branches in the outside pictures |
+| [jacaranda_tree](https://polyhaven.com/a/jacaranda_tree) | Trees around the house, with and without leaves |
+| [searsia_lucida](https://polyhaven.com/a/searsia_lucida) | Bushes at the edge of the outside pictures |
 
 ## Surfaces, from Poly Haven
 

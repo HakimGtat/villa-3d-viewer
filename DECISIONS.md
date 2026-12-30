@@ -59,7 +59,8 @@ You asked for this to be done unattended, so every choice is listed here. **Tick
 - [x] 48. **From outside, the curtains are drawn shut**, as in the architect's pictures. Indoors they stay open.
 - [x] 49. **The street and paving are a little wet** and mirror the house, only from outside and only in the two best picture qualities.
 - [x] 50. **From outside, the plot wall nearest to you is hidden**, so it doesn't block the house.
-- [x] 51. The six room pictures were made before the new heights, so they still show 2.40 m ceilings.
+- [x] 51. The six room pictures show the real heights (ceiling 3.20 m), with curtains and kitchen units up to the ceiling.
+- [x] 52. The garden lounge set is now woven, with cream and teal cushions, like the terrace in the architect's pictures. It keeps its place and size in saved designs.
 
 ## Requests
 - [x] 41. **Requests are stored in Google Firebase, once you connect it.** Free, and it doesn't pause when little used. The other options are compared in `docs/requests.md`.

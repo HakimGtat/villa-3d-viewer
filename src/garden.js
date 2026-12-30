@@ -8,7 +8,8 @@ import { addLines } from './exterior.js';
 import { addLampLight } from './lamps.js';
 import { plotWall, stuccoOn, texturedMaterial } from './materials.js';
 import { Mirror } from './wet.js';
-import { Landscape } from './landscape.js';
+import { LAWN, Landscape } from './landscape.js';
+import { Lawn } from './lawn.js';
 
 const GAP = 0.05; // metres kept free between a plant's leaves and the edge of its bed
 const SPRAYS = matchMedia('(pointer: coarse)').matches ? 40 : 90; // on each cypress
@@ -274,6 +275,7 @@ export class Garden {
       addBeds(this.group, BEDS, { gap: 0.36, scale: 1, balls: 0.12 });
       this.addPlanter(outside);
       addCypresses(this.group, outside.cypresses);
+      this.addLawn(outside, width);
     }
     this.addTrees();
     this.water = new Mirror(this.ground - 0.02);
@@ -284,6 +286,17 @@ export class Garden {
     this.water.setWet(on ? wet : 0);
     if (on) this.water.draw(renderer, scene, camera, this.group.children.filter(o => o.userData.land));
   }
+
+  addLawn({ blocks, floors, steps, paving, lotWalls, planter }, width) {
+    const wider = ([x0, x1, y0, y1], by = 0.02) => [x0 - by, x1 + by, y0 - by, y1 + by];
+    const bare = [...blocks.flatMap(b => b.rects), ...floors, ...steps.map(s => s.r), ...paving, ...lotWalls.rects, ...BEDS, planter.r].map(r => wider(r));
+    // Nothing grows on the paved front yard.
+    bare.push([0, width, LAWN.y0, 10.8]);
+    this.lawn = new Lawn(this.group, [LAWN.x0, LAWN.x1, LAWN.y0, LAWN.y1], bare, makeRandom(17));
+  }
+
+  // Blades of grass around a visitor in the garden.
+  showLawn(camera, on) { this.lawn?.follow(camera, on, this.ground); }
 
   // Full green plants in the box under the kitchen window.
   addPlanter({ planter: { r: [x0, x1, y0, y1], top }, ground }) {

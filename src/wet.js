@@ -38,8 +38,8 @@ export function wetShader(film, pools, before) {
           vec2 at = vMirror.xy / vMirror.w;
           float far = length(vViewPosition);
           float rough = 1.0 - pool;
-          vec2 shake = vec2(wetGrain(wp * 9.0) - 0.5, wetGrain(wp * 7.0 + 9.0) - 0.5);
-          at += shake * (0.003 + 0.013 * rough);
+          vec2 shake = vec2(wetGrain(wp * 5.0) - 0.5, wetGrain(wp * vec2(4.0, 7.0) + 9.0) - 0.5);
+          at += shake * (0.0012 + 0.007 * rough);
           vec3 seen = vec3(0.0);
           for (int i = -3; i <= 3; i++) seen += texture2D(mirrorMap, clamp(at + vec2(0.0, float(i) * 0.016 * rough), 0.002, 0.998)).rgb;
           float slant = 1.0 - abs(dot(normalize(vViewPosition), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));

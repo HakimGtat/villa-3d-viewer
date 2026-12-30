@@ -37,7 +37,7 @@ function addHaze(shader) {
 
 // One small photo of grass repeats visibly over a big field. Mixing it with larger, turned
 // copies of itself hides the pattern. Near the house the lawn is kept short and even.
-const LAWN = { x0: -14, x1: 33, y0: 0, y1: 38 };
+export const LAWN = { x0: -14, x1: 33, y0: 0, y1: 38 };
 function paintLand() {
   const wall = LAWN;
   return shader => {

@@ -26,6 +26,7 @@ The 1k versions were packed into single `.glb` files, with their pictures saved 
 | [rough_linen](https://polyhaven.com/a/rough_linen) | Fabric (made grey, so it can take any colour) |
 | [wool_boucle](https://polyhaven.com/a/wool_boucle) | Relief of bouclé and knitted pieces |
 | `soft_linen`, `wool_boucle.webp` | Made from the two above with `tools/surfaces.py`: soft creases, and light and shade |
+| `wicker` | Drawn by `tools/weave.py`: the woven garden seats |
 | [brown_leather](https://polyhaven.com/a/brown_leather) | Leather |
 | [oak_veneer_01](https://polyhaven.com/a/oak_veneer_01) | Oak |
 | [walnut_veneer](https://polyhaven.com/a/walnut_veneer) | Walnut |

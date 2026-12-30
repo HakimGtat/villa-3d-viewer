@@ -74,8 +74,8 @@ function lightMaterial(name, most, shape) {
 const beam = (side, up) => {
   const along = Math.abs(up - 0.5) * 2 - 0.05;
   if (along < 0) return 0;
-  const spread = 0.1 + along * 0.5;
-  return Math.exp(-((side / spread) ** 2) * 2) * Math.exp(-along * 2.6) * Math.min(1, along * 22) * (1 - along) ** 0.6;
+  const spread = 0.05 + along * 0.95;
+  return Math.exp(-((side / spread) ** 4) * 1.6) * Math.exp(-along * 2.9) * Math.min(1, along * 22) * (1 - along) ** 0.6;
 };
 // What a line of light at the top throws down the wall under it.
 const wash = (side, up) => Math.min(1, (1 - Math.abs(side)) * 9) * Math.exp(-(1 - up) * 3.6) * Math.min(1, up * 4);
@@ -300,7 +300,7 @@ class Outside {
         body.raycast = () => {};
         this.lights.add(body);
       }
-      if (this.height >= this.params.ceiling) lightSheet(this.lights, glow, x, y, [fx, fy], LAMP_HEIGHT, 1.0, 3.4);
+      if (this.height >= this.params.ceiling) lightSheet(this.lights, glow, x, y, [fx, fy], LAMP_HEIGHT, 1.7, 3.4);
     }
   }
 

@@ -109,7 +109,7 @@ export const CATALOG = {
   tub: { name: 'Bathtub', category: 'bathroom', w: 1.7, d: 0.75, h: 0.66, sizes: [1.4, 1.9], wall: true },
   shower: { name: 'Walk-in shower', category: 'bathroom', w: 1.0, d: 0.9, h: 2.05, sizes: [0.8, 1.6], wall: true },
 
-  loungeSet: { name: 'Garden lounge set', category: 'outdoor', w: 2.6, d: 2.1, h: 0.78, tint: true },
+  loungeSet: { name: 'Woven garden set', category: 'outdoor', w: 2.6, d: 2.1, h: 0.78, tint: true },
   bistroSet: { name: 'Bistro table and chairs', category: 'outdoor', w: 0.75, d: 1.75, h: 0.82, model: 'outdoor_table_chair_set_01' },
   planter: { name: 'Planter box', category: 'outdoor', w: 1.1, d: 0.36, h: 0.72, sizes: [0.6, 2], wall: true },
 };

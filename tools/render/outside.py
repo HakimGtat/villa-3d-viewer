@@ -3,8 +3,9 @@
   python tools/render/outside.py --view front --time sunset --samples 96     (needs: pip install bpy)
 
 Run tools/render/shell.js first: it hands over the house and furniture exactly as the page
-shows them. Everything else here comes from this repository (plants/, textures/) or is made by
-this file, so nothing is downloaded. Plan metres throughout: x and y as in data/house.json, z up
+shows them. The full trees and bushes come from .blender/assets, where room_fetch.py puts them;
+without them the lighter trees in plants/ stand in. Everything else comes from this repository or
+is made by this file. Plan metres throughout: x and y as in data/house.json, z up
 from the floor indoors."""
 import argparse
 import json
@@ -38,7 +39,7 @@ VIEWS = {
 # light. rooms: ceiling lights behind the curtains.
 TIMES = {
     "day": {"sky": ["#eef4fa", "#b4d2f2", "#5f97dc"], "light": 1.15, "cloud": 0.3, "sun": 4.2, "lamps": 0, "rooms": 0.15, "exposure": 0.1},
-    "sunset": {"sky": ["#d9cfd0", "#a9b6c6", "#6d88a8"], "light": 0.95, "cloud": 0.4, "sun": 0, "lamps": 1.15, "rooms": 1.1, "exposure": 0.55},
+    "sunset": {"sky": ["#ccc8cc", "#93aac2", "#587ba3"], "light": 0.95, "cloud": 0.4, "sun": 0, "lamps": 1.15, "rooms": 1.1, "exposure": 0.55},
     "night": {"sky": ["#5b6d90", "#33466f", "#16223f"], "light": 0.17, "cloud": 0.4, "sun": 0, "lamps": 0.7, "rooms": 0.75, "exposure": 0.95},
 }
 WARM = (1.0, 0.66, 0.36)
@@ -310,6 +311,66 @@ def load_plant(file, materials, only=None):
     return parts[0]
 
 
+ASSETS = ROOT / ".blender/assets"
+
+
+def load_full(file, *names):
+    """A plant from Poly Haven in full detail, one metre tall and standing on the origin. The files
+    are too big for the repository: see tools/render/ROOMS_CREDITS.md. Returns None without them."""
+    path = ASSETS / file / f"{file}.blend"
+    if not path.exists():
+        return None
+    with bpy.data.libraries.load(str(path)) as (there, here):
+        here.objects = [n for n in there.objects if n in names]
+    parts = here.objects
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in parts:
+        o.modifiers.clear()
+        o.parent = None
+        o.matrix_world = Matrix()
+        bpy.context.scene.collection.objects.link(o)
+        o.select_set(True)
+        for m in o.data.materials:
+            if "leaves" in m.name:
+                brighten(m)
+    obj = bpy.context.view_layer.objects.active = parts[0]
+    if len(parts) > 1:
+        bpy.ops.object.join()
+    points = np.empty(len(obj.data.vertices) * 3, np.float32)
+    obj.data.vertices.foreach_get("co", points)
+    points = points.reshape(-1, 3)
+    foot = points[points[:, 2] < points[:, 2].min() + 0.03 * np.ptp(points[:, 2])].mean(0)
+    points = (points - (foot[0], foot[1], max(0, points[:, 2].min()))) / points[:, 2].max()
+    obj.data.vertices.foreach_set("co", points.ravel())
+    obj.data.update()
+    obj.hide_render = True
+    return obj
+
+
+def brighten(material, by=2.1):
+    """The scanned leaves are darker than leaves look under an open sky, and let no light through."""
+    if "brighter" in material:
+        return
+    material["brighter"] = True
+    tree = material.node_tree
+    pictures = {link.to_socket.name: link.from_socket for link in tree.links if link.from_node.type == "TEX_IMAGE"}
+    color, alpha = (next((s for name, s in pictures.items() if name in names), None) for names in (("Diffuse", "Base Color"), ("Alpha",)))
+    if not color or not alpha:
+        return
+    def add(kind, inputs):
+        node = tree.nodes.new(f"ShaderNode{kind}")
+        for key, value in inputs.items():
+            if isinstance(value, bpy.types.NodeSocket):
+                tree.links.new(value, node.inputs[key])
+            else:
+                node.inputs[key].default_value = value
+        return node.outputs[0]
+    fresh = add("HueSaturation", {"Hue": 0.475, "Value": by, "Color": color})
+    body = add("MixShader", {0: 0.38, 1: add("BsdfPrincipled", {"Base Color": fresh, "Roughness": 0.5}), 2: add("BsdfTranslucent", {"Color": fresh})})
+    end = add("MixShader", {0: alpha, 1: add("BsdfTransparent", {}), 2: body})
+    tree.links.new(end, next(n for n in tree.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
+
+
 def copy_of(obj):
     twin = obj.copy()
     bpy.context.scene.collection.objects.link(twin)
@@ -508,30 +569,51 @@ class Outside:
             self.agave(x, y, size)
         for x, y, tall in PLAN["cypresses"]:
             self.cypress(x, y, tall)
-        if self.name == "front":  # leaves in the corner of the picture, as if standing under a tree
-            for x, y, tall in ((15.4, -10.6, 1.0), (16.1, -10.2, 1.25), (16.9, -10.8, 1.1), (15.9, -11.2, 0.8)):
-                plant("shrub", x, y, GROUND, tall, tall * 1.15)
+        self.trees(plant)
 
+    def trees(self, plant):
+        """Leafy trees that reach into the picture, bushes at its edge, and a belt of trees around."""
+        cx, cy, _ = self.view["at"]
         bark = plain("Bark", "#5b4c3d", 0.9)
-        tree = load_plant("tree", {"leaves": leaf("tree-leaves", (3.4, 3.9, 2.6)), "wood": bark})
-        light = load_plant("tree-light", {"leaves": leaf("tree-leaves", (3.0, 3.5, 2.5)), "wood": bark})
-        near = {
-            "front": [(5.0, -9.5, 5.4), (16.6, -9.4, 5.6)], "corner": [(33.5, 9.0, 7)], "porch": [], "terrace": [],
-            "garden": [(-9.0, 13.8, 7.5)],
-        }[self.name]
-        for x, y, tall in near:
-            stand(copy_of(tree), x, y, GROUND, tall)
-        bare = load_plant("tree", {"leaves": bark, "wood": bark}, only="wood")
-        tree.hide_render = light.hide_render = bare.hide_render = True
+        leafy = load_full("tree_small_02", "tree_small_02_LOD0")
+        full = leafy is not None
+        if not full:
+            leafy = load_plant("tree", {"leaves": leaf("tree-leaves", (3.4, 3.9, 2.6)), "wood": bark})
+        def put(tree, x, y, tall, turn=None, wide=1.0):
+            o = stand(copy_of(tree), x, y, GROUND, tall, tall * wide)
+            o.hide_render = False
+            if turn is not None:
+                o.rotation_euler = (0, 0, math.radians(turn))
+        for x, y, tall, turn in NEAR[self.name]:
+            put(leafy, x, y, tall, turn, 1.25)
+        bushes = [load_full("searsia_lucida", f"searsia_lucida_{k}_LOD0") for k in "abd"] if full else []
+        for i, (x, y, tall) in enumerate(BUSHES[self.name]):
+            put(bushes[i % 3], x, y, tall) if full else plant("shrub", x, y, GROUND, tall, tall * 1.15)
+
+        if full:
+            belt = [load_full("tree_small_02", "tree_small_02_LOD1"), load_full("island_tree_03", "island_tree_03_LOD1"), load_full("jacaranda_tree", "jacaranda_tree_LOD1")]
+            bare = load_full("jacaranda_tree", "jacaranda_tree_geometry_nodes", "jacaranda_tree_trunk_LOD1")
+        else:
+            belt = [load_plant("tree-light", {"leaves": leaf("tree-leaves", (3.0, 3.5, 2.5)), "wood": bark})]
+            bare = load_plant("tree", {"leaves": bark, "wood": bark}, only="wood")
+        for tree in (leafy, bare, *belt, *bushes):
+            tree.hide_render = True
         middle = np.array([9.7, 12.8])
-        for _ in range(170):
-            a, far = rng.uniform(0, 6.283), rng.uniform(26, 75)
+        for _ in range(330):
+            a, far = rng.uniform(0, 6.283), rng.uniform(25, 66)
             x, y = middle + far * np.array([math.cos(a), math.sin(a)])
             if ROAD[0] - 9 < y < ROAD[1] + 7 or math.hypot(x - cx, y - cy) < 17:
                 continue
-            # One in five has lost its leaves.
-            o = stand(copy_of(bare if rng.random() < 0.2 else light), x, y, GROUND, rng.uniform(4.5, 8.5))
-            o.hide_render = False
+            # One in four has lost its leaves, as in the architect's pictures.
+            if rng.random() < 0.26:
+                put(bare, x, y, rng.uniform(7, 10.5))
+            else:
+                put(rng.choice(belt), x, y, rng.uniform(4.2, 8.0), wide=rng.uniform(1.0, 1.3))
+        for i in range(150):  # low bushes further off, so no bare horizon shows between the trunks
+            a, far = i / 150 * 6.283, rng.uniform(44, 58)
+            x, y = middle + far * np.array([math.cos(a), math.sin(a)])
+            if not ROAD[0] - 2 < y < ROAD[1] + 2:
+                put(belt[len(belt) // 2], x, y, rng.uniform(2.6, 3.6), wide=1.5)
 
     def agave(self, x, y, size):
         points, faces = [], []
@@ -669,6 +751,17 @@ class Outside:
         s.render.filepath = str(out)
         bpy.ops.render.render(write_still=True)
 
+
+# Trees that hang into the corners of a picture: x, y, height, turn in degrees.
+NEAR = {
+    "front": [(5.5, -7.6, 7.0, 20), (16.7, -7.4, 7.4, 140)], "corner": [(29.6, 7.4, 7.2, 0)], "porch": [],
+    "terrace": [(1.0, 28.0, 6.4, 0), (4.6, 29.5, 7.0, 90)], "garden": [(-9.5, 18.3, 7.2, 60)],
+}
+# Bushes at the edge of a picture: x, y, height.
+BUSHES = {
+    "front": [(12.45, -11.4, 1.1), (13.2, -11.1, 1.4), (18.9, 0.3, 1.0), (19.2, -0.5, 0.8)], "corner": [], "porch": [], "terrace": [],
+    "garden": [(-1.2, 12.0, 1.0)],
+}
 
 # Low planting, as in src/garden.js.
 BEDS = [(5.2, 13.3, 23.35, 24.3), (0.25, 0.95, 18.6, 25.3)]

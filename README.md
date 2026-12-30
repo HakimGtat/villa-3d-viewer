@@ -34,7 +34,7 @@ Your design is saved in your browser. A friend's link opens as a visit and never
 - **From the drawings:** walls, doors, windows, room shapes and sizes, the heights (ceiling 3.20 m, window sills and tops, floors 0.45 m above the ground) and the outside: plaster, roof steps, window panels, canopy, terrace and steps.
 - **Guesses:** the height of the inner doors (2.35 m) and the sun's direction. Change any height under **View**.
 - **Placeholders:** all the furniture and finishes. The drawing shows only a small rug in the women's salon (1.8 × 1.0 m). The rug there now is larger.
-- **Our own design:** the black and white rooms, the planting beds and the surroundings. The room pictures have their own furniture and still show the older 2.40 m ceilings, and no picture changes with your design.
+- **Our own design:** the black and white rooms, the planting beds and the surroundings. The room pictures have their own furniture, and no picture changes with your design.
 
 ## How it's made
 
