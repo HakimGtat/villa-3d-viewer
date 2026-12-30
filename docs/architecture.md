@@ -80,6 +80,10 @@ Cloudflare publishes `main` after every change, and gives each pull request a pr
 
 `questions.html` asks for what the drawing leaves out. It works as a page of its own and shares only the styles and `src/ui/dom.js`. `src/ui/questionnaire.js` shows it in a window over the house: from the Questionnaire button, and by itself the first time a new drawing is found in `plans/`. It only appears on localhost, so visitors to the website never see it. The questions are in `src/questions/questions.js`. `serve.py` saves the answers in `plans/answers.json` (git-ignored, because it can hold the plot's location) as `{ "W1.sill": "0.90", ... }`. The villa does not read that file: answers are copied into `data/house.json` by hand.
 
+## Requests
+
+`request.html` and `review.html` let people ask for a home of their own and let the owner accept or decline. They are pages of their own that share only the styles and `src/ui/dom.js`. [requests.md](requests.md) explains them, the storage, and how to open them.
+
 ## The realistic pictures
 
 These are made on the owner's computer with Blender, not in the browser. Blender and everything it needs live in `.blender/` (git-ignored). `tools/render/` holds the scripts:

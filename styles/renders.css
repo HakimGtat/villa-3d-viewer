@@ -35,6 +35,7 @@ body.renders { display: grid; grid-template-rows: 1fr auto; background: #101614;
 #text { margin-top: 2px; color: #d3dcd8; text-wrap: balance; }
 #count { color: #9fada7; font-size: 13px; }
 .note { grid-column: 1 / -1; color: #a9b6b0; font-size: 13px; line-height: 1.35; }
+.note a { color: #8fd6bf; }
 
 #strip { position: relative; display: flex; gap: 10px; min-width: 0; padding: 4px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #46544e transparent; touch-action: pan-x; }
 #strip button { flex: 0 0 116px; padding: 0; background: none; border: 0; border-radius: 8px; color: #b9c5c0; font-size: 13px; text-align: left; }

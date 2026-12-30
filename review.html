@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Requests</title>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/requests.css">
+</head>
+<!-- Anyone can open this file, so it holds nothing private. The requests come from the store,
+     which only gives them to the owner after signing in. -->
+<body class="requests">
+  <header>
+    <a class="button" href="./">Back to the villa</a>
+    <button id="sign-out" class="button bare" hidden>Sign out</button>
+  </header>
+  <div id="practice" class="practice" hidden>Practice mode: these people are invented, and changes stay in this browser. <button id="restart" class="button">Start over</button></div>
+
+  <main class="review">
+    <form id="sign-in" hidden>
+      <h1>Requests</h1>
+      <p class="quiet">Only the owner of this site can sign in.</p>
+      <label for="owner-email">Email address</label>
+      <input id="owner-email" type="email" autocomplete="username" required>
+      <label for="owner-password">Password</label>
+      <input id="owner-password" type="password" autocomplete="current-password" required>
+      <button class="button main">Sign in</button>
+    </form>
+
+    <section id="requests" hidden>
+      <div class="review-head">
+        <h1>Requests</h1>
+        <button id="refresh" class="button">Refresh</button>
+      </div>
+      <div id="tabs" class="choices" role="group" aria-label="Which requests to show"></div>
+      <div id="list"></div>
+    </section>
+    <p id="problem" class="warning" role="alert"></p>
+    <div id="done" class="surface" role="status"></div>
+  </main>
+  <script type="module" src="src/requests/review.js"></script>
+</body>
+</html>

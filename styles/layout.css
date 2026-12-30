@@ -120,8 +120,8 @@ h1 { font-size: 34px; font-weight: 700; line-height: 1.05; letter-spacing: -.015
 .choice.main { background: var(--accent); color: var(--on-accent); }
 .choice.main:hover { filter: brightness(1.12); }
 
-#welcome-questions, #welcome-renders { margin: 12px 0 -10px -12px; }
-#welcome-questions { margin-left: 0; }
+#welcome-questions, #welcome-renders, #welcome-request { margin: 12px 0 -10px -12px; }
+#welcome-questions, #welcome-request { margin-left: 0; }
 
 /* Messages stay clear of the design panel on the right. */
 @media (min-width: 720px), (max-height: 499px) {
