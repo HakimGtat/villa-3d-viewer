@@ -154,17 +154,24 @@ export class App extends EventTarget {
 
   buildOverlay(floor, i) {
     const { width, depth } = this.house.site;
-    const tex = new THREE.TextureLoader().load(floor.plan.image);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
     // The sheet is drawn rotated: its long edge runs along plan y.
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(depth, width), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(depth, width), new THREE.MeshBasicMaterial({ toneMapped: false }));
     m.material.color.setScalar(1.8); // the camera look dims everything; more than this washes out the lines
     m.rotation.set(-Math.PI / 2, 0, Math.PI / 2, 'YXZ');
     m.position.set(width / 2, 0.05, -depth / 2);
     m.visible = false;
     this.built[i].group.add(m);
     return m;
+  }
+
+  // The drawing is a big picture that most visitors never open, so it waits until it is wanted.
+  loadOverlay(i) {
+    const { material } = this.overlays[i];
+    if (material.map) return;
+    material.map = new THREE.TextureLoader().load(this.house.floors[i].plan.image);
+    material.map.colorSpace = THREE.SRGBColorSpace;
+    material.map.anisotropy = 8;
+    material.needsUpdate = true;
   }
 
   applyVisibility() {
@@ -266,6 +273,7 @@ export class App extends EventTarget {
     if (on === this.overlayOn) return;
     if (on) this.setRoof(false);
     this.overlayOn = on;
+    if (on) this.overlays.forEach((_, i) => this.loadOverlay(i));
     this.applyVisibility();
     this.notify();
   }

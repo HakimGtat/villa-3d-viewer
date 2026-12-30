@@ -1,0 +1,8 @@
+// How Cloudflare publishes the site. Every change to main goes live, and every pull
+// request gets a preview address of its own. .assetsignore lists what is published.
+{
+  "name": "3dfloorplans", // the project's name on Cloudflare; another name would make a second site
+  "compatibility_date": "2026-12-26",
+  "assets": { "directory": "." },
+  "previews": {} // empty is enough, but previews fail without it
+}
