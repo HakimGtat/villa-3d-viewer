@@ -40,7 +40,7 @@ VIEWS = {
 TIMES = {
     "day": {"sky": ["#eef4fa", "#b4d2f2", "#5f97dc"], "light": 1.15, "cloud": 0.3, "sun": 4.2, "lamps": 0, "rooms": 0.15, "exposure": 0.1},
     "sunset": {"sky": ["#ccc8cc", "#93aac2", "#587ba3"], "light": 0.95, "cloud": 0.4, "sun": 0, "lamps": 1.15, "rooms": 1.1, "exposure": 0.55},
-    "night": {"sky": ["#5b6d90", "#33466f", "#16223f"], "light": 0.17, "cloud": 0.4, "sun": 0, "lamps": 0.7, "rooms": 0.75, "exposure": 0.95},
+    "night": {"sky": ["#5b6d90", "#33466f", "#16223f"], "light": 0.36, "cloud": 0.4, "sun": 0, "lamps": 0.7, "rooms": 0.75, "exposure": 0.95},
 }
 WARM = (1.0, 0.66, 0.36)
 rng = random.Random(4)
@@ -507,7 +507,8 @@ class Outside:
         middle = (y0 + y1) / 2
         paint += [(x, x + 2.4, middle - 0.05, middle + 0.05, ROAD_TOP - 0.01, ROAD_TOP + 0.003) for x in np.arange(-60, 80, 6) if not 8 < x < 16]
         boxes("Road paint", paint, paint_on_road())
-        mesh_object("Land", [(-200, 0, GROUND - 0.01), (220, 0, GROUND - 0.01), (220, 240, GROUND - 0.01), (-200, 240, GROUND - 0.01)], [(0, 1, 2, 3)], concrete("Earth", "#3f4a20", 8))
+        for name, low, high in (("Land", y1, 240), ("Land across the street", -240, y0 - 0.16)):
+            mesh_object(name, [(-200, low, GROUND - 0.01), (220, low, GROUND - 0.01), (220, high, GROUND - 0.01), (-200, high, GROUND - 0.01)], [(0, 1, 2, 3)], concrete("Earth", "#3f4a20", 8))
 
     def walls(self):
         height = PLAN["lotWalls"]["height"]
