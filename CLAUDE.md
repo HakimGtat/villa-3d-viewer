@@ -39,6 +39,7 @@ The house and its starting furniture are generated from this file, so layout cor
 - **Assets must be CC0** (fonts: an open licence), stored locally and listed in the `CREDITS.md` beside them.
 - **`assets/`, `lessons/` and `reference/` are git-ignored** private study notes. Site files go in `renders/`, `models/`, `textures/`, `plants/`, `sky/`, `icons/` and `fonts/`.
 - **Run `app.validate()` after any change to `data/house.json`;** on the default design it must return `[]`.
+- **Cloudflare publishes only what `.assetsignore` lets through.** Add new top-level folders and pages there. Keep paths relative, never starting with `/`.
 
 ## Verifying changes
 

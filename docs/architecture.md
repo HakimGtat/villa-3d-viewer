@@ -71,6 +71,10 @@ Events: `change`; `frame` (every frame); `room` (room or null); `hover` (`{ titl
 
 Open `http://localhost:8000/?fresh` (starts from the default design and saves nothing). `app.validate()` returns `[]`: the default layout must pass, a visitor's own design may not. `tools/thumbnails.html` redraws the catalogue pictures. The browser pane may not animate; drive it with `app.scene.updateMatrixWorld(true); app.tick(0.05); app.engine.render()`.
 
+## Publishing
+
+Cloudflare publishes `main` after every change, and gives each pull request a preview address. `wrangler.jsonc` holds the settings. `.assetsignore` leaves out everything except the files a visitor needs, so **a new top-level folder or page has to be added there**, or it works locally and is missing online. The questionnaire, `tools/` and the documents are left out. Cloudflare drops `.html` from addresses (`/renders.html` opens as `/renders`). All paths in the code are relative, so the site also works in a subfolder of another host.
+
 ## The questionnaire
 
 `questions.html` asks for what the drawing leaves out. It works as a page of its own and shares only the styles and `src/ui/dom.js`. `src/ui/questionnaire.js` shows it in a window over the house: from the Questionnaire button, and by itself the first time a new drawing is found in `plans/`. It only appears on localhost, so visitors to the website never see it. The questions are in `src/questions/questions.js`. `serve.py` saves the answers in `plans/answers.json` (git-ignored, because it can hold the plot's location) as `{ "W1.sill": "0.90", ... }`. The villa does not read that file: answers are copied into `data/house.json` by hand.
