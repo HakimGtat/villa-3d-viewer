@@ -150,7 +150,8 @@ export class Landscape {
     const { x0, x1, y1 } = LAWN;
     const far = STREET.y0 - STREET.pavement - 0.9;
     const lines = [
-      [-46, 66, far, far], [x0 - 20, x0 - 2, 1.2, 1.2], [x1 + 2, x1 + 20, 1.2, 1.2],
+      [-46, -12, far, far], [32, 66, far, far], // open where people stand to look at the house
+      [x0 - 20, x0 - 2, 1.2, 1.2], [x1 + 2, x1 + 20, 1.2, 1.2],
       [x0 - 2, x0 - 2, 1.2, y1 + 3], [x1 + 2, x1 + 2, 1.2, y1 + 3], [x0 - 2, x1 + 2, y1 + 3, y1 + 3],
     ];
     const random = makeRandom(23);
@@ -206,13 +207,14 @@ export class Landscape {
         turn: random() * 6.28, color: new THREE.Color(shade * (0.76 + warm), shade, shade * (0.8 - warm)),
       };
     };
-    const onStreet = y => y > STREET.y0 - 4 && y < STREET.y1 + 4;
+    // No trees on the street, nor across it where people stand to look at the house.
+    const inTheWay = ({ x, y }) => (y > STREET.y0 - 4 && y < STREET.y1 + 4) || (y < STREET.y0 && y > -62 && x > -18 && x < 30);
     const fill = (count, from, to, low, high, room) => {
       const list = [];
       for (let tries = 0; list.length < count && tries < count * 40; tries++) {
         const far = from + (to - from) * random() ** 0.8;
         const spot = spotAt(far, random() * 6.283, low, high);
-        if (onStreet(spot.y) || list.some(s => Math.hypot(s.x - spot.x, s.y - spot.y) < room)) continue;
+        if (inTheWay(spot) || list.some(s => Math.hypot(s.x - spot.x, s.y - spot.y) < room)) continue;
         list.push(spot);
       }
       return list;

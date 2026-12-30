@@ -19,16 +19,16 @@ const DAY = [
   { hour: 15, day: 1, dusk: 0, night: 0, tint: '#ffffff', top: '#a3c0e0', low: '#e4ebf0', sun: '#fff1de', power: 4.4, fill: 1, lamps: 0 },
   { hour: 17, day: 1, dusk: 0, night: 0, tint: '#fff2e0', top: '#9fb8d6', low: '#f0e4d2', sun: '#ffdcae', power: 4.2, fill: 0.9, lamps: 0 },
   { hour: 18.5, day: 0.65, dusk: 0.35, night: 0, tint: '#ffd9b4', top: '#94a3bf', low: '#f3cfa6', sun: '#ffb878', power: 4.4, fill: 0.8, lamps: 0.15 },
-  { hour: 19.5, day: 0, dusk: 1, night: 0, tint: '#eae6ee', top: '#7489a6', low: '#d3ada0', sun: '#ff9c68', power: 2.4, fill: 0.8, lamps: 0.55 },
-  { hour: 20.25, day: 0, dusk: 0.8, night: 0.2, tint: '#94a4bc', top: '#3a5580', low: '#7486a0', sun: '#ff8550', power: 0, fill: 0.7, lamps: 0.9 },
-  { hour: 21.5, day: 0, dusk: 0, night: 1, tint: '#8d8f9c', top: '#1b2a50', low: '#33446e', sun: '#8fa9e0', power: 0, fill: 0.6, lamps: 1 },
-  { hour: 23, day: 0, dusk: 0, night: 1, tint: '#6d7080', top: '#152244', low: '#2a3a62', sun: '#8fa9e0', power: 0, fill: 0.55, lamps: 1 },
+  { hour: 19.5, day: 0, dusk: 1, night: 0, tint: '#e3ede6', top: '#7489a6', low: '#d3ada0', sun: '#ffb184', power: 1.7, fill: 0.8, lamps: 0.55 },
+  { hour: 20.25, day: 0, dusk: 0.8, night: 0.2, tint: '#90a8b4', top: '#3a5580', low: '#7486a0', sun: '#ff8550', power: 0, fill: 0.7, lamps: 0.9 },
+  { hour: 21.5, day: 0, dusk: 0, night: 1, tint: '#9c958f', top: '#232d47', low: '#414b63', sun: '#8fa9e0', power: 0, fill: 0.6, lamps: 1 },
+  { hour: 23, day: 0, dusk: 0, night: 1, tint: '#7b7672', top: '#1a2338', low: '#343e54', sun: '#8fa9e0', power: 0, fill: 0.55, lamps: 1 },
 ];
 const COLORS = ['tint', 'top', 'low', 'sun'];
 const SUNRISE = 5.6;
 const SUNSET = 20;
 const HIGHEST = 58; // degrees above the horizon at midday
-const MOON = { color: '#9db4e6', power: 0.75, direction: new THREE.Vector3(-0.55, 0.66, 0.5).normalize() };
+const MOON = { color: '#b4c0da', power: 0.75, direction: new THREE.Vector3(-0.55, 0.66, 0.5).normalize() };
 const RENEW = 0.12; // seconds between updates of the reflections while the time slider moves
 const BRIGHTER = 1.5; // the photos cannot hold how bright a real sky is
 const SKYLIGHT = 1.5; // brightness of the sky as the rooms see it
@@ -158,7 +158,7 @@ export class Environment {
     // Far hills fade into the colour of the air at the horizon.
     v.horizon.value.copy(look.low).multiply(look.tint).multiplyScalar(mix(0.95, 0.5, this.dark));
     this.garden.setHaze(v.horizon.value);
-    this.fill.color.copy(look.low).lerp(look.top, 0.5).lerp(new THREE.Color('#ffffff'), 0.6 - 0.4 * this.dark);
+    this.fill.color.copy(look.low).lerp(look.top, 0.5).lerp(new THREE.Color('#ffffff'), 0.6 - 0.2 * this.dark);
     // At night the garden is lit by blue moonlight, and by day light bounces off warm ground.
     this.groundLight = new THREE.Color('#cfc6b4').lerp(new THREE.Color('#4f5f86'), this.dark);
   }

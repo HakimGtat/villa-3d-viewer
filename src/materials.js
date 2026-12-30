@@ -146,9 +146,13 @@ export function texturedMaterial({ folder, color, scale, flat, rough, tint = '#f
 export function stuccoOn(material) {
   loadTexture('stucco', 'normal', 1.6).then(texture => {
     material.normalMap = texture;
+    material.normalScale.setScalar(0.6);
     material.needsUpdate = true;
   }).catch(() => console.warn('Could not load the stucco texture; the outside stays smooth.'));
 }
+
+// The walls round the plot stand in the garden but have the colour of the house.
+export const plotWall = std('#e9e5dc', 0.95);
 
 export class Materials {
   constructor(design) {
@@ -216,6 +220,7 @@ export class Materials {
     const { outside, trim, door, frame, metal, top, furniture } = this.style;
     dressFurniture(furniture);
     this.outside.color.set(outside);
+    plotWall.color.set(outside);
     this.trim.color.set(trim);
     this.door.color.set(door);
     this.doorEdge.color.set(door).multiplyScalar(0.72);

@@ -28,6 +28,7 @@ const LOOK_EASE = 22;    // the same for turning the view
 const STEP = 0.1;        // longest move checked at once, shorter than a wall is thick
 
 const ORBIT_FOV = 38;
+const LOWEST = 82; // degrees from straight up, so the camera never goes below the ground
 const HOME_ANGLE = new THREE.Vector3(9, 36, 15).normalize(); // from the house to the camera
 const ABOVE = new THREE.Vector3(0, 1, 0.001).normalize(); // straight down, with plan +y at the top
 const PLAN_FOV = 20;      // a long lens, so walls hardly lean over the furniture
@@ -211,7 +212,7 @@ export class Views extends EventTarget {
     orbit.rotateSpeed = 0.8;
     orbit.zoomToCursor = true;
     orbit.screenSpacePanning = false; // pan along the ground, not up into the air
-    orbit.maxPolarAngle = degToRad(82); // never below the ground
+    orbit.maxPolarAngle = degToRad(LOWEST);
     orbit.minDistance = 4;
     orbit.cursor.copy(this.center);
     orbit.maxTargetRadius = 15; // keeps the house in reach
@@ -250,7 +251,7 @@ export class Views extends EventTarget {
     orbit.mouseButtons.LEFT = on ? MOUSE.PAN : MOUSE.ROTATE;
     orbit.touches.ONE = on ? TOUCH.PAN : TOUCH.ROTATE;
     orbit.touches.TWO = on ? TOUCH.DOLLY_PAN : TOUCH.DOLLY_ROTATE;
-    orbit.maxPolarAngle = degToRad(steep ? DESIGN_TILT : 82);
+    orbit.maxPolarAngle = degToRad(steep ? DESIGN_TILT : LOWEST);
     orbit.minDistance = on ? 9 : 4;
   }
 
@@ -352,20 +353,21 @@ export class Views extends EventTarget {
     this.flyHome();
   }
 
-  // In front of the house at the height of a raised arm, far enough back to see all of it.
+  // Across the street at eye height, far enough back to see the whole front.
   flyOutside() {
-    const target = this.center.clone().add(new THREE.Vector3(0.6, 1.3, this.half.y - 3));
-    const away = new THREE.Vector3(-6.4, 2.5, 15.5).normalize();
+    const target = this.center.clone().add(new THREE.Vector3(this.camera.aspect < 1 ? -0.3 : 1.2, 1.9, this.half.y - 3));
+    const away = new THREE.Vector3(-4.2, 0, 15.5).normalize();
     const wide = this.half.x * 1.35 / (Math.tan(degToRad(ORBIT_FOV / 2)) * Math.min(1.7, this.camera.aspect));
-    // A tall phone screen can't show the whole front from inside the garden: further back,
-    // the trees of the street get in the way.
-    const far = this.camera.aspect < 1 ? 21 : Infinity;
-    this.flyOrbit(target.clone().addScaledVector(away, Math.min(far, Math.max(15, wide + 5))), target);
+    // A tall phone screen would need to be too far away to show all of it at once.
+    const far = Math.min(44, Math.max(15, wide + 3));
+    this.orbit.maxPolarAngle = Math.PI / 2; // as low as the target, which is above the ground
+    this.flyOrbit(target.clone().addScaledVector(away, far).setY(1.5 + far * 0.03), target);
   }
 
   flyHome(options) {
     const home = this.homePosition();
     this.orbit.maxDistance = home.distanceTo(this.center) * 1.5;
+    if (!this.plan) this.orbit.maxPolarAngle = degToRad(LOWEST);
     this.flyOrbit(home, this.center, options);
     this.atHome = true;
   }

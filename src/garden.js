@@ -6,7 +6,7 @@ import { GLTFLoader } from '../vendor/three/jsm/loaders/GLTFLoader.js';
 import { Batch } from './batch.js';
 import { addLines } from './exterior.js';
 import { addLampLight } from './lamps.js';
-import { stuccoOn, texturedMaterial } from './materials.js';
+import { plotWall, stuccoOn, texturedMaterial } from './materials.js';
 import { Mirror } from './wet.js';
 import { Landscape } from './landscape.js';
 
@@ -303,12 +303,11 @@ export class Garden {
 
   // The walls round the plot. Seen from outside, the ones in front of the house step aside.
   addWalls({ lotWalls: { height, rects }, lines, ground }) {
-    const plaster = new THREE.MeshStandardMaterial({ color: '#e9e5dc', roughness: 0.95 });
-    stuccoOn(plaster);
+    stuccoOn(plotWall);
     const cap = new THREE.MeshStandardMaterial({ color: '#55534f', roughness: 0.55, metalness: 0.3 });
     this.walls = rects.map(([x0, x1, y0, y1]) => {
       const wall = new THREE.Group();
-      for (const [material, extra, low, high] of [[plaster, 0, -0.1, height], [cap, 0.02, height, height + 0.035]]) {
+      for (const [material, extra, low, high] of [[plotWall, 0, -0.1, height], [cap, 0.02, height, height + 0.035]]) {
         const batch = new Batch();
         batch.box(material, [x0 - extra, x1 + extra, y0 - extra, y1 + extra], low, high);
         batch.addTo(wall, { solid: false });
