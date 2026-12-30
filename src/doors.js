@@ -5,6 +5,19 @@ import { Batch } from './batch.js';
 const SWING_TIME = 0.4;
 const THICK = 0.04;
 
+// Outer doors are flat boards with a dark strip and a long upright bar.
+function decorateOuter(pivot, width, height, h, mats) {
+  const batch = new Batch();
+  for (const face of [-1, 1]) {
+    const box = (x0, x1, h0, h1, near, far) => batch.box(mats.metal, [x0, x1, ...[near * face, far * face].sort((a, b) => a - b)], h0, Math.min(h, h1));
+    const front = THICK / 2;
+    box(width - 0.17, width - 0.03, 0, height, front, front + 0.004);
+    box(width - 0.115, width - 0.09, 0.5, 1.75, front + 0.04, front + 0.062);
+    for (const at of [0.62, 1.6]) box(width - 0.11, width - 0.095, at, at + 0.02, front, front + 0.045);
+  }
+  batch.addTo(pivot, { solid: false });
+}
+
 // Raised borders round two panels, and a lever handle, on both faces of a leaf.
 // Only the parts below `h` are made, because lowered walls cut doors down too.
 function decorate(pivot, width, height, h, mats) {
@@ -49,7 +62,7 @@ export function makeDoor(spec, mats, cutHeight) {
   leaf.position.set(width / 2, h / 2, 0);
   leaf.castShadow = leaf.receiveShadow = true;
   pivot.add(leaf);
-  decorate(pivot, width, height, h, mats);
+  (mats.plain ? decorateOuter : decorate)(pivot, width, height, h, mats);
 
   const closedYaw = yawOf(toJamb);
   let delta = yawOf(swing) - closedYaw;

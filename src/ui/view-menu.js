@@ -10,8 +10,8 @@ function heightRow(app, field) {
   const badge = el('span', { className: 'badge' });
   const output = el('output');
   const slider = el('input', { id, type: 'range', min: field.min, max: field.max, step: 0.05 });
-  const reset = el('button', { className: 'button small-text bare', textContent: 'Back to the guess' });
-  reset.setAttribute('aria-label', `Back to the guess for ${field.label.toLowerCase()}`);
+  const reset = el('button', { className: 'button small-text bare', textContent: 'Undo my change' });
+  reset.setAttribute('aria-label', `Undo my change to the ${field.label.toLowerCase()}`);
   designSlider(slider, app.design, v => app.design.setHeight(field.key, v));
   reset.addEventListener('click', () => app.design.setHeight(field.key, null));
 
@@ -21,7 +21,7 @@ function heightRow(app, field) {
     const guess = app.design.isGuess(field.key);
     slider.value = value;
     output.textContent = metres(value);
-    badge.textContent = guess ? 'Guess' : 'Yours';
+    badge.textContent = !guess ? 'Yours' : field.guess ? 'Guess' : 'Drawing';
     badge.classList.toggle('yours', !guess);
     reset.hidden = guess;
   };

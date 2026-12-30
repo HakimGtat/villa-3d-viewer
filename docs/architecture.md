@@ -22,7 +22,8 @@ page controls (src/ui/) ──calls──▶ App / Design / Editor / Tour
 | `src/furnish.js` | Keeps furniture meshes in step with the design |
 | `src/materials.js` | `FLOORS`, `PAINTS`, `STYLES`, `Materials` |
 | `src/building.js` | Floors, labels and the shell, from `data/house.json` |
-| `src/exterior.js` | Roofs, stone, cedar and wall lamps, for styles with `clad: true` |
+| `src/exterior.js` | The architect's outside, from `outside` in `data/house.json`: plaster blocks, window panels, canopy, terrace, steps, lamps and lines of light |
+| `src/wet.js` | The wet street and paving, which mirror the house in the view from outside |
 | `src/walls.js`, `src/batch.js` | Wall pieces with each room's own paint; merging many boxes into few meshes |
 | `src/environment.js`, `src/sky.js` | `Environment`: sun, moon, sky photos, reflections and exposure for a given hour |
 | `src/daylight.js`, `src/daylight-worker.js` | Daylight indoors, worked out in the background: bright by the windows, softer further in |
@@ -65,7 +66,7 @@ Events: `change`; `frame` (every frame); `room` (room or null); `hover` (`{ titl
 ## Finishes and catalogue
 
 - `FLOORS[id] = { name, swatch, outdoor? }`, `swatch` is any CSS background. Skip `outdoor` ones in pickers.
-- `PAINTS[id] = { name, color }`. `STYLES[id] = { name, blurb, swatch: [3 colours] }`, plus what it paints. `clad` gives the outside its stone, cedar and roofs. `furniture` is a palette: `applyStyle()` hands it to `dressFurniture()` in `src/furniture/surfaces.js`, which recolours the shared furniture materials, so changing style rebuilds nothing.
+- `PAINTS[id] = { name, color }`. `STYLES[id] = { name, blurb, swatch: [3 colours] }`, plus what it paints. `furniture` is a palette: `applyStyle()` hands it to `dressFurniture()` in `src/furniture/surfaces.js`, which recolours the shared furniture materials, so changing style rebuilds nothing.
 - `CATALOG[type] = { name, category, w, d, h, sizes?, tint?, wall?, loose?, rests?, top?, hangs?, model?, thumb? }`, explained at the top of `src/catalog.js`. `thumb` is an image path, if there is one. `CATEGORIES = [{ id, name }]`.
 
 ## Checking your work
@@ -90,7 +91,9 @@ These are made on the owner's computer with Blender, not in the browser. Blender
 
 | File | Job |
 | --- | --- |
-| `villa.py` | The outside pictures: builds the house from `data/house.json`, adds the exterior and garden, and makes a picture |
+| `shell.js` | Opens the page and writes the house, exactly as it looks from outside, to `.blender/shell.json` |
+| `outside.py` | The outside pictures: that house with rough plaster, grass, planting, lamps and sky. Uses only files from this repository |
+| `villa.py` | The older outside design, with split stone and cedar. No picture on the site comes from it now |
 | `kit.py` | Building blocks for `villa.py`: solids, materials, lights, plants |
 | `fetch.py` | Downloads the full-detail plants, surfaces and skies for `villa.py` (CC0, Poly Haven) |
 | `rooms.py` | The six room pictures: puts the furniture in each room, sets the camera, and makes a picture |
@@ -102,8 +105,8 @@ These are made on the owner's computer with Blender, not in the browser. Blender
 | `export.js`, `receive.py` | Send the web page's furniture to `.blender/furniture.glb`. Only the older room views in `villa.py` used it; the current pictures don't |
 | `thumbs.py` | Makes the small pictures in `renders/thumbs/` |
 
-Walls, doors and windows sit where the drawing has them. The roof, cladding, lamps, terrace and garden are written in `villa.py`, the black and white interiors in `rooms.py`, and both are our own design. The web page has its own, simpler version of that outside in `src/exterior.js`: change both together. The furniture is made for the pictures and is not the furniture of the 3D villa. What shows through the windows from outside is a simple stand-in (`staging()` in `villa.py`), so it does not match the room pictures. A change in the data shows only after rendering again.
+Walls, doors and windows sit where the drawing has them. The outside pictures show the page's own house and furniture, so run `shell.js` again after a change. The black and white interiors are written in `rooms.py`; their furniture is made for the pictures, and they still have the older, lower ceilings.
 
 `docs/picture-brief.md` says what makes such a picture look like a photo, with sources, and gives each room its colours, furniture and camera. Read it before making new ones.
 
-`villa.py --view front|corner|porch|terrace --time day|sunset|night --out renders/<view>-<time>.jpg` makes one outside picture, and `rooms.py --room <room> --samples 1024 --out renders/<room>-day.jpg` one room. The full commands are at the top of each file. Run `thumbs.py` afterwards, then check that the texts in `views.js` still match. `renders.html` shows them, with `src/renders/main.js` (the tour) and `src/renders/views.js` (the list). It shares only styles with the villa. `tools/sky.py`, `tools/trees.py` and `tools/surfaces.py` make the sky photos, the light trees and some of the surfaces of the web page.
+`outside.py --view front|corner|porch|terrace|garden --time day|sunset|night` makes one outside picture (it also runs with plain Python after `pip install bpy`), and `rooms.py --room <room> --samples 1024 --out renders/<room>-day.jpg` one room. The full commands are at the top of each file. Run `thumbs.py` afterwards, then check that the texts in `views.js` still match. `renders.html` shows them, with `src/renders/main.js` (the tour) and `src/renders/views.js` (the list). It shares only styles with the villa. `tools/sky.py`, `tools/trees.py` and `tools/surfaces.py` make the sky photos, the light trees and some of the surfaces of the web page.

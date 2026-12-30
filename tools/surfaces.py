@@ -89,7 +89,7 @@ def put(target, x, y, piece):
     target[np.ix_(ys, xs)] = piece
 
 
-def boards(folder, metres, count, lengths, dark, light, vary, groove, rough, soft, seam):
+def boards(folder, metres, count, lengths, dark, light, vary, groove, rough, soft, seam, ends=True):
     """Boards running up the picture, each cut from another part of the veneer."""
     veneer = grey(read("models/textures/oak_veneer_01.webp"))
     veneer = (veneer - veneer.mean()) / veneer.std()
@@ -106,7 +106,7 @@ def boards(folder, metres, count, lengths, dark, light, vary, groove, rough, sof
             grain = crop(veneer, wide, tall)
             piece = paint(0.5 + soft * grain + rng.normal() * vary, dark, light)
             piece *= 1 + rng.normal() * 0.012 * np.array([1, 0, -1.5])
-            rim = edges(tall, wide, 1.6)
+            rim = edges(tall, wide, 1.6) if ends else np.repeat(edges(9, wide, 1.6)[4:5], tall, 0)
             put(color, a, at, (piece * (seam + (1 - seam) * rim)[..., None]).astype(np.float32))
             put(height, a, at, (groove * rim + 0.00006 * grain).astype(np.float32))
             at += tall
@@ -206,7 +206,7 @@ def creases(metres=1.0):
 if __name__ == "__main__":
     creases()
     boards("naturaloak", 2.4, 12, (1.2, 2.4), "#a08362", "#dcc3a1", 0.06, 0.0009, 0.5, 0.11, 0.78)
-    boards("doorwood", 1.44, 12, (3, 4), "#30241b", "#6e543f", 0.1, 0.004, 0.5, 0.15, 0.4)
+    boards("doorwood", 1.44, 12, (3, 4), "#30241b", "#6e543f", 0.1, 0.004, 0.5, 0.15, 0.4, ends=False)
     limestone()
     stucco()
     paving()

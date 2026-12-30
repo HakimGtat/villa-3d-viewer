@@ -28,7 +28,7 @@ ROAD_TOP = GROUND - 0.1
 # at, to: where the camera stands and looks, in plan metres. open: walls round the plot that are
 # left out, because the camera stands behind them. sun: the compass turn of the sun by day.
 VIEWS = {
-    "front": {"at": (11.0, -14.6, 1.25), "to": (11.2, 5), "lens": 30, "shift": 0.1, "open": [], "sun": (218, 42)},
+    "front": {"at": (11.0, -14.6, 1.25), "to": (11.2, 5), "lens": 33, "shift": 0.055, "open": [], "sun": (218, 42)},
     "corner": {"at": (29.5, -3.4, 1.2), "to": (17.2, 10.6), "lens": 33, "shift": 0.075, "open": [2], "sun": (292, 38)},
     "porch": {"at": (9.6, -5.6, 1.15), "to": (11.0, 5), "lens": 31, "shift": 0.09, "open": [], "sun": (228, 40)},
     "terrace": {"at": (2.2, 3.6, 1.15), "to": (3.5, 16), "lens": 27, "shift": 0.08, "open": [], "sun": (205, 44)},
@@ -183,7 +183,7 @@ def window_glass():
     clear, shine = m.add("BsdfTransparent", {"Color": (0.9, 0.93, 0.94, 1)}), m.add("BsdfGlossy", {"Roughness": 0.0})
     fresnel = m.add("Fresnel", {"IOR": 1.55})
     see = m.add("LightPath")
-    share = m.math("MULTIPLY", m.math("MULTIPLY", fresnel, 1.0), see.outputs["Is Camera Ray"])
+    share = m.math("MULTIPLY", m.math("MINIMUM", fresnel, 0.22), see.outputs["Is Camera Ray"])
     m.set(m.output.inputs[0], m.add("MixShader", {0: share, 1: clear, 2: shine}))
     return m.material
 
@@ -206,7 +206,9 @@ def leaf(picture, tint, light=1.0, colors=True):
     color = m.mix(1.0, image.outputs[0], (*tint, 1), "MULTIPLY")
     vary = m.add("ObjectInfo").outputs["Random"]
     color = m.mix(m.range(vary, 0, 1, 0, 0.35), color, m.mix(1.0, color, (0.55, 0.62, 0.45, 1), "MULTIPLY"))
-    front, through = m.add("BsdfPrincipled", {"Base Color": color, "Roughness": 0.5}), m.add("BsdfTranslucent", {"Color": color})
+    # The cards in the plant files carry bent normals for the web page, which turn black here.
+    flat = m.add("NewGeometry").outputs["True Normal"]
+    front, through = m.add("BsdfPrincipled", {"Base Color": color, "Roughness": 0.5, "Normal": flat}), m.add("BsdfTranslucent", {"Color": color, "Normal": flat})
     body = m.add("MixShader", {0: 0.35 * light, 1: front, 2: through})
     cut = m.math("GREATER_THAN", image.outputs[1], 0.35)
     m.set(m.output.inputs[0], m.add("MixShader", {0: cut, 1: m.add("BsdfTransparent"), 2: body}))
@@ -277,7 +279,7 @@ def scatter(name, child, spots, sizes, tilt=0.0):
     return parent
 
 
-def load_plant(file, materials):
+def load_plant(file, materials, only=None):
     """The parts of a plant in one object, one metre tall, standing on the origin."""
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(ROOT / f"plants/{file}.glb"))
@@ -295,6 +297,7 @@ def load_plant(file, materials):
         o.data.materials.append(materials[name])
     for o in parts:
         o.data.transform(Matrix.Scale(1 / top, 4))
+    parts = [o for o in parts if not only or o.name.split(".")[0] == only]
     for o in new:
         if o not in parts:
             bpy.data.objects.remove(o)
@@ -465,7 +468,7 @@ class Outside:
         cx, cy, _ = self.view["at"]
         look = np.array(self.view["to"], float) - [cx, cy]
         look /= np.linalg.norm(look)
-        lawn = grass_material("Lawn", "#4d6326", "#93a552")
+        lawn = grass_material("Lawn", *(("#5f7334", "#a3b266") if self.time["sun"] else ("#718a3e", "#bdcc7c")))
         # Grass: thick near the camera, thinner and coarser further away.
         for ring, (near, far, density, size) in enumerate(((0, 9, 420, 0.055), (9, 20, 170, 0.075), (20, 46, 45, 0.12))):
             n = int(density * (2 * far) ** 2)
@@ -479,11 +482,11 @@ class Outside:
                 m = pick.sum()
                 scatter(f"Lawn {ring}{k}", tuft(9, 1.0, 0.55, 10 * ring + k, lawn), np.stack([x[pick], y[pick], np.full(m, GROUND)], -1), nrng.uniform(0.7, 1.2, m) * size)
 
-        shrub = leaf("shrub", (1.9, 2.1, 1.3))
+        shrub = leaf("shrub", (2.4, 3.1, 1.8))
         kinds = {
             "shrub": load_plant("shrub", {"plant": shrub}),
-            "greyshrub": load_plant("greyshrub", {"plant": leaf("greyshrub", (1.7, 1.85, 1.5))}),
-            "grass": load_plant("grass", {"plant": leaf("grass", (1.6, 1.8, 1.2))}),
+            "greyshrub": load_plant("greyshrub", {"plant": leaf("greyshrub", (2.0, 2.6, 1.8))}),
+            "grass": load_plant("grass", {"plant": leaf("grass", (2.4, 3.0, 1.8))}),
         }
         for kind in kinds.values():
             kind.hide_render = True
@@ -510,22 +513,24 @@ class Outside:
                 plant("shrub", x, y, GROUND, tall, tall * 1.15)
 
         bark = plain("Bark", "#5b4c3d", 0.9)
-        tree = load_plant("tree", {"leaves": leaf("tree-leaves", (2.0, 2.2, 1.3)), "wood": bark})
-        light = load_plant("tree-light", {"leaves": leaf("tree-leaves", (1.7, 1.9, 1.25)), "wood": bark})
+        tree = load_plant("tree", {"leaves": leaf("tree-leaves", (3.4, 3.9, 2.6)), "wood": bark})
+        light = load_plant("tree-light", {"leaves": leaf("tree-leaves", (3.0, 3.5, 2.5)), "wood": bark})
         near = {
-            "front": [(1.6, -9.6, 6.6), (21.4, -10.0, 6.8)], "corner": [(33.5, 9.0, 7)], "porch": [], "terrace": [],
+            "front": [(5.0, -9.5, 5.4), (16.6, -9.4, 5.6)], "corner": [(33.5, 9.0, 7)], "porch": [], "terrace": [],
             "garden": [(-9.0, 13.8, 7.5)],
         }[self.name]
         for x, y, tall in near:
             stand(copy_of(tree), x, y, GROUND, tall)
-        tree.hide_render = light.hide_render = True
+        bare = load_plant("tree", {"leaves": bark, "wood": bark}, only="wood")
+        tree.hide_render = light.hide_render = bare.hide_render = True
         middle = np.array([9.7, 12.8])
         for _ in range(170):
             a, far = rng.uniform(0, 6.283), rng.uniform(26, 75)
             x, y = middle + far * np.array([math.cos(a), math.sin(a)])
             if ROAD[0] - 9 < y < ROAD[1] + 7 or math.hypot(x - cx, y - cy) < 17:
                 continue
-            o = stand(copy_of(light), x, y, GROUND, rng.uniform(4.5, 8.5))
+            # One in five has lost its leaves.
+            o = stand(copy_of(bare if rng.random() < 0.2 else light), x, y, GROUND, rng.uniform(4.5, 8.5))
             o.hide_render = False
 
     def agave(self, x, y, size):
@@ -652,7 +657,7 @@ class Outside:
         c = s.cycles
         c.samples, c.use_adaptive_sampling, c.adaptive_threshold = samples, True, 0.02
         c.use_denoising, c.denoiser = True, "OPENIMAGEDENOISE"
-        c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transparent_max_bounces = 7, 4, 3, 24
+        c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transparent_max_bounces = 7, 4, 3, 90  # crowns are deep: fewer turns them black
         c.sample_clamp_indirect = 4
         c.caustics_reflective = c.caustics_refractive = False
         s.render.resolution_x, s.render.resolution_y = width, width * 9 // 16

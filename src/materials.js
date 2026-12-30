@@ -163,7 +163,7 @@ export class Materials {
     // The lamp map holds the light at one height only, which would smear up the high walls.
     this.outside.onBeforeCompile = shader => {
       // White walls should look white in the shade too, not green from the lawn.
-      shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vec3(1.03, 0.97, 1.01);');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vec3(1.03, 0.98, 1.0);');
     };
     this.outside.customProgramCacheKey = () => 'outside';
     this.trim = std('#faf8f4', 0.55);
@@ -179,7 +179,7 @@ export class Materials {
     this.deck = std('#b9b4aa', 0.95);
     this.step = texturedMaterial({ folder: 'concrete', color: '#6d665e', scale: 1.4, rough: 0.35, tint: '#8a8178' });
     this.terrace = texturedMaterial({ folder: 'limestone', color: '#a69d90', scale: 3, rough: 0.35, tint: '#c4b8a6' });
-    this.paving = texturedMaterial({ folder: 'paving', color: '#a0846d', scale: 2.4 });
+    this.paving = texturedMaterial({ folder: 'paving', color: '#a0846d', scale: 2.4, tint: '#dcd8d6' });
     this.paving.onBeforeCompile = wetShader(0.6, 0.35, addLampLight);
     this.paving.customProgramCacheKey = () => 'wet paving';
     this.ceiling = std('#fbfaf8', 0.95);
@@ -188,7 +188,7 @@ export class Materials {
     this.ground = texturedMaterial({ ...FLOORS.concrete, scale: 4, tint: '#d8cfc0' });
     // The outer doors have their own dark wood.
     this.frontDoor = texturedMaterial({ folder: 'doorwood', color: '#5a3c29', scale: 1.44, rough: 0.5 });
-    this.front = { door: this.frontDoor, doorEdge: this.frontDoor, metal: this.metal };
+    this.front = { door: this.frontDoor, doorEdge: this.frontDoor, metal: this.metal, plain: true };
     this.addPlaster();
     this.applyStyle();
   }
