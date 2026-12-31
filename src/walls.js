@@ -5,7 +5,7 @@
 import { makeDoor } from './doors.js';
 
 const PROBE = 0.05; // how far beside a face to look for the room it belongs to
-const FOOT = -0.08; // outer faces reach below the lawn, so the house does not hover over it
+const FOOT = -0.55; // outer faces reach below the garden, which lies 45 cm under the floors
 const SKIRT = { height: 0.09, depth: 0.012 };
 const CASING = { width: 0.07, depth: 0.02 };
 const FRAME = { width: 0.045, depth: 0.07 };
@@ -33,6 +33,16 @@ export function wallFrame(wall) {
     point: (along, across) => (alongX ? [along, across] : [across, along]),
     rect: (from, to, c0, c1) => (alongX ? [from, to, c0, c1] : [c0, c1, from, to]),
   };
+}
+
+// From where to where an opening reaches. Most follow the general heights in `params`; the
+// ones the architect drew differently have a `sill` or `head` of their own in the data.
+export function openingHeights(o, params) {
+  const top = params.ceiling - 0.05;
+  if (o.type !== 'window') return { sill: 0, head: Math.min(o.head ?? params.doorHead, top) };
+  const head = Math.min(o.head === undefined ? params.windowHead : o.head + params.raisedHead, top);
+  const sill = o.sill === undefined ? (o.small ? params.smallSill : params.windowSill) : o.sill + params.raisedSill;
+  return { sill: Math.max(0, Math.min(sill, head - 0.3)), head: Math.max(head, 0.4) };
 }
 
 // Stretches of the wall between its openings, as [from, to].
@@ -141,7 +151,7 @@ class WallBuilder {
       this.solid.upright(this.paint(zone), alongX, c[side], p, q, !zone && h0 === 0 ? FOOT : h0, top, side ? 1 : -1);
       if (!zone) return;
       if (h0 === 0) this.strip(this.trim, this.mats.trim, p, q, side, SKIRT.depth, 0, SKIRT.height);
-      if (h1 === this.params.ceiling && !openToPorch(this.floor, zone)) this.addCornice(p, q, side);
+      if (h1 === this.params.ceiling && this.mats.style.cornice !== false && !openToPorch(this.floor, zone)) this.addCornice(p, q, side);
     });
     if (h1 >= this.height) this.solid.level(this.mats.wallCut, rect(from, to, c[0], c[1]), top, 1);
   }
@@ -182,8 +192,7 @@ class WallBuilder {
 
   window(o) {
     const { params, height, mats } = this;
-    const sill = o.small ? params.smallSill : params.windowSill;
-    const head = Math.max(params.windowHead, sill + 0.1);
+    const { sill, head } = openingHeights(o, params);
     const { c, rect } = this.frame;
     this.block(o.from, o.to, 0, sill);
     this.block(o.from, o.to, head, params.ceiling);
@@ -234,7 +243,7 @@ class WallBuilder {
         width: to - from,
         height: head - 0.02,
         rect: rect(from, to, c[0], c[1]),
-      }, this.mats, this.height);
+      }, o.front ? this.mats.front : this.mats, this.height);
       this.b.doorGroup.add(door.pivot, door.hit);
       this.b.doors.push(door);
     };
@@ -259,7 +268,7 @@ class WallBuilder {
     this.end(frame.a1, 1);
     frame.openings.forEach((o, i) => {
       if (o.type === 'window') return this.window(o);
-      const head = params.doorHead;
+      const { head } = openingHeights(o, params);
       const isDoor = o.type !== 'arch';
       this.block(o.from, o.to, head, params.ceiling);
       this.reveal(o, 0, head, isDoor ? this.mats.trim : null);

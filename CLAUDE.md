@@ -25,7 +25,8 @@ The house and its starting furniture are generated from this file, so layout cor
 - **Coordinates:** plan metres. Plan x maps to world x, plan y maps to world **-z**, height is world y. The site is 19.4 (x) by 25.6 (y). The sheet is drawn rotated, so plan x runs *down* the PDF page and plan y runs *across* it.
 - **Walls** are axis-aligned rectangles `r: [x0, x1, y0, y1]`. The longer side is the wall's run. `open[]` positions doors, windows and arches by `from`/`to` along that run. Doors take `hinge` (`"from"`/`"to"`) and `swing` (±1 across the wall). `type: "double"` makes a door pair. Windows marked `small: true` use the small-window sill setting.
 - **Rooms** are unions of rectangles. `label` is the text shown in 3D; `name` is used in the room list and hover card when labels repeat (for example W.C). Rooms sharing an `open` value are one open-plan space for hover and area. Room rectangles must not overlap each other, or floors z-fight and areas come out wrong.
-- **Heights are not in the data.** Ceiling, door and window heights come from `defaults` as guesses and can be changed in the page (`HEIGHTS` in `src/design.js`).
+- **Heights** come from the architect's elevations: `defaults` for the whole house, `sill` and `head` on an opening that differs. Only the inner doors are a guess. A visitor can change them in the page (`HEIGHTS` in `src/design.js`).
+- **`outside`** describes the architect's exterior for `src/exterior.js` and `tools/render/outside.py`. Its heights count from the floor indoors; the ground is at `ground` (-0.45).
 - **Furniture** items are `{type, x, y, rot, w?, d?}`. `rot` is in degrees and `0` faces plan -y. Types come from `src/catalog.js`. An item's id is `` `${type}@${x},${y}` ``, and share links and saved designs refer to it, so moving or retyping a piece here makes older designs forget what they did to it.
 - **`keepClear`** lists rectangles that the layout check requires to stay free of furniture.
 
@@ -47,4 +48,5 @@ There are no automated tests. Check in the browser:
 - Open `http://localhost:8000/?fresh`: it starts from the default design and never touches the saved one. In the console, `app.validate()` must return `[]`.
 - `window.app` exposes the whole app for scripted checks.
 - The browser pane often produces no animation frames, so drive the loop by hand: `app.scene.updateMatrixWorld(true); app.tick(0.05); app.engine.render()`. Raycasts read stale object transforms otherwise.
+- **View > From outside, with the roof** shows the finished house. The overview and the design view keep the roof off.
 - Use **View > Architect's drawing** in the app to compare walls against the drawing. The drawing's scale is 24.72 PDF points per metre, with the lot origin at page point (103.7, 263.6). `plans/ground_floor.png` is the overlay image, cropped to the lot.

@@ -8,9 +8,9 @@ const metres = (id, label, guess, min, max) => ({ id, label, guess, min, max, ki
 const choice = (id, label, options, guess) => ({ id, label, options, guess, kind: 'choice' });
 const words = (id, label, placeholder = '') => ({ id, label, placeholder, kind: 'text' });
 
-const SILL = 0.9;
-const TOP = 2.0;
-const SMALL_SILL = 1.4;
+const SILL = 1.0;
+const TOP = 2.8;
+const SMALL_SILL = 1.0;
 
 // The width is on the drawing for the big windows only.
 const WINDOWS = [
@@ -44,17 +44,17 @@ export const GROUPS = [
     title: 'Heights', intro: 'These change the look of the whole house the most.',
     questions: [
       { id: 'H1', title: 'Rooms', fields: [
-        metres('ceiling', 'Floor to ceiling', 2.4, 2.1, 6),
-        metres('floorAboveGround', 'Indoor floor above the ground outside', 0, 0, 2),
+        metres('ceiling', 'Floor to ceiling', 3.2, 2.1, 6),
+        metres('floorAboveGround', 'Indoor floor above the ground outside', 0.45, 0, 2),
       ] },
-      { id: 'H2', title: 'Roof', note: 'The drawing shows no roof at all.', fields: [
+      { id: 'H2', title: 'Roof', note: 'The newer drawing shows flat roofs behind walls of different heights.', fields: [
         choice('roof', 'Kind of roof', ['Flat', 'Flat, and people can go up', 'Sloped', 'Another floor will go on top'], 'Flat'),
-        metres('roofThickness', 'Thickness of the roof slab', 0.2, 0.1, 1),
-        metres('parapet', 'Low wall around the roof edge (0 for none)', 0, 0, 2.5),
+        metres('roofThickness', 'Thickness of the roof slab', 0.25, 0.1, 1),
+        metres('parapet', 'Low wall around the roof edge (0 for none)', 1, 0, 2.5),
       ] },
       { id: 'H3', title: 'Doors and openings', fields: [
-        metres('doorHead', 'Height of the indoor doors', 2.0, 1.8, 3.5),
-        metres('archHead', 'Height of the openings without a door', 2.0, 1.8, 4),
+        metres('doorHead', 'Height of the indoor doors', 2.35, 1.8, 3.5),
+        metres('archHead', 'Height of the openings without a door', 2.35, 1.8, 4),
       ] },
     ],
   },
@@ -66,7 +66,7 @@ export const GROUPS = [
     title: 'Unclear on the drawing', intro: 'Lines that could mean more than one thing.',
     questions: [
       { id: 'A', title: 'Front door', at: [10.2, 5.7], note: 'Drawn 1.60 wide, with one wide and one narrow leaf.', fields: [
-        metres('A.height', 'Height', 2.0, 1.8, 4), words('A.look', 'Material and colour', 'Dark wood, steel, glass panel…')] },
+        metres('A.height', 'Height', 2.8, 1.8, 4), words('A.look', 'Material and colour', 'Dark wood, steel, glass panel…')] },
       { id: 'B', title: 'Opening beside the central hall', at: [7.5, 12.2], note: '1.10 wide, leading outside. It is a door in the villa now.', fields: [
         choice('B.kind', 'What is it?', ['Solid door', 'Glass door', 'Window'], 'Solid door')] },
       { id: 'C', title: 'Women salon to the hall', at: [8, 8.7], fields: [

@@ -5,14 +5,15 @@ import math
 import random
 from pathlib import Path
 
+import bpy  # first: outside Blender itself, it is what makes the other modules known
 import bmesh
-import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / ".blender" / "assets"
 WORK = ROOT / ".blender" / "rooms"
+CEILING = json.loads((ROOT / "data/house.json").read_text(encoding="utf-8"))["defaults"]["ceiling"]
 MEANS = WORK / "means.json"
 
 

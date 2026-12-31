@@ -19,7 +19,7 @@ export function goToMode(app, mode) {
   }
   app.setTool('look');
   if (mode === 'walk' && !app.walking) app.enterWalkDefault();
-  if (mode === 'overview' && app.walking) app.views.exitWalk();
+  if (mode === 'overview') app.walking ? app.views.exitWalk() : app.setRoof(false);
 }
 
 function startTour(app) {

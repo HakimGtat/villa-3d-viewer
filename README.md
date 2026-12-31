@@ -18,12 +18,12 @@ To share it with friends, send them https://3dfloorplans.kimo-g.workers.dev/. Ev
 - **Overview:** the house from above with the roof off. Drag to turn it, scroll or pinch to zoom, double-click a room to step inside.
 - **Walk:** first person at eye height. On a phone, use the round pad. You can also tap the floor or pick a room, and you'll walk there, opening doors on the way.
 - **Tour:** a guided walk of about two minutes through the main rooms.
-- **Design:** arrange the house from straight above, like a floor plan, in 3D, or while walking through it. Pieces can also be raised and lowered. There are 70 pieces of furniture, six styles, and floors and wall colours for each room. Pieces line up with walls, and everything can be undone.
+- **Design:** arrange the house from straight above, like a floor plan, in 3D, or while walking through it. Pieces can also be raised and lowered. There are 77 pieces of furniture, seven styles, and floors and wall colours for each room. Pieces line up with walls, and everything can be undone.
 - **Time of day:** from dawn to night, with the lamps coming on in the evening.
 - **Share:** name your home, copy a link or save a picture. The design is stored inside the link itself, not online.
 - **Pictures:** realistic pictures of the outside by day, at sunset and at night, and of six rooms, on their own page (`renders.html`).
 - **Ask for your own home:** a form for requests, with a private page where the owner accepts or declines them. It is closed until storage is connected: see [docs/requests.md](docs/requests.md).
-- **View:** room names, the architect's drawing, measuring, doors, wall height and ceiling heights.
+- **View:** the house from outside with its roof on, room names, the architect's drawing, measuring, doors, wall height and ceiling heights.
 
 Press **?** in the page for all the keys and gestures.
 
@@ -31,10 +31,10 @@ Your design is saved in your browser. A friend's link opens as a visit and never
 
 ## What's real and what's a guess
 
-- **From the drawing:** walls, doors, windows, room shapes and room sizes.
-- **Guesses:** all heights (ceiling 2.4 m, doors 2.0 m, window sills and tops), because the drawing doesn't give them. Change them under **View**. The sun's direction is also a guess, as is everything in the garden.
-- **Placeholders:** all the furniture and finishes. The one exception is the rug in the women's salon, which is where the drawing puts it.
-- **Our own design:** in the realistic pictures, the outside (stone, cedar, roofs, terrace, garden) and the black and white rooms. The furniture in them is not the furniture in the 3D villa, and the pictures don't change with your design.
+- **From the drawings:** walls, doors, windows, room shapes and sizes, the heights (ceiling 3.20 m, window sills and tops, floors 0.45 m above the ground) and the outside: plaster, roof steps, window panels, canopy, terrace and steps.
+- **Guesses:** the height of the inner doors (2.35 m) and the sun's direction. Change any height under **View**.
+- **Placeholders:** all the furniture and finishes. The drawing shows only a small rug in the women's salon (1.8 × 1.0 m). The rug there now is larger.
+- **Our own design:** the black and white rooms, the planting beds and the surroundings. The room pictures have their own furniture, and no picture changes with your design.
 
 ## How it's made
 

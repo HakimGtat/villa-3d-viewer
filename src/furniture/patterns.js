@@ -144,6 +144,76 @@ const DRAW = {
     });
   }],
 
+  // Two dry strokes of a wide brush, as in the realistic pictures.
+  brush: [512, 512, (x, w, h) => {
+    fill(x, w, h, '#efebe2');
+    const rnd = random(11);
+    for (const [top, from, to, thick] of [[0.36, 0.12, 0.9, 60], [0.66, 0.24, 0.72, 48]]) {
+      for (let i = 0; i < 90; i++) {
+        const across = (i / 90 - 0.5) * thick;
+        const [a, b] = [w * from + rnd() * 26, w * to - rnd() * 90 * (0.3 + Math.abs(across) / thick)];
+        x.strokeStyle = `rgba(32,31,30,${0.35 + rnd() * 0.6})`;
+        x.lineWidth = 0.5 + rnd() * 1.6;
+        x.beginPath();
+        x.moveTo(a, h * top + across);
+        x.bezierCurveTo(a + (b - a) * 0.3, h * top + across - 34, a + (b - a) * 0.6, h * top + across + 34, b, h * top + across - 12);
+        x.stroke();
+      }
+    }
+  }],
+
+  // A black and white photograph of hills across still water.
+  lake: [768, 512, (x, w, h) => {
+    const rnd = random(5);
+    const shore = h * 0.6;
+    const sky = x.createLinearGradient(0, 0, 0, shore);
+    sky.addColorStop(0, '#c9c7c3');
+    sky.addColorStop(1, '#efedea');
+    fill(x, w, h, sky);
+    const ridge = (px, k) => shore - h * (0.09 - k * 0.022) * (1.2 + Math.sin(px * 0.009 + k * 2.1) + 0.45 * Math.sin(px * 0.023 + k) + 0.08 * Math.sin(px * 0.11 + k));
+    const water = x.createLinearGradient(0, shore, 0, h);
+    water.addColorStop(0, '#d9d7d3');
+    water.addColorStop(1, '#8e8c89');
+    x.fillStyle = water;
+    x.fillRect(0, shore, w, h - shore);
+    ['#a9a7a4', '#62605e', '#232221'].forEach((color, i) => {
+      const k = 2 - i;
+      for (const mirrored of [false, true]) {
+        x.globalAlpha = mirrored ? 0.42 : 1;
+        x.fillStyle = color;
+        x.beginPath();
+        x.moveTo(0, shore);
+        for (let px = 0; px <= w; px += 3) {
+          const up = (shore - ridge(px + i * 300, k)) * (i === 2 ? Math.min(1, Math.abs(px / w - 0.62) * 2.6) : 1);
+          x.lineTo(px, mirrored ? shore + up * 0.8 : shore - up);
+        }
+        x.lineTo(w, shore);
+        x.fill();
+      }
+    });
+    x.globalAlpha = 1;
+    for (let i = 0; i < 260; i++) {
+      x.fillStyle = `rgba(${i % 2 ? '255,255,255' : '40,40,40'},${rnd() * 0.12})`;
+      x.fillRect(rnd() * w, shore + 3 + (h - shore) * rnd() ** 1.5, 30 + rnd() * 120, 1);
+    }
+  }],
+
+  // Carved white plaster: the same star, in light and shade only.
+  carved: [384, 384, (x, w, h) => {
+    fill(x, w, h, '#dedad1');
+    const step = w / 3;
+    for (let i = 0; i <= 3; i++) {
+      for (let j = 0; j <= 3; j++) {
+        const [cx, cy] = [i * step, j * step];
+        eightPointStar(x, cx + 2, cy + 3, 56, '#b5b0a6');
+        eightPointStar(x, cx, cy, 55, '#ece9e2');
+        eightPointStar(x, cx, cy, 45, '#bdb8ae');
+        eightPointStar(x, cx + 2, cy + 3, 44, '#dedad1');
+        eightPointStar(x, cx, cy, 22, '#ece9e2');
+      }
+    }
+  }],
+
   star: [384, 384, (x, w, h) => {
     fill(x, w, h, '#f4eee2');
     const step = w / 3;
@@ -158,37 +228,46 @@ const DRAW = {
   }],
 
   // Rugs are drawn mostly in greys, because the chosen colour is multiplied in.
-  rugPlain: [512, 768, (x, w, h) => {
+  rugPlain: [768, 1152, (x, w, h) => {
     fill(x, w, h, '#ffffff');
     const rnd = random(3);
-    for (let i = 0; i < 9000; i++) {
-      x.fillStyle = `rgba(0,0,0,${rnd() * 0.07})`;
-      x.fillRect(rnd() * w, rnd() * h, 7, 2);
+    for (let i = 0; i < 30000; i++) {
+      x.fillStyle = `rgba(0,0,0,${rnd() * 0.08})`;
+      x.fillRect(rnd() * w, rnd() * h, 6, 2);
     }
-    x.strokeStyle = 'rgba(0,0,0,.2)';
-    x.lineWidth = 8;
-    x.strokeRect(26, 26, w - 52, h - 52);
-    x.lineWidth = 2;
-    x.strokeRect(40, 40, w - 80, h - 80);
-    weave(x, w, h);
+    x.strokeStyle = 'rgba(0,0,0,.42)';
+    x.lineWidth = 5;
+    x.strokeRect(46, 46, w - 92, h - 92);
+    weave(x, w, h, 0.035);
   }],
 
-  rugBerber: [512, 768, (x, w, h) => {
+  // Hand-knotted lines are never quite straight or evenly thick.
+  rugBerber: [768, 1152, (x, w, h) => {
     fill(x, w, h, '#fffdf8');
-    x.strokeStyle = '#4b4038';
-    x.lineWidth = 7;
-    const [cw, ch] = [w / 3, h / 4];
-    for (let i = -1; i <= 3; i++) {
-      for (let j = -1; j <= 4; j++) {
-        const [cx, cy] = [(i + 0.5) * cw, (j + 0.5) * ch];
-        x.beginPath();
-        [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([a, b]) => x.lineTo(cx + a * cw / 2, cy + b * ch / 2));
-        x.closePath();
-        x.stroke();
-        if ((i + j) % 2) diamond(x, cx, cy, 15, 20, '#4b4038');
-      }
+    const rnd = random(9);
+    for (let i = 0; i < 60000; i++) {
+      x.fillStyle = `rgba(70,60,48,${rnd() * 0.09})`;
+      x.fillRect(rnd() * w, rnd() * h, 1.5, 3);
     }
-    weave(x, w, h, 0.06);
+    x.strokeStyle = 'rgba(48,44,40,.86)';
+    x.lineCap = 'round';
+    const [cw, ch] = [w / 2.5, h / 3.5];
+    const line = (x0, y0, x1, y1) => {
+      const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 9);
+      for (let i = 0; i < n; i++) {
+        const at = k => [x0 + (x1 - x0) * k / n + (rnd() - 0.5) * 2.4 + 3 * Math.sin(k * 0.13 + x0), y0 + (y1 - y0) * k / n + (rnd() - 0.5) * 2.4];
+        x.lineWidth = 4 + rnd() * 2.6;
+        x.beginPath();
+        x.moveTo(...at(i));
+        x.lineTo(...at(i + 1.2));
+        x.stroke();
+      }
+    };
+    const m = h / ch;
+    for (let i = -4; i < 7; i++) {
+      line((i + 0.25) * cw, 0, (i + 0.25 + m) * cw, h);
+      line((i + 0.25) * cw, 0, (i + 0.25 - m) * cw, h);
+    }
   }],
 
   rugKilim: [512, 768, (x, w, h) => {

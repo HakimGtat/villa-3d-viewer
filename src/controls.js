@@ -13,6 +13,7 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/jsm/controls/OrbitControls.js';
 import { setDoor } from './doors.js';
+import { floorLevel } from './exterior.js';
 import { Joystick } from './joystick.js';
 import { WalkMap, distanceTo, findPath, inside, openLeafRect } from './pathfinding.js';
 
@@ -27,6 +28,7 @@ const LOOK_EASE = 22;    // the same for turning the view
 const STEP = 0.1;        // longest move checked at once, shorter than a wall is thick
 
 const ORBIT_FOV = 38;
+const LOWEST = 82; // degrees from straight up, so the camera never goes below the ground
 const HOME_ANGLE = new THREE.Vector3(9, 36, 15).normalize(); // from the house to the camera
 const ABOVE = new THREE.Vector3(0, 1, 0.001).normalize(); // straight down, with plan +y at the top
 const PLAN_FOV = 20;      // a long lens, so walls hardly lean over the furniture
@@ -210,7 +212,7 @@ export class Views extends EventTarget {
     orbit.rotateSpeed = 0.8;
     orbit.zoomToCursor = true;
     orbit.screenSpacePanning = false; // pan along the ground, not up into the air
-    orbit.maxPolarAngle = degToRad(82); // never below the ground
+    orbit.maxPolarAngle = degToRad(LOWEST);
     orbit.minDistance = 4;
     orbit.cursor.copy(this.center);
     orbit.maxTargetRadius = 15; // keeps the house in reach
@@ -249,7 +251,7 @@ export class Views extends EventTarget {
     orbit.mouseButtons.LEFT = on ? MOUSE.PAN : MOUSE.ROTATE;
     orbit.touches.ONE = on ? TOUCH.PAN : TOUCH.ROTATE;
     orbit.touches.TWO = on ? TOUCH.DOLLY_PAN : TOUCH.DOLLY_ROTATE;
-    orbit.maxPolarAngle = degToRad(steep ? DESIGN_TILT : 82);
+    orbit.maxPolarAngle = degToRad(steep ? DESIGN_TILT : LOWEST);
     orbit.minDistance = on ? 9 : 4;
   }
 
@@ -351,9 +353,21 @@ export class Views extends EventTarget {
     this.flyHome();
   }
 
+  // Across the street at eye height, far enough back to see the whole front.
+  flyOutside() {
+    const target = this.center.clone().add(new THREE.Vector3(this.camera.aspect < 1 ? -0.3 : 1.2, 1.9, this.half.y - 3));
+    const away = new THREE.Vector3(-4.2, 0, 15.5).normalize();
+    const wide = this.half.x * 1.35 / (Math.tan(degToRad(ORBIT_FOV / 2)) * Math.min(1.7, this.camera.aspect));
+    // A tall phone screen would need to be too far away to show all of it at once.
+    const far = Math.min(44, Math.max(15, wide + 3));
+    this.orbit.maxPolarAngle = Math.PI / 2; // as low as the target, which is above the ground
+    this.flyOrbit(target.clone().addScaledVector(away, far).setY(1.5 + far * 0.03), target);
+  }
+
   flyHome(options) {
     const home = this.homePosition();
     this.orbit.maxDistance = home.distanceTo(this.center) * 1.5;
+    if (!this.plan) this.orbit.maxPolarAngle = degToRad(LOWEST);
     this.flyOrbit(home, this.center, options);
     this.atHome = true;
   }
@@ -378,7 +392,7 @@ export class Views extends EventTarget {
     this.setHeading(facing === undefined ? this.openYaw(spot) : degToRad(facing - 90));
     this.dispatchEvent(new Event('modechange'));
     const above = new THREE.Vector3(spot.x, 7, -spot.y);
-    this.animateTo(new THREE.Vector3(spot.x, EYE, -spot.y), this.walkQuaternion(), this.fov, null, {
+    this.animateTo(new THREE.Vector3(spot.x, this.eyeAt(spot.x, spot.y), -spot.y), this.walkQuaternion(), this.fov, null, {
       time: 1.4,
       via: [this.camera.position.clone().lerp(above, 0.4), above],
       turn: [0.3, 1],
@@ -396,7 +410,7 @@ export class Views extends EventTarget {
   // hops over the walls. `facing` is the final yaw.
   moveTo(x, y, facing = this.yaw) {
     const from = this.camera.position;
-    const to = new THREE.Vector3(x, EYE, -y);
+    const to = new THREE.Vector3(x, this.eyeAt(x, y), -y);
     const options = { time: 0.5 };
     // A short step aside is always a glide, even if it starts inside a sofa.
     const isStep = Math.hypot(to.x - from.x, to.z - from.z) < 1;
@@ -535,7 +549,7 @@ export class Views extends EventTarget {
     for (const { id } of this.doorsOn(path)) this.openDoor(id);
     const end = path.at(path.length);
     const before = path.at(path.length - 0.5);
-    this.camera.position.set(end.x, EYE, -end.y);
+    this.camera.position.set(end.x, this.eyeAt(end.x, end.y), -end.y);
     this.setHeading(facing ?? yawTowards(end.x - before.x, end.y - before.y));
   }
 
@@ -702,12 +716,17 @@ export class Views extends EventTarget {
     return { x, y };
   }
 
+  // Eye height above the floor at a plan point.
+  eyeAt(x, y) { return EYE + (this.app ? floorLevel(this.app.floor, x, y) : 0); }
+
   // A slight rise and fall with each step. It fades in and out with the walking speed.
   countStride(distance, dt) {
     const moving = this.headMovement && !this.reduced ? Math.min(1, distance / dt / WALK_SPEED) : 0;
     this.sway = damp(this.sway, moving, 6, dt);
     this.stride += distance * 5;
-    this.camera.position.y = EYE + Math.sin(this.stride) * 0.012 * this.sway;
+    const { x, z } = this.camera.position;
+    this.eye = damp(this.eye ?? EYE, this.eyeAt(x, -z), 9, dt); // stepping down onto the porch
+    this.camera.position.y = this.eye + Math.sin(this.stride) * 0.012 * this.sway;
   }
 
   // Every frame

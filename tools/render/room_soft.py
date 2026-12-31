@@ -10,12 +10,12 @@ import random
 import sys
 from pathlib import Path
 
+import bpy  # first: outside Blender itself, it is what makes the other modules known
 import bmesh
-import bpy
 from mathutils import Vector, noise
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from room_kit import WORK, link  # noqa: E402
+from room_kit import CEILING, WORK, link  # noqa: E402
 
 HOME = WORK / "soft"
 
@@ -231,7 +231,7 @@ def curtain(name, cloth_width, hung_width, high, folds, seed, depth=0.055, frame
         t = (u - knots[k]) / (knots[k + 1] - knots[k])
         return math.sin(math.tau * t) * deep[k]
 
-    nx, ny = int(folds * 22), 90
+    nx, ny = int(folds * 22), round(high * 38)
 
     def place(u, v):
         x = (u - 0.5) * hung_width
@@ -419,8 +419,8 @@ item("salonback2", block, 0.72, 0.42, 0.15, 4, 9, crown=0.03, bend=0.3, wrinkle=
 item("chairpad", block, 0.45, 0.43, 0.045, 1.2, 10, crown=0.012, step=0.012, piping=0.0)
 # Curtains: sheer and heavy.
 for k in range(1, 5):
-    item(f"sheer{k}", curtain, 1.9, 0.95, 2.37, 11 + k % 2, 20 + k)
-    item(f"drape{k}", curtain, 1.3, 0.50, 2.37, 7 + k % 2, 30 + k, depth=0.075, mass=0.5, bend=4)
+    item(f"sheer{k}", curtain, 1.9, 0.95, CEILING - 0.03, 11 + k % 2, 20 + k)
+    item(f"drape{k}", curtain, 1.3, 0.50, CEILING - 0.03, 7 + k % 2, 30 + k, depth=0.075, mass=0.5, bend=4)
 # The bed: head at +y, its middle at the origin.
 w, l, h = BED
 MATTRESS = (-w / 2, w / 2, -l / 2, l / 2, 0.2, h, 0.06)

@@ -5,19 +5,13 @@ import { CSS2DObject } from '../vendor/three/jsm/renderers/CSS2DRenderer.js';
 import { Batch } from './batch.js';
 import { daylight } from './daylight.js';
 import { applyDoor } from './doors.js';
+import { addExterior, addTerraces, underCanopy } from './exterior.js';
 import { plant } from './furniture.js';
-import { addBeds } from './garden.js';
 import { lampFitting, lampsOf } from './lamps.js';
 import { buildWalls } from './walls.js';
 
 const ROOF = 0.2; // thickness of the slab above the ceilings
 const MULLION = 1.3; // widest pane in a glass wall
-
-// Low planting at the foot of the outer walls, clear of every door.
-const BEDS = [
-  [4.8, 8.6, 1.6, 2.35], [13.3, 17.7, 2.6, 3.35], [3.75, 4.5, 2.5, 11.3],
-  [4.05, 4.85, 17.8, 22.9], [5, 13.3, 23.05, 23.8], [17.95, 18.7, 3.5, 12.9],
-];
 
 // Texture coordinates are metres; each floor material knows its own real size.
 function floorMesh(r, h, material) {
@@ -55,14 +49,15 @@ function addCeilings(floor, params, b) {
   const { mats } = b;
   const ceilings = new Batch();
   const roof = new Batch(); // starts a hair above the ceiling, leaving no gap for the sun
-  const rects = [...floor.rooms, ...(floor.patches ?? [])].flatMap(r => r.rects);
+  const rects = [...floor.rooms, ...(floor.patches ?? [])].flatMap(r => r.rects).filter(r => !underCanopy(floor, r));
   for (const [x0, x1, y0, y1] of rects) {
     ceilings.level(mats.ceiling, [x0, x1, y0, y1], params.ceiling - 0.004, -1);
     roof.box(mats.outside, [x0 - ROOF, x1 + ROOF, y0 - ROOF, y1 + ROOF], params.ceiling - 0.002, params.ceiling + ROOF);
   }
   ceilings.addTo(b.ceilings, { solid: false, shadow: false });
-  roof.addTo(b.ceilings, { solid: false });
-  for (const lamp of lampsOf(floor)) b.ceilings.add(lampFitting(lamp, params.ceiling));
+  // Drawings of the outside bring their own roofs.
+  if (!floor.outside) roof.addTo(b.ceilings, { solid: false });
+  for (const lamp of lampsOf(floor)) if (!lamp.room.rects.every(r => underCanopy(floor, r))) b.ceilings.add(lampFitting(lamp, params.ceiling));
 }
 
 // Builds everything that depends on heights. `cut` lowers walls in dollhouse view.
@@ -70,6 +65,7 @@ export function buildShell(b, floor, params, cut = Infinity) {
   const previous = new Map(b.doors.map(d => [d.id, d]));
   clearGroup(b.walls);
   clearGroup(b.ceilings);
+  clearGroup(b.roof);
   clearGroup(b.doorGroup);
   b.doors = [];
   b.colliders = [];
@@ -98,6 +94,7 @@ export function buildShell(b, floor, params, cut = Infinity) {
   batches.cornice.addTo(b.ceilings, { solid: false, shadow: false });
   for (const m of b.walls.children) if (m.material === b.mats.glass) m.castShadow = false;
   addCeilings(floor, params, b);
+  addExterior(floor, params, height, b.mats, b);
 }
 
 function rectsBounds(rects) {
@@ -120,13 +117,17 @@ export function buildFloor(floor, site, params, mats) {
   const scenery = new THREE.Group();
   furniture.userData.standsOnFloor = true; // see contact.js
   const ceilings = new THREE.Group();
+  const roof = new THREE.Group();
   const doorGroup = new THREE.Group();
   const labels = [];
   const pickables = [];
   const patches = [];
-  group.add(walls, floors, scenery, furniture, ceilings, doorGroup);
+  group.add(walls, floors, scenery, furniture, ceilings, roof, doorGroup);
 
-  floors.add(floorMesh([0, site.width, 0, site.depth], -0.02, mats.ground));
+  // Nothing to see: the lawn shows here. It only lets the pointer find the ground.
+  const lot = floorMesh([0, site.width, 0, site.depth], (floor.outside?.ground ?? 0) - 0.02, new THREE.MeshBasicMaterial({ visible: false }));
+  floors.add(lot);
+  addTerraces(floor, mats, floors);
 
   for (const room of floor.rooms) {
     const finish = mats.floor(mats.finishOf(room).floor);
@@ -156,7 +157,6 @@ export function buildFloor(floor, site, params, mats) {
     patches.push({ mesh, kind });
   };
   for (const p of floor.patches ?? []) p.rects.forEach(r => addPatch(r, 0.008, p.floor));
-  for (const r of floor.porch?.rects ?? []) addPatch(r, 0.006, 'stone');
 
   const edging = new Batch();
   for (const court of floor.courts ?? []) {
@@ -177,12 +177,11 @@ export function buildFloor(floor, site, params, mats) {
   }
 
   edging.addTo(floors);
-  addBeds(scenery, BEDS, { seed: 9, gap: 0.36, scale: 0.9 });
 
   group.position.y = floor.elevation;
   group.updateMatrixWorld(true);
   // Furniture is added by furnish.js, from the design.
-  const b = { group, walls, floors, scenery, furniture, ceilings, doorGroup, doors: [], colliders: [], labels, pickables, patches, footprints: [], items: new Map(), mats };
+  const b = { group, walls, floors, scenery, furniture, ceilings, roof, doorGroup, doors: [], colliders: [], labels, pickables, patches, footprints: [], items: new Map(), mats };
   buildShell(b, floor, params);
   return b;
 }

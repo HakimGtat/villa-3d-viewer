@@ -23,6 +23,12 @@ import * as THREE from '../vendor/three/three.module.js';
 import { CATALOG } from '../src/catalog.js';
 import { buildFurniture, boundsOf, disposeFurniture, loading } from '../src/furniture.js';
 import { isLoading } from '../src/furniture/loading.js';
+import { dressFurniture } from '../src/furniture/surfaces.js';
+import { STYLES } from '../src/materials.js';
+import { DEFAULT_STYLE } from '../src/design.js';
+
+// The pieces wear what they wear in the house as it first opens.
+dressFurniture(STYLES[DEFAULT_STYLE].furniture);
 
 const options = new URLSearchParams(location.search);
 const SIZE = Number(options.get('size')) || 192;

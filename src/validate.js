@@ -1,6 +1,7 @@
 // Layout checks: every room reachable, door paths and windows kept clear.
 import { curtainWidth } from './catalog.js';
 import { inTheWay } from './furnish.js';
+import { openingHeights } from './walls.js';
 
 const overlaps = (a, b) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3];
 const grow = (r, d) => [r[0] - d, r[1] + d, r[2] - d, r[3] + d];
@@ -81,7 +82,7 @@ export function validate(floor, built, site, params) {
     for (const o of openingsOf(wall)) {
       for (const i of built.hung) if (hiddenBy(i, o) > 0.05) problems.push(`${i.type} covers part of the ${o.type} at ${o.from}`);
       if (o.type === 'window') {
-        const sill = o.small ? params.smallSill : params.windowSill;
+        const { sill } = openingHeights(o, params);
         const zone = o.alongX ? [o.rect[0], o.rect[1], o.rect[2] - 0.15, o.rect[3] + 0.15] : [o.rect[0] - 0.15, o.rect[1] + 0.15, o.rect[2], o.rect[3]];
         for (const i of items) {
           if (i.type !== 'counter' && i.height > sill && overlaps(zone, i.rect)) problems.push(`${i.type} blocks a window at ${o.from}`);

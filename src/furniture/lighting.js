@@ -31,8 +31,12 @@ function pendant(k, { w, d, h }) {
   const r = Math.min(w, d) / 2;
   const y = 1.72;
   cordFrom(k, y + 0.24, h);
-  k.turned('cane', [[0.03, 0.26], [r * 0.6, 0.22], [r, 0.06], [r, 0], [r - 0.008, 0], [r - 0.008, 0.055], [r * 0.58, 0.21], [0.03, 0.25]], 0, y, 0, { sides: 40, smooth: true });
-  k.ball('bulb', 0.06, 0, y + 0.05, 0);
+  // A dome: the outside in the shade's own colour, the inside always light.
+  const dome = t => [r * Math.cos(t * PI / 2) ** 0.8, 0.2 * Math.sin(t * PI / 2)];
+  const steps = [0, 0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.93];
+  k.turned('pendantShade', [[r - 0.004, -0.012], [r, -0.01], ...steps.map(dome), [0.028, 0.215], [0.024, 0.262], [0, 0.264]], 0, y + 0.012, 0, { sides: 48 });
+  k.turned('white', steps.map(dome).reverse().map(([a, b]) => [Math.max(0, a - 0.006), b - 0.004]).concat([[r - 0.004, -0.012]]), 0, y + 0.012, 0, { sides: 48 });
+  k.ball('bulb', 0.045, 0, y + 0.07, 0);
 }
 
 // A Moroccan lantern: glowing panels in a brass cage.
@@ -55,6 +59,15 @@ function lantern(k, { w, d, h }) {
   }
 }
 
+// A long slim bar over a dining table, on two fine wires. It runs front to back.
+function linearLight(k, { w, d, h }) {
+  const y = 1.7;
+  k.box('black', w, 0.045, d, 0, y, 0, { r: 0.004 });
+  k.box('shade', w - 0.012, 0.004, d - 0.04, 0, y - 0.003, 0, { r: 0.001 });
+  for (const s of [-1, 1]) k.bar('black', [[0, y + 0.04, s * d * 0.42], [0, h - 0.02, s * 0.12]], 0.0016, { sides: 5 });
+  k.box('black', 0.05, 0.02, 0.34, 0, h - 0.02, 0, { r: 0.003 });
+}
+
 function wallLight(k, { w, d, h }) {
   const [back, y] = [-d / 2, h - 0.26];
   const r = Math.min(w / 2, d / 2 - 0.02);
@@ -63,4 +76,4 @@ function wallLight(k, { w, d, h }) {
   clothShade(k, r, r * 0.75, 0.19, 0, y + 0.07, d / 2 - r);
 }
 
-export const lighting = { floorLamp, tableLamp, pendant, lantern, wallLight };
+export const lighting = { floorLamp, tableLamp, pendant, linearLight, lantern, wallLight };

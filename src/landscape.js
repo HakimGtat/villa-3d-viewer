@@ -1,14 +1,15 @@
-// Everything beyond the garden wall: the street in front, meadows, groves and hills that
-// fade into the haze. The lawn inside the wall is part of the same ground.
+// Everything beyond the plot: the street in front, meadows, groves and hills that
+// fade into the haze. The lawn round the house is part of the same ground.
 import * as THREE from '../vendor/three/three.module.js';
 import { addLampLight } from './lamps.js';
 import { texturedMaterial } from './materials.js';
+import { wetShader } from './wet.js';
 import { copies, leafMaterial, loadPlant, makeRandom, treeLeaves, withShader } from './garden.js';
 
 const EDGE = 300; // metres to the end of the land, where the haze hides it
 const FLAT = 42; // the ground is level up to here
 const HAZE = { from: 95, to: 330 };
-const STREET = { y0: -16.6, y1: -10.8, pavement: 1.7, kerb: 0.1 }; // plan y
+const STREET = { y0: -8.6, y1: -1.7, pavement: 1.7, kerb: 0.1 }; // plan y
 const LIGHT = matchMedia('(pointer: coarse)').matches; // phones get fewer trees
 const NEAR_TREES = LIGHT ? 34 : 84;
 const FAR_TREES = LIGHT ? 110 : 330;
@@ -35,8 +36,10 @@ function addHaze(shader) {
 }
 
 // One small photo of grass repeats visibly over a big field. Mixing it with larger, turned
-// copies of itself hides the pattern. Inside the wall the lawn is mown in soft stripes.
-function paintLand(wall) {
+// copies of itself hides the pattern. Near the house the lawn is kept short and even.
+export const LAWN = { x0: -14, x1: 33, y0: 0, y1: 38 };
+function paintLand() {
+  const wall = LAWN;
   return shader => {
     addLampLight(shader);
     addHaze(shader);
@@ -56,8 +59,8 @@ function paintLand(wall) {
         float stripe = smoothstep(-0.25, 0.25, sin(plan.x * 3.1416 / 1.1));
         vec3 meadow = grass * (0.62 + 0.85 * patches) * mix(vec3(1.0), vec3(1.1, 1.02, 0.86), 1.0 - patches);
         meadow = mix(vec3(dot(meadow, vec3(0.3, 0.6, 0.1))), meadow, 0.66);
-        vec3 mown = grass * (0.9 + 0.24 * patches) * mix(0.93, 1.08, stripe) * vec3(0.9, 1.0, 0.86);
-        mown = mix(vec3(dot(mown, vec3(0.3, 0.6, 0.1))), mown, 0.72);
+        vec3 mown = grass * (0.9 + 0.24 * patches) * mix(0.97, 1.03, stripe) * vec3(0.96, 0.98, 0.8);
+        mown = mix(vec3(dot(mown, vec3(0.3, 0.6, 0.1))), mown, 0.62);
         diffuseColor.rgb *= mix(meadow, mown, lawn);
       #endif`).replace('uniform vec3 hazeColor;', `uniform vec3 hazeColor;\n#define MAP_METRES ${GRASS_SIZE.toFixed(2)}`);
   };
@@ -67,10 +70,9 @@ const GRASS_SIZE = 2.3;
 const hazyLeaves = base => shader => { base(shader); addHaze(shader); };
 
 export class Landscape {
-  constructor(group, { site }, wall) {
+  constructor(group, { site }) {
     this.group = group;
     this.middle = { x: site.width / 2, y: site.depth / 2 };
-    this.wall = wall;
     this.near = [];
     this.shown = new THREE.InstancedBufferAttribute(new Float32Array(NEAR_TREES).fill(1), 1);
     this.addLand();
@@ -107,11 +109,11 @@ export class Landscape {
     }
     geometry.computeVertexNormals();
     const material = texturedMaterial({ folder: 'grass', color: '#6f7658', scale: GRASS_SIZE, rough: 1, tint: '#b4bd9c' });
-    const land = new THREE.Mesh(geometry, withShader(material, paintLand(this.wall)));
+    const land = new THREE.Mesh(geometry, withShader(material, paintLand()));
     land.rotation.x = -Math.PI / 2;
     land.receiveShadow = true;
     land.raycast = () => {};
-    land.userData.noAO = true;
+    land.userData.noAO = land.userData.land = true;
     this.group.add(land);
   }
 
@@ -130,23 +132,27 @@ export class Landscape {
     };
     const hazy = material => withShader(material, shader => { addLampLight(shader); addHaze(shader); });
     const paving = hazy(texturedMaterial({ folder: 'concrete', color: '#b9b4a8', scale: 1.7, rough: 0.95, tint: '#cfc9bd' }));
-    const asphalt = hazy(texturedMaterial({ folder: 'concrete', color: '#56575a', scale: 3.1, rough: 0.95, tint: '#66676b' }));
+    const asphalt = withShader(texturedMaterial({ folder: 'gravel', color: '#56575a', scale: 0.9, rough: 0.9, tint: '#55565a' }), wetShader(0.55, 1, shader => { addLampLight(shader); addHaze(shader); }));
+    asphalt.customProgramCacheKey = () => 'wet street';
     slab(y0, y1, -0.035, asphalt);
     slab(y0 - pavement, y0, -0.035 + kerb, paving);
-    slab(y1, y1 + pavement - 0.8, -0.035 + kerb * 0.6, paving);
+    slab(y1, y1 + pavement, -0.035 + kerb, paving);
     const paint = hazy(new THREE.MeshStandardMaterial({ color: '#d9d8d2', roughness: 0.9 }));
     const dashes = [];
     for (let x = -80; x < 100; x += 6) dashes.push({ x, y: (y0 + y1) / 2, h: -0.034, size: [2.4, 0.006, 0.11] });
+    // The crossing in front of the entrance.
+    for (let y = y0 + 0.5; y < y1 - 0.3; y += 0.95) dashes.push({ x: 13.2, y, h: -0.034, size: [4, 0.006, 0.48] });
     this.group.add(copies(new THREE.BoxGeometry(), paint, dashes, { shadow: false }));
   }
 
   // Clipped hedges around the plots next door and across the street.
   async addHedges() {
-    const { x0, x1, y1 } = this.wall;
+    const { x0, x1, y1 } = LAWN;
     const far = STREET.y0 - STREET.pavement - 0.9;
     const lines = [
-      [-46, 66, far, far], [x0 - 26, x0 - 1.6, -7.2, -7.2], [x1 + 1.6, x1 + 26, -7.2, -7.2],
-      [x0 - 26, x0 - 26, -7.2, y1 + 12], [x1 + 26, x1 + 26, -7.2, y1 + 12], [x0 - 26, x1 + 26, y1 + 12, y1 + 12],
+      [-46, -12, far, far], [32, 66, far, far], // open where people stand to look at the house
+      [x0 - 20, x0 - 2, 1.2, 1.2], [x1 + 2, x1 + 20, 1.2, 1.2],
+      [x0 - 2, x0 - 2, 1.2, y1 + 3], [x1 + 2, x1 + 2, 1.2, y1 + 3], [x0 - 2, x1 + 2, y1 + 3, y1 + 3],
     ];
     const random = makeRandom(23);
     // A dense core of clipped green, with real leaves sticking out of it.
@@ -158,7 +164,7 @@ export class Landscape {
       core.position.set((ax + bx) / 2, 0.6, -(ay + by) / 2);
       core.castShadow = core.receiveShadow = true;
       core.raycast = () => {};
-      core.userData.noAO = true;
+      core.userData.noAO = core.userData.land = true;
       this.group.add(core);
     }
     const spots = [];
@@ -177,7 +183,9 @@ export class Landscape {
       const { plant } = await loadPlant('shrub');
       const solid = plant.clone();
       solid.setAttribute('shown', new THREE.InstancedBufferAttribute(new Float32Array(spots.length).fill(1), 1));
-      this.group.add(copies(solid, withShader(leafMaterial('shrub', '#c9d2ad'), hazyLeaves(treeLeaves)), spots, { shadow: false }));
+      const leaves = copies(solid, withShader(leafMaterial('shrub', '#c9d2ad'), hazyLeaves(treeLeaves)), spots, { shadow: false });
+      leaves.userData.land = true;
+      this.group.add(leaves);
     } catch {
       console.warn('Could not load the hedges; the plots next door stay open.');
     }
@@ -199,13 +207,14 @@ export class Landscape {
         turn: random() * 6.28, color: new THREE.Color(shade * (0.76 + warm), shade, shade * (0.8 - warm)),
       };
     };
-    const onStreet = y => y > STREET.y0 - 4 && y < STREET.y1 + 4;
+    // No trees on the street, nor across it where people stand to look at the house.
+    const inTheWay = ({ x, y }) => (y > STREET.y0 - 4 && y < STREET.y1 + 4) || (y < STREET.y0 && y > -62 && x > -18 && x < 30);
     const fill = (count, from, to, low, high, room) => {
       const list = [];
       for (let tries = 0; list.length < count && tries < count * 40; tries++) {
         const far = from + (to - from) * random() ** 0.8;
         const spot = spotAt(far, random() * 6.283, low, high);
-        if (onStreet(spot.y) || list.some(s => Math.hypot(s.x - spot.x, s.y - spot.y) < room)) continue;
+        if (inTheWay(spot) || list.some(s => Math.hypot(s.x - spot.x, s.y - spot.y) < room)) continue;
         list.push(spot);
       }
       return list;
@@ -222,6 +231,7 @@ export class Landscape {
         shape.setAttribute('shown', shown);
         const mesh = copies(shape, hazy[name], spots, { shadow: false });
         mesh.receiveShadow = false;
+        mesh.userData.land = true; // left out of the mirror picture
         this.group.add(mesh);
       };
       add(geometry.clone(), this.near, this.shown);

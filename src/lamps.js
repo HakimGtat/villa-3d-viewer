@@ -48,6 +48,33 @@ function shine(material, byDay) {
   material.emissiveIntensity = byDay * (0.4 + shared.lampPower.value * 2.6);
 }
 
+// Patches of lamp light painted on a wall. They are gone by day.
+const fading = new Map();
+
+export function fadeWithLamps(material, most) {
+  fading.set(material, most);
+  fade(material, most);
+}
+
+function fade(material, most) {
+  material.color.setScalar(most * shared.lampPower.value);
+  material.visible = shared.lampPower.value > 0;
+}
+
+// Thin curtains glow softly where daylight comes through them. The environment says how much.
+const sunlit = new Map();
+let day = 1;
+
+export function shineByDay(material, most) {
+  sunlit.set(material, most);
+  material.emissiveIntensity = most * day;
+}
+
+export function setDayGlow(amount) {
+  day = amount;
+  for (const [material, most] of sunlit) material.emissiveIntensity = most * day;
+}
+
 // One lamp in the middle of each part of each room.
 export function lampsOf(floor) {
   return floor.rooms.flatMap(room => room.rects.filter(r => area(r) >= MIN_AREA).map(r => {
@@ -71,6 +98,7 @@ export function setLampPower(power) {
   shared.lampPower.value = power;
   shade.emissiveIntensity = power * 1.6;
   for (const [material, byDay] of glowing) shine(material, byDay);
+  for (const [material, most] of fading) fade(material, most);
 }
 
 // Everything light cannot pass: walls and doors, but not windows and arches.

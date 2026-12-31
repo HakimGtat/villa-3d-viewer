@@ -44,6 +44,8 @@ void main() {
   if (share.x > 0.0) color += part.x * photo(day, turn.x, d);
   if (share.y > 0.0) color += part.y * photo(dusk, turn.y, d);
   if (share.z > 0.0) color += part.z * photo(night, turn.z, d);
+  // The evening clouds are thinned out: the architect's evenings have a calm, clear sky.
+  color = mix(color, mix(low, top, pow(max(d.y, 0.0), 0.55)), 0.62 * share.y);
   color *= tint;
   float near = max(dot(d, sunDirection), 0.0);
   color += sunColor * glow * (0.25 * pow(near, 8.0) + 1.2 * pow(near, 90.0));

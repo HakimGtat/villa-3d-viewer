@@ -1,6 +1,7 @@
 // Rugs, plants, art, screens, the piano and garden furniture.
 // See seating.js for how builders work.
 import * as THREE from '../../vendor/three/three.module.js';
+import { toCreasedNormals } from '../../vendor/three/jsm/utils/BufferGeometryUtils.js';
 import { curtainWidth } from '../catalog.js';
 import { PI } from './kit.js';
 import { books, cabinet } from './tables.js';
@@ -137,7 +138,7 @@ function wallArtPair(k, { w, d, h }) {
   const each = w / 2 - 0.05;
   for (const s of [-1, 1]) {
     const x = s * (w - each) / 2;
-    k.box('black', each, each, d, x, h - each, 0, { r: 0.004 });
+    k.box('white', each, each, d, x, h - each, 0, { r: 0.004 });
     k.panel('artStar', each - 0.05, each - 0.05, 0.002, x, h - each + 0.025, d / 2);
   }
 }
@@ -154,21 +155,34 @@ function roundMirror(k, { w, d, h }) {
   k.cyl('mirror', r - 0.018, r - 0.018, 0.004, 0, h - r - 0.002, d / 2 - 0.004, facing);
 }
 
-// A pair of full linen drapes, drawn back to either side on rings along a wooden pole.
+// A pair of full linen drapes, drawn back to either side of the window on a slim rail, with
+// sheer cloth next to each of them that lets the daylight through.
 function curtain(k, { w, h }) {
-  const pole = h - 0.045;
-  k.cyl('walnut', 0.014, 0.014, w - 0.08, 0, pole - (w - 0.08) / 2, 0, { sides: 14, tilt: [0, 0, PI / 2] });
+  k.box('black', w - 0.02, 0.022, 0.022, 0, h - 0.022, 0, { r: 0.004 });
   const wide = curtainWidth(w);
+  const thin = wide * 0.95;
   for (const s of [-1, 1]) {
-    k.ball('walnut', 0.026, s * (w / 2 - 0.03), pole - 0.026, 0);
-    k.box('black', 0.018, 0.05, 0.075, s * (w / 2 - 0.09), pole - 0.035, -0.032, { r: 0.004 }); // bracket
-    const middle = s * (w / 2 - 0.05 - wide / 2);
-    const rings = Math.round(wide / 0.066);
-    for (let i = 0; i < rings; i++) {
-      k.raw('black', new THREE.TorusGeometry(0.021, 0.0025, 6, 18), middle + wide * ((i + 0.5) / rings - 0.5), pole - 0.006, 0, [0, PI / 2, 0]);
-    }
-    k.raw('tint:drape', drape(wide, pole - 0.03, rings, s), middle, 0.006, 0);
+    k.box('black', 0.016, 0.016, 0.06, s * (w / 2 - 0.12), h - 0.019, -0.036, { r: 0.003 }); // bracket
+    const middle = s * (w / 2 - 0.03 - wide / 2);
+    k.raw('tint:drape', drape(wide, h - 0.022, Math.round(wide / 0.066), s), middle, 0.006, 0);
+    k.raw('sheer', veil(thin, h - 0.026), middle - s * (wide + thin) / 2, 0.008, -0.022);
   }
+}
+
+// Thin cloth in shallow, even waves.
+function veil(wide, tall) {
+  const waves = Math.round(wide / 0.07);
+  const g = new THREE.PlaneGeometry(1, 1, waves * 10, 4);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) + 0.5;
+    const t = 0.5 - p.getY(i);
+    const turn = (u * waves + 0.3 * Math.sin(u * 9) * t) * 2 * PI;
+    p.setXYZ(i, (u - 0.5) * wide, tall * (1 - t), 0.014 * Math.sin(turn));
+    g.attributes.uv.setXY(i, u * wide * 4, t * tall * 2);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 // Heavy cloth hanging from pinched pleats. The folds are tight at the top, open towards the
@@ -220,13 +234,38 @@ function tvUnit(k, { w, d, h }) {
   if (w > 1.9) books(k, -w / 2 + 0.06, -w / 2 + 0.24, 0.45, 0.02, 0.2);
 }
 
+// Three books lying on top of each other, with their pages showing on three sides.
 function bookPile(k, { w, d, h }) {
   const covers = ['bookSand', 'bookBlue', 'bookRed'];
   const t = h / 3;
   covers.forEach((c, i) => {
-    const s = 1 - i * 0.09;
-    k.box(c, w * s * 0.93, t - 0.002, d * s * 0.93, 0, i * t, 0, { r: 0.003, tilt: [0, [0.05, -0.07, 0.03][i], 0] });
+    const s = 0.93 - i * 0.084;
+    const [bw, bd] = [w * s, d * s];
+    const turn = [0.05, -0.07, 0.03][i];
+    const tilt = [0, turn, 0];
+    const y = i * t;
+    for (const at of [y, y + t - 0.005]) k.box(c, bw, 0.003, bd, 0, at, 0, { r: 0.001, tilt });
+    k.box('paper', bw - 0.012, t - 0.007, bd - 0.008, 0.002 * Math.cos(turn), y + 0.003, 0, { r: 0.001, tilt });
+    k.box(c, 0.003, t - 0.002, bd, -(bw / 2 - 0.0015) * Math.cos(turn), y, (bw / 2 - 0.0015) * Math.sin(turn), { r: 0.001, tilt });
   });
+}
+
+// Leafy olive-like branches in a white jug.
+function branchVase(k, { h }) {
+  const jug = h * 0.42;
+  k.turned('ceramic', [[0, 0], [0.05, 0], [0.085, jug * 0.3], [0.08, jug * 0.55], [0.036, jug * 0.8], [0.034, jug * 0.93], [0.045, jug], [0.036, jug * 0.98], [0.028, jug * 0.85]], 0, 0, 0, { smooth: true, sides: 32 });
+  const mouth = jug * 0.95;
+  for (let i = 0; i < 9; i++) {
+    const turn = i * 2.4 + 0.4;
+    const out = 0.09 + (i * 5 % 9) * 0.013;
+    const top = h - 0.03 - (i * 4 % 7) * 0.035;
+    const at = t => [Math.sin(turn) * (0.012 + out * t ** 1.4), mouth + (top - mouth) * t, Math.cos(turn) * (0.012 + out * t ** 1.4)];
+    k.bar('bark', [0, 0.35, 0.7, 1].map(at), 0.0026, { sides: 5, bends: 8 });
+    for (let j = 0; j < 15; j++) {
+      const t = 0.2 + j / 15 * 0.8;
+      addLeaf(k, (i + j) % 3 ? 'leafOlive' : 'leaf', leaf(0.052, 0.024, 0.5, 0.3), ...at(t), j * 2.4 + i, 0.75 + (j % 4) * 0.22);
+    }
+  }
 }
 
 function piano(k, { w, d, h }) {
@@ -254,31 +293,93 @@ function piano(k, { w, d, h }) {
 
 // Garden furniture
 
-// A two-seat bench, two armchairs and a low table, all in one set facing +z.
-function loungeSet(k, { w, d }) {
-  const seat = (width, x, z, turn) => {
-    const cos = Math.cos(turn);
-    const sin = Math.sin(turn);
-    const put = (name, bw, bh, bd, px, y, pz, o = {}) => k.box(name, bw, bh, bd, x + px * cos + pz * sin, y, z - px * sin + pz * cos, { ...o, tilt: [0, turn, 0] });
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) put('oak', 0.05, 0.56, 0.05, sx * (width / 2 - 0.025), 0, sz * 0.35, { r: 0.008 });
-      put('oak', 0.06, 0.03, 0.75, sx * (width / 2 - 0.03), 0.56, 0, { r: 0.01 });
-    }
-    put('oak', width - 0.06, 0.05, 0.7, 0, 0.22, 0, { r: 0.008 });
-    for (let i = 0; i < 3; i++) put('oak', width - 0.06, 0.07, 0.02, 0, 0.36 + i * 0.12, -0.35, { r: 0.006 });
-    put('tint:linenLight', width - 0.13, 0.14, 0.66, 0, 0.27, 0.02, { r: 0.05, puff: 0.012 });
-    put('tint:linenLight', width - 0.14, 0.36, 0.14, 0, 0.4, -0.26, { r: 0.055, puff: 0.02 });
+// The woven shell of a garden seat: a wide band that runs under the seat and curls up into both
+// arms, closed at the back. The arms fall away towards the front.
+function wovenShell(width, deep, tall) {
+  const thick = 0.075;
+  const outline = (inset, bend) => {
+    const [x, y] = [width / 2 - inset, inset];
+    const path = new THREE.Path();
+    path.moveTo(-x, tall);
+    path.lineTo(-x + 0.015, y + bend);
+    path.quadraticCurveTo(-x + 0.02, y, -x + bend, y);
+    path.lineTo(x - bend, y);
+    path.quadraticCurveTo(x - 0.02, y, x - 0.015, y + bend);
+    path.lineTo(x, tall);
+    return path.getPoints(9);
   };
-  seat(Math.min(1.5, w - 0.5), 0, -d / 2 + 0.375, 0);
-  for (const s of [-1, 1]) seat(0.75, s * (w / 2 - 0.375), d / 2 - 0.375, -s * PI / 2);
-  k.box('oak', 0.62, 0.03, 0.62, 0, 0.33, d / 2 - 0.4, { r: 0.008 });
-  k.raw('oak', new THREE.BoxGeometry(0.04, 0.33, 0.6), -0.27, 0.165, d / 2 - 0.4);
-  k.raw('oak', new THREE.BoxGeometry(0.04, 0.33, 0.6), 0.27, 0.165, d / 2 - 0.4);
+  const outer = outline(0, 0.3);
+  const band = new THREE.Shape([...outer, ...outline(thick, 0.24).reverse()]);
+  const soft = { curveSegments: 1, bevelEnabled: true, bevelThickness: 0.016, bevelSize: 0.012, bevelOffset: -0.012, bevelSegments: 2 };
+  const parts = [
+    new THREE.ExtrudeGeometry(band, { ...soft, depth: deep - 0.032 }),
+    new THREE.ExtrudeGeometry(new THREE.Shape(outer), { ...soft, depth: thick - 0.032 }),
+  ];
+  return parts.map((g, i) => {
+    g.translate(0, 0, -deep / 2 + 0.016 - (i ? 0.002 : 0));
+    const p = g.attributes.position;
+    for (let n = 0; n < p.count; n++) {
+      const up = p.getY(n) / tall;
+      const front = (p.getZ(n) + deep / 2) / deep;
+      p.setY(n, p.getY(n) * (1 - 0.24 * up * front * front) + (i ? 0.012 * up : 0));
+      if (up < 0.25) p.setZ(n, p.getZ(n) * (0.9 + 0.4 * up)); // tucked in underneath
+    }
+    g.deleteAttribute('uv');
+    return toCreasedNormals(g, 0.7);
+  });
+}
+
+// A woven sofa, two woven armchairs and a slatted table, as in the architect's pictures of the
+// terrace. All one set, facing +z.
+function loungeSet(k, { w, d }) {
+  const tall = 0.72;
+  const deep = 0.8;
+  const seat = (width, places, x, z, turn, seed) => {
+    const at = (px, pz) => [x + px * Math.cos(turn) + pz * Math.sin(turn), z - px * Math.sin(turn) + pz * Math.cos(turn)];
+    for (const g of wovenShell(width, deep, tall)) k.raw('wicker', g, x, 0, z, [0, turn, 0]);
+    const wide = (width - 0.17) / places;
+    for (let i = 0; i < places; i++) {
+      const px = (i - (places - 1) / 2) * wide;
+      let [cx, cz] = at(px, 0.05);
+      k.cushion('tint:linenLight', wide - 0.008, 0.17, 0.66, cx, 0.2, cz, { fat: 0.03, seed: seed + i, tilt: [0, turn, 0] });
+      [cx, cz] = at(px, -0.235);
+      const lean = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, turn, 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.16, 0, 0))));
+      k.cushion('tint:linenLight', wide - 0.012, 0.4, 0.16, cx, 0.36, cz, { fat: 0.035, seed: seed + i + 5, tilt: [lean.x, lean.y, lean.z] });
+    }
+    const loose = (px, pz, name, size, roll, n) => {
+      const [cx, cz] = at(px, pz);
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, turn, 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(1.18, roll, 0, 'YXZ')));
+      const e = new THREE.Euler().setFromQuaternion(q);
+      k.scatter(name, size, 0.13, size, cx, 0.51, cz, [e.x, e.y, e.z], n);
+    };
+    const side = width / 2 - 0.27;
+    loose(-side, -0.08, 'teal', 0.4, 0.16, seed + 1);
+    if (places > 1) {
+      loose(side, -0.08, 'teal', 0.4, -0.14, seed + 2);
+      loose(side - 0.3, -0.05, 'teal', 0.34, 0.1, seed + 3);
+    }
+  };
+  const long = Math.min(1.95, w - 0.4);
+  seat(long, long > 1.6 ? 3 : 2, 0, -d / 2 + deep / 2, 0, 1);
+  for (const s of [-1, 1]) seat(0.84, 1, s * (w / 2 - deep / 2), d / 2 - 0.42, -s * PI / 2, 4 + s);
+  // The table: slats on a frame, with a pot of green on it.
+  const z = d / 2 - 0.42;
+  const size = Math.min(0.68, w - 2 * deep - 0.2);
+  for (let i = 0; i < 6; i++) k.box('teakDark', size, 0.028, size / 6 - 0.008, 0, 0.352, z + (i - 2.5) * size / 6, { r: 0.004 });
+  for (const s of [-1, 1]) {
+    k.box('teakDark', 0.05, 0.05, size - 0.06, s * (size / 2 - 0.07), 0.302, z, { r: 0.004 });
+    for (const t of [-1, 1]) k.box('teakDark', 0.06, 0.302, 0.06, s * (size / 2 - 0.07), 0, z + t * (size / 2 - 0.07), { r: 0.006 });
+  }
+  k.turned('ceramic', [[0, 0], [0.045, 0], [0.075, 0.06], [0.06, 0.13], [0.04, 0.17], [0.046, 0.19], [0.036, 0.19], [0, 0.15]], 0.1, 0.38, z - 0.08, { smooth: true });
+  for (let i = 0; i < 16; i++) {
+    const turn = i * 2.4;
+    addLeaf(k, i % 3 ? 'leaf' : 'leafDark', leaf(0.13 + 0.05 * Math.sin(i * 5), 0.045, 0.9), 0.1 + 0.02 * Math.sin(turn), 0.54 + 0.05 * (i % 4) / 3, z - 0.08 + 0.02 * Math.cos(turn), turn, 0.25 + 0.6 * (i / 16));
+  }
 }
 
 export const decor = {
   rug: flat('tint:rugPlain'), rugBerber: flat('tint:rugBerber', true), rugKilim: flat('rugKilim', true), rugClassic: flat('rugClassic', true), rugRound,
   plant: plantLeaves, snakePlant, palm, oliveTree, planter,
-  wallArt: framed('artAbstract', 0.8), wallArtWide: framed('artDunes', 0.75), wallArtPair, mirror, roundMirror, curtain,
+  wallArt: framed('artAbstract', 0.8), wallArtWide: framed('artDunes', 0.75), wallArtPair, artLake: framed('artLake', 0.98, 'black'), branchVase, mirror, roundMirror, curtain,
   tv, tvUnit, books: bookPile, piano, loungeSet,
 };

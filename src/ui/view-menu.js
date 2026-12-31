@@ -10,8 +10,8 @@ function heightRow(app, field) {
   const badge = el('span', { className: 'badge' });
   const output = el('output');
   const slider = el('input', { id, type: 'range', min: field.min, max: field.max, step: 0.05 });
-  const reset = el('button', { className: 'button small-text bare', textContent: 'Back to the guess' });
-  reset.setAttribute('aria-label', `Back to the guess for ${field.label.toLowerCase()}`);
+  const reset = el('button', { className: 'button small-text bare', textContent: 'Undo my change' });
+  reset.setAttribute('aria-label', `Undo my change to the ${field.label.toLowerCase()}`);
   designSlider(slider, app.design, v => app.design.setHeight(field.key, v));
   reset.addEventListener('click', () => app.design.setHeight(field.key, null));
 
@@ -21,7 +21,7 @@ function heightRow(app, field) {
     const guess = app.design.isGuess(field.key);
     slider.value = value;
     output.textContent = metres(value);
-    badge.textContent = guess ? 'Guess' : 'Yours';
+    badge.textContent = !guess ? 'Yours' : field.guess ? 'Guess' : 'Drawing';
     badge.classList.toggle('yours', !guess);
     reset.hidden = guess;
   };
@@ -71,12 +71,17 @@ export function initViewMenu(app) {
   });
   $('labels').addEventListener('click', () => app.setLabels(!app.labelsOn));
   $('doors').addEventListener('click', () => app.setAllDoors(!app.anyDoorOpen));
+  onceOnly('roof', () => app.setRoof(!app.roofOn));
   onceOnly('overlay', () => {
     app.setTool('look');
     app.setOverlay(!app.overlayOn);
   });
   onceOnly('measure', () => app.setTool('measure'));
-  onceOnly('reset-view', () => (app.walking ? app.views.exitWalk() : app.views.resetView()));
+  onceOnly('reset-view', () => {
+    app.setRoof(false, false);
+    if (app.walking) app.views.exitWalk();
+    else app.views.resetView();
+  });
   onceOnly('cinematic', () => {
     closeAll();
     app.setCinematic(true);
@@ -86,8 +91,10 @@ export function initViewMenu(app) {
     if (!panel.isOpen) return;
     press($('labels'), app.labelsOn);
     press($('overlay'), app.overlayOn);
+    press($('roof'), app.roofOn);
     // Names and the drawing only show from above.
-    $('labels').disabled = $('overlay').disabled = app.walking;
+    $('labels').disabled = app.walking || app.roofOn;
+    $('overlay').disabled = app.walking;
     $('doors-text').textContent = app.anyDoorOpen ? 'Close all doors' : 'Open all doors';
     refreshSliders();
     refreshHeights();

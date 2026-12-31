@@ -4,7 +4,7 @@ import { RoomEnvironment } from '../vendor/three/jsm/environments/RoomEnvironmen
 import { ContactShadows } from './contact.js';
 import { daylight } from './daylight.js';
 import { Garden } from './garden.js';
-import { setLampPower, startLamps } from './lamps.js';
+import { setDayGlow, setLampPower, startLamps } from './lamps.js';
 import { Sky } from './sky.js';
 
 // The look of the day at a few chosen hours; anything between is a blend.
@@ -19,16 +19,16 @@ const DAY = [
   { hour: 15, day: 1, dusk: 0, night: 0, tint: '#ffffff', top: '#a3c0e0', low: '#e4ebf0', sun: '#fff1de', power: 4.4, fill: 1, lamps: 0 },
   { hour: 17, day: 1, dusk: 0, night: 0, tint: '#fff2e0', top: '#9fb8d6', low: '#f0e4d2', sun: '#ffdcae', power: 4.2, fill: 0.9, lamps: 0 },
   { hour: 18.5, day: 0.65, dusk: 0.35, night: 0, tint: '#ffd9b4', top: '#94a3bf', low: '#f3cfa6', sun: '#ffb878', power: 4.4, fill: 0.8, lamps: 0.15 },
-  { hour: 19.5, day: 0, dusk: 1, night: 0, tint: '#ffe9d2', top: '#7480a6', low: '#d9a794', sun: '#ff9c68', power: 2.4, fill: 0.8, lamps: 0.55 },
-  { hour: 20.25, day: 0, dusk: 0.8, night: 0.2, tint: '#8f8ea6', top: '#33467c', low: '#6d709c', sun: '#ff8550', power: 0, fill: 0.7, lamps: 0.9 },
-  { hour: 21.5, day: 0, dusk: 0, night: 1, tint: '#8d8f9c', top: '#1b2a50', low: '#33446e', sun: '#8fa9e0', power: 0, fill: 0.6, lamps: 1 },
-  { hour: 23, day: 0, dusk: 0, night: 1, tint: '#6d7080', top: '#152244', low: '#2a3a62', sun: '#8fa9e0', power: 0, fill: 0.55, lamps: 1 },
+  { hour: 19.5, day: 0, dusk: 1, night: 0, tint: '#e3ede6', top: '#7c98b8', low: '#d6c0bb', sun: '#ffb184', power: 1.7, fill: 0.8, lamps: 0.55 },
+  { hour: 20.25, day: 0, dusk: 0.8, night: 0.2, tint: '#90a8b4', top: '#4a6a96', low: '#8d9cb4', sun: '#ff8550', power: 0, fill: 0.7, lamps: 0.9 },
+  { hour: 21.5, day: 0, dusk: 0, night: 1, tint: '#9c958f', top: '#232d47', low: '#414b63', sun: '#8fa9e0', power: 0, fill: 0.6, lamps: 1 },
+  { hour: 23, day: 0, dusk: 0, night: 1, tint: '#7b7672', top: '#1a2338', low: '#343e54', sun: '#8fa9e0', power: 0, fill: 0.55, lamps: 1 },
 ];
 const COLORS = ['tint', 'top', 'low', 'sun'];
 const SUNRISE = 5.6;
 const SUNSET = 20;
 const HIGHEST = 58; // degrees above the horizon at midday
-const MOON = { color: '#9db4e6', power: 0.75, direction: new THREE.Vector3(-0.55, 0.66, 0.5).normalize() };
+const MOON = { color: '#b4c0da', power: 0.75, direction: new THREE.Vector3(-0.55, 0.66, 0.5).normalize() };
 const RENEW = 0.12; // seconds between updates of the reflections while the time slider moves
 const BRIGHTER = 1.5; // the photos cannot hold how bright a real sky is
 const SKYLIGHT = 1.5; // brightness of the sky as the rooms see it
@@ -37,7 +37,7 @@ const SKYLIGHT = 1.5; // brightness of the sky as the rooms see it
 const EXPOSURE = { room: 2.6, garden: 1.05, above: 1.5 };
 const PLEASANT = 0.44; // the average brightness a room should appear to have
 const ADAPT = 2.5; // how fast, per second
-const WHITE_BALANCE = new THREE.Color(1.05, 1, 0.92); // a camera set for indoors warms the blue skylight
+const WHITE_BALANCE = new THREE.Color(1.07, 1, 0.87); // a camera set for indoors warms the blue skylight
 const EYE = 1.5; // height the indoor reflections are seen from
 
 const ramp = THREE.MathUtils.smoothstep;
@@ -103,6 +103,7 @@ export class Environment {
     this.setUpRoomCamera(house);
     const contact = new ContactShadows(renderer, scene, house.site);
     // The engine calls this just before drawing, whenever something has moved.
+    scene.userData.mirror = (...a) => this.mirror(...a);
     scene.userData.moved = () => {
       const furniture = [];
       scene.traverseVisible(o => { if (o.userData.standsOnFloor) furniture.push(o); });
@@ -129,6 +130,7 @@ export class Environment {
     this.paintSky(look);
     this.balance();
     setLampPower(look.lamps);
+    setDayGlow(look.fill * (1 - this.dark) * (1 - look.dusk * 0.6));
     this.stale = this.roomStale = true;
     daylight.setSun(this.sun.position.clone().sub(this.center).normalize());
   }
@@ -156,7 +158,7 @@ export class Environment {
     // Far hills fade into the colour of the air at the horizon.
     v.horizon.value.copy(look.low).multiply(look.tint).multiplyScalar(mix(0.95, 0.5, this.dark));
     this.garden.setHaze(v.horizon.value);
-    this.fill.color.copy(look.low).lerp(look.top, 0.5).lerp(new THREE.Color('#ffffff'), 0.6 - 0.4 * this.dark);
+    this.fill.color.copy(look.low).lerp(look.top, 0.5).lerp(new THREE.Color('#ffffff'), 0.6 - 0.2 * this.dark);
     // At night the garden is lit by blue moonlight, and by day light bounces off warm ground.
     this.groundLight = new THREE.Color('#cfc6b4').lerp(new THREE.Color('#4f5f86'), this.dark);
   }
@@ -169,11 +171,11 @@ export class Environment {
     this.sun.intensity = this.sunPower;
     this.scene.userData.glowFrom = mix(2.8, 1.3, lamps); // see bloom in engine.js
     // On foot the eye gets used to the dark, so evenings outside stay calmer.
-    const evening = lamps * (this.walking ? 0.5 : 0.15);
+    const evening = lamps * (this.walking ? 0.5 : this.roofed ? 0.42 : 0.15);
     this.fill.intensity = fill * (1 - evening) * 1.15;
     const skylight = this.fill.color.clone().multiply(WHITE_BALANCE).multiplyScalar(SKYLIGHT * fill * (1 - evening));
     const sunlight = this.sun.color.clone().multiplyScalar(this.sunPower / Math.PI);
-    daylight.setStrength(skylight, sunlight, this.walking ? 1 : 0);
+    daylight.setStrength(skylight, sunlight, this.walking || this.roofed ? 1 : 0);
     this.scene.environment = (this.walking ? this.room?.texture ?? this.studio : this.outdoors?.texture) ?? null;
     this.scene.environmentIntensity = this.walking ? 1 : 0.65;
   }
@@ -209,6 +211,18 @@ export class Environment {
     this.balance();
   }
 
+  // The roof is on while the visitor looks from outside, so the rooms need their own light.
+  setRoofed(on) {
+    this.roofed = on;
+    this.balance();
+  }
+
+  // Just before each picture: the wet street mirrors the house, and grass grows around the visitor.
+  mirror(renderer, camera, fine) {
+    this.garden.showLawn(camera, fine && (this.walking || !!this.roofed));
+    this.garden.mirror(renderer, this.scene, camera, !!this.roofed && fine, mix(0.45, 1, Math.min(1, this.look.lamps * 2)));
+  }
+
   // The engine hands over its camera, so trees can move out of its way.
   update(dt) {
     daylight.update(dt);
@@ -240,7 +254,7 @@ export class Environment {
     // A doorway belongs to no room. The light setting stays as it was until the next one.
     const inside = this.rooms.find(within) ?? (this.doorways.some(within) ? this.lastRoom : undefined);
     this.lastRoom = inside;
-    let goal = EXPOSURE[this.walking ? (inside ? 'room' : 'garden') : 'above'];
+    let goal = EXPOSURE[this.walking ? (inside ? 'room' : 'garden') : this.roofed ? 'garden' : 'above'];
     if (this.walking && inside) goal *= mix(this.meter(inside), 1, Math.min(1, this.look.lamps * 1.5)) * (1 - 0.32 * this.look.lamps); // lamps are brighter than daylight in a corner
     else goal *= 1 + 0.2 * this.look.dusk; // the low sun hardly lights the ground
     this.exposure += (goal - this.exposure) * Math.min(1, dt * ADAPT);

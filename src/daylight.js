@@ -3,14 +3,14 @@
 // answer in a small 3D picture and lets every surface look up the light around it.
 import * as THREE from '../vendor/three/three.module.js';
 import { FLOORS, PAINTS } from './materials.js';
-import { solidStretches, wallFrame } from './walls.js';
+import { openingHeights, solidStretches, wallFrame } from './walls.js';
 
 const CELL = 0.2; // metres between probes; as thin as a wall, so light cannot leak through
 const LEVELS = [0.12, 0.5, 0.88]; // probe heights, as a share of the ceiling height
 const MARGIN = 0.6; // metres of open air kept round the lot, so its outer walls have light to read
 const ZONE_CELL = 0.05;
 const RAYS = matchMedia('(pointer: coarse)').matches ? 80 : 200;
-const EVEN = 0.45; // 0: true contrast between bright and dark corners, 1: none
+const EVEN = 0.3; // 0: true contrast between bright and dark corners, 1: none
 const CEILING = '#f4f2ee';
 const FURNISHED = 0.7; // furniture covers part of the floor and soaks up light
 const SKIN = 0.03;
@@ -77,7 +77,8 @@ if (indoorAmount > 0.0) {
   at += facing * 0.2; // read the air in front of the surface, never the far side of a wall
   vec3 cell = vec3(at.x + ${MARGIN}, ${MARGIN} - at.z, at.y) / roomSize;
   vec4 sky = lightFrom(skyLight, cell, facing);
-  if (sky.a > 0.0001) {
+  bool onRoof = facing.y > 0.5 && cell.z > 1.0;
+  if (sky.a > 0.0001 && !onRoof) {
     vec3 light = sky.rgb / sky.a * skyTint + lightFrom(sunLight, cell, facing).rgb / sky.a * sunTint;
     light = adapt(light);
     irradiance = mix(irradiance, vec3(0.0), indoorAmount);
@@ -93,16 +94,17 @@ const linear = color => new THREE.Color(color).toArray();
 // Every solid box in the house, heights included, as x0 x1 y0 y1 h0 h1.
 function solidBoxes(floor, params) {
   const boxes = [];
-  const { ceiling, doorHead, windowHead, windowSill, smallSill } = params;
+  const { ceiling } = params;
   for (const wall of floor.walls) {
     const f = wallFrame(wall);
     const add = (from, to, h0, h1) => { if (h1 > h0) boxes.push(...f.rect(from, to, f.c[0], f.c[1]), h0, h1); };
     for (const [from, to] of solidStretches(f)) add(from, to, 0, ceiling);
     for (const o of f.openings) {
       if (o.type === 'window') {
-        add(o.from, o.to, 0, o.small ? smallSill : windowSill);
-        add(o.from, o.to, windowHead, ceiling);
-      } else add(o.from, o.to, o.type === 'arch' ? doorHead : 0, ceiling);
+        const { sill, head } = openingHeights(o, params);
+        add(o.from, o.to, 0, sill);
+        add(o.from, o.to, head, ceiling);
+      } else add(o.from, o.to, o.type === 'arch' ? openingHeights(o, params).head : 0, ceiling);
     }
   }
   return new Float32Array(boxes);

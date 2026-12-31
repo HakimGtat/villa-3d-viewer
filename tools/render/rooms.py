@@ -3,7 +3,7 @@
   .blender/blender-5.3.1-windows-x64/blender.exe -b --factory-startup \
       --python tools/render/rooms.py -- --room living --samples 1024 --out renders/living-day.jpg
 
-Walls, windows, doors and room sizes come from data/house.json. Heights there are guesses.
+Walls, windows, doors, heights and room sizes come from data/house.json.
 The furniture and finishes are for the pictures only: the villa on the web page has its own.
 Needs, once: python tools/render/room_fetch.py, then room_soft.py (see that file).
   room_shell.py  walls, windows, floors, daylight      room_things.py  furniture
@@ -84,12 +84,13 @@ def living(s, l):
     s.window_light(8, power=215, tilt=14)
     s.window_light(25, power=130, tilt=8)
     s.sky(way=180, part=0.27, seen=1.7)
-    return {"at": (12.6, 15.4, 1.15), "face": "x-", "lens": 35, "shift": -0.055, "exposure": 1.55, "focus": 4.0}
+    return {"at": (12.6, 15.4, 1.15), "face": "x-", "lens": 28, "shift": 0.0, "exposure": 1.55, "focus": 4.0}
 
 
 def eating(s, l):
     s.boards(6.6, 16.0, 13.18, 17.62, "x")
     s.tiles(11.5, 15.0, 17.6, 21.2)
+    s.tiles(7.0, 13.6, 8.8, 13.18)
     X, Y = 14.25, 15.15
     group(t.rect_table(l.oak, 2.2, 0.98, legs=l.round_oak), (X, Y, 0))
     cord = k.solid("Paper cord", "#CBBFA6", 0.75, grain=0.4, grain_size=500, drift=0.08)
@@ -115,7 +116,7 @@ def eating(s, l):
     s.window_light(8, power=110, tilt=8)
     s.sky(way=0, part=0.31, seen=1.7)
     s.backdrop(18, -25, 0.412, seen=2.2)
-    return {"at": (9.0, 15.1, 1.15), "face": "x+", "lens": 40, "shift": -0.035, "exposure": 1.5, "focus": 5.0}
+    return {"at": (9.0, 15.1, 1.15), "face": "x+", "lens": 32, "shift": 0.0, "exposure": 1.5, "focus": 5.0}
 
 
 def units(s, l, fronts, a, b, face, seams, along="x", out=1, z0=0.10, z1=0.845, split=(0.47,)):
@@ -143,12 +144,14 @@ def kitchen(s, l):
     Y, W = 9.42, 17.08  # the faces of the two runs
     # Tall units: panelled fridge, then the oven.
     for a, b in ((13.70, 14.32), (14.32, 14.94)):
-        box("Tall unit", a, b, 8.8, Y - .022, 0.1, 2.4, l.dark_inside, 0)
+        box("Tall unit", a, b, 8.8, Y - .022, 0.1, s.top, l.dark_inside, 0)
         box("Tall foot", a, b, 8.8, Y - .07, 0, 0.1, black, 0)
         rows = ((0.1, 0.78), (0.78, 2.36)) if a < 14 else ((0.1, 0.72), (1.32, 2.36))
+        rows += ((2.36, s.top - .04),)  # one more row of cupboards, up to the ceiling
         for z0, z1 in rows:
             box("Tall front", a + .0018, b - .0018, Y - .02, Y, z0 + .0015, z1 - .0015, front, .0012)
-        box("Filler", a, b, Y - .03, Y - .012, 2.36, 2.4, front, 0)
+        box("Filler", a, b, Y - .03, Y - .012, s.top - .04, s.top, front, 0)
+    box("Tall side", 14.94, 14.956, 8.8, Y, 0, s.top, front, .0012)
     for x, z in ((14.27, 1.18), (14.27, .60)):
         box("Pull", x - .006, x + .006, Y + .022, Y + .032, z - .16 * (1 if z > 1 else .55), z + .16 * (1 if z > 1 else .55), black, .003)
         for d in (-.12, .12):
@@ -192,7 +195,7 @@ def kitchen(s, l):
     # A plastered hood over the hob.
     hx = 16.02
     for i in range(4):
-        box("Hood board", hx - .42 + .21 * i + .0008, hx - .21 + .21 * i - .0008, 8.8, 9.20, 1.60, 2.4, l.oak, .0015)
+        box("Hood board", hx - .42 + .21 * i + .0008, hx - .21 + .21 * i - .0008, 8.8, 9.20, 1.60, s.top, l.oak, .0015)
     box("Hood lip", hx - .422, hx + .422, 8.8, 9.202, 1.585, 1.597, black, .001)
     box("Hood filter", hx - .30, hx + .30, 8.9, 9.14, 1.580, 1.587, black, .001)
     box("Hob", hx - .38, hx + .38, 8.92, 9.36, z1, z1 + .006, gloss, .002)
@@ -235,7 +238,7 @@ def kitchen(s, l):
     fill = s.window_light(25, power=35, tilt=6)
     fill.location, fill.rotation_euler = (14.4, 15.6, 1.7), (math.radians(82), 0, math.radians(180))
     s.sky(way=0, part=0.25, seen=4.5)
-    return {"at": (15.6, 15.4, 1.30), "face": "y-", "lens": 35, "shift": -0.055, "exposure": 0.85, "focus": 5.2, "hide": (17, 25)}
+    return {"at": (15.6, 15.4, 1.30), "face": "y-", "lens": 31, "shift": 0.0, "exposure": 0.85, "focus": 5.2, "hide": (17, 25)}
 
 
 def salon(s, l):
@@ -270,7 +273,7 @@ def salon(s, l):
     k.put("ceramic_vase_01", (7.64, 4.46, .485), 0, .62)
     t.dry_grass((7.64, 4.46, .485 + .10), .56, 9, seed=21, spread=.30)
     group(t.pouf(l.nubby), (6.02, 5.75, .014))
-    group(t.lantern(l.brass, k.glow("Candle bulb", "#ffc98a", 6), 1.66), (6.8, 4.85, 0))
+    group(t.lantern(l.brass, k.glow("Candle bulb", "#ffc98a", 6), 1.95), (6.8, 4.85, 0))
     # The one patterned thing in the room: carved plaster, as in an old Moroccan house.
     group(t.star_panel("Carved plaster", 2.88, .96, s.wall, deep=.028), (8.796, 4.55, 1.12), -90)
     group(t.curtains(-1.75, 1.75, 0, 1, l.salon_sheer, [("sheer1", -.88, .98), ("sheer2", .02, .95), ("sheer3", .90, .95)], track=s.black), (6.80, 2.665, 0), 180)
@@ -281,7 +284,7 @@ def salon(s, l):
     fill = s.window_light(1, power=20, tilt=5)
     fill.location, fill.rotation_euler = (7.9, 9.4, 1.6), (math.radians(82), 0, math.radians(180))
     s.sky(way=-90, part=0.30, seen=3.0)
-    return {"at": (6.8, 9.35, 1.15), "face": "y-", "lens": 35, "shift": -0.05, "exposure": 1.0, "focus": 4.6, "white": 5750, "hide": (3, 4, 5)}
+    return {"at": (6.8, 9.35, 1.15), "face": "y-", "lens": 31, "shift": 0.0, "exposure": 1.0, "focus": 4.6, "white": 5750, "hide": (3, 4, 5)}
 
 
 def gents(s, l):
@@ -306,7 +309,7 @@ def gents(s, l):
     for y in (4.36, 7.62):
         group(t.side_table(l.black_oak, s.black, .22, .50), (17.36, y, 0))
         group(t.table_lamp(l.black_clay, l.brass), (17.36, y, .50))
-    s.canvas("Picture", 17.698, Y, 1.52, 1.70, 1.10, "x-", landscape(), s.black, mat=.09)
+    s.canvas("Picture", 17.698, Y, 1.70, 2.10, 1.36, "x-", landscape(), s.black, mat=.09)
     group(t.curtains(-1.75, 1.75, 0, 1, l.sheer, [("sheer2", -1.02, .75), ("sheer4", 1.02, .75)], track=s.black), (15.45, 3.70, 0), 180)
     group(t.curtains(0, 0, 0, 1, l.drape, [("drape2", -1.42, .9), ("drape1", 1.42, .9)]), (15.45, 3.77, 0), 180)
     s.plate(17.7, 8.35, 0.28, "x-")
@@ -315,7 +318,7 @@ def gents(s, l):
     fill = s.window_light(20, power=8, tilt=5)
     fill.location, fill.rotation_euler = (12.4, 6.6, 1.8), (math.radians(80), 0, math.radians(-90))
     s.sky(way=-90, part=0.24, seen=3.0)
-    return {"at": (11.0, 5.75, 1.15), "face": "x+", "lens": 38, "shift": -0.035, "exposure": 0.8, "focus": 5.6, "hide": (19, 21, 22, 23, 24)}
+    return {"at": (11.0, 5.75, 1.15), "face": "x+", "lens": 32, "shift": 0.0, "slide": -0.03, "exposure": 0.8, "focus": 5.6, "hide": (19, 21, 22, 23, 24)}
 
 
 def landscape():
@@ -365,7 +368,7 @@ def bedroom(s, l):
         group(t.table_lamp(l.clay, l.brass, .42, r=.13), (x + side * .08, 22.62, .58))
     t.books(["hardcover_01_cover55", "hardcover_01_cover44"], (5.74, 22.50, .58), 15, lie=True, seed=6)
     k.put("ceramic_vase_01", (8.17, 22.50, .58), 20, .45)
-    s.canvas("Picture", X, 22.798, 1.58, 1.35, .80, "y-", t.painting("stroke", high=1000, wide=1700, seed=17, kind="stroke"), l.oak, mat=.07)
+    s.canvas("Picture", X, 22.798, 1.70, 1.62, .96, "y-", t.painting("stroke", high=1000, wide=1700, seed=17, kind="stroke"), l.oak, mat=.07)
     group(t.curtains(-1.35, 1.35, 0, 1, l.sheer, [("sheer1", -.86, .42), ("sheer3", .86, .42)], track=s.black), (5.20, 20.3, 0), 90)
     group(t.curtains(0, 0, 0, 1, l.drape, [("drape3", -1.10, .85), ("drape1", 1.10, .85)]), (5.27, 20.3, 0), 90)
     s.plate(9.1, 21.75, 1.0, "x-", "switch")
@@ -375,7 +378,7 @@ def bedroom(s, l):
     fill = s.window_light(10, power=14, tilt=5)
     fill.location, fill.rotation_euler = (8.2, 18.2, 1.8), (math.radians(80), 0, 0)
     s.sky(way=180, part=0.27, seen=5.0)
-    return {"at": (7.1, 16.4, 1.15), "face": "y+", "lens": 37, "shift": -0.05, "exposure": 0.55, "focus": 4.8, "hide": (8, 9)}
+    return {"at": (7.1, 16.4, 1.15), "face": "y+", "lens": 30, "shift": 0.0, "slide": 0.03, "exposure": 0.55, "focus": 4.8, "hide": (8, 9)}
 
 
 ROOMS = {"living": living, "eating": eating, "kitchen": kitchen, "salon": salon, "gents": gents, "bedroom": bedroom}
@@ -397,16 +400,25 @@ def camera(view):
     bpy.context.scene.camera = cam
 
 
-def render(view, a):
-    scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
+def use_gpu():
+    """Turns the graphics card on. Without a card that Blender knows, the processor does the work."""
     prefs = bpy.context.preferences.addons["cycles"].preferences
-    prefs.compute_device_type = "OPTIX"
+    try:
+        prefs.compute_device_type = "OPTIX"
+    except TypeError:
+        return False
     prefs.get_devices()
     for d in prefs.devices:
         d.use = d.type == "OPTIX"
+    return any(d.use for d in prefs.devices)
+
+
+def render(view, a):
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    gpu = use_gpu()
     c = scene.cycles
-    c.device, c.samples, c.use_adaptive_sampling, c.adaptive_threshold = "GPU", a.samples, True, 0.006
+    c.device, c.samples, c.use_adaptive_sampling, c.adaptive_threshold = "GPU" if gpu else "CPU", a.samples, True, 0.006
     c.use_denoising, c.denoiser, c.denoising_input_passes, c.denoising_prefilter = True, "OPENIMAGEDENOISE", "RGB_ALBEDO_NORMAL", "ACCURATE"
     c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 14, 8, 5, 10, 24
     c.sample_clamp_indirect, c.caustics_reflective, c.caustics_refractive, c.blur_glossy = 6.0, False, False, 0.5

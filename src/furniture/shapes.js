@@ -14,11 +14,12 @@ import { tables } from './tables.js';
 const BUILDERS = { ...seating, ...tables, ...bedroom, ...service, ...lighting, ...decor };
 const shapes = new Map();
 
-// The real size of an item: its own w and d if it has them, else the catalogue's.
+// The real size of an item: its own w and d if it has them, else the catalogue's. Lights
+// that hang are as tall as the room (see furnish.js).
 export function sizeOf(item) {
   const c = CATALOG[item.type];
   if (!c) throw new Error(`Unknown furniture type: ${item.type}`);
-  return { w: item.w ?? c.w, d: item.d ?? c.d, h: c.h };
+  return { w: item.w ?? c.w, d: item.d ?? c.d, h: item.ceiling ?? c.h };
 }
 
 function buildInCode(type, size) {
@@ -31,7 +32,7 @@ function buildInCode(type, size) {
 // `shape.waiting` holds what to call once it is there. Give it back with `release`.
 export function borrow(item) {
   const size = sizeOf(item);
-  const key = `${item.type}|${size.w}|${size.d}`;
+  const key = `${item.type}|${size.w}|${size.d}|${size.h}`;
   let shape = shapes.get(key);
   if (!shape) {
     shape = { key, users: 0, parts: null, waiting: new Set() };

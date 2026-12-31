@@ -1,5 +1,5 @@
-"""Downloads what the interior pictures need into .blender/assets: scanned furniture and
-plants, surfaces and garden photos. All CC0, from Poly Haven and ambientCG.
+"""Downloads what the pictures need into .blender/assets: scanned furniture, plants and
+trees, surfaces and garden photos. All CC0, from Poly Haven and ambientCG.
 ROOMS_CREDITS.md lists them. Run: python tools/render/room_fetch.py"""
 import io
 import json
@@ -14,6 +14,7 @@ MODELS = {  # name: size of its textures
     "modern_arm_chair_01": "4k", "ceramic_vase_01": "2k", "ceramic_vase_02": "2k", "ceramic_vase_04": "2k",
     "pachira_aquatica_01": "2k", "island_tree_03": "2k", "decorative_book_set_01": "2k", "wooden_bowl_01": "2k",
     "wooden_bowl_02": "2k", "wooden_cutting_board": "2k", "tea_set_01": "2k", "lemon": "1k",
+    "tree_small_02": "2k", "jacaranda_tree": "2k", "searsia_lucida": "2k",  # for outside.py
 }
 SURFACES = {
     "white_oak_veneer": "4k", "black_oak_veneer": "4k", "rough_linen": "2k", "poly_wool_herringbone": "2k",
