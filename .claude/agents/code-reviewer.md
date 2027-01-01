@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Reviews changes to the villa 3D viewer for bugs and convention breaks. Use after editing files in src/, data/house.json, index.html or styles/, or when asked to review code.
+description: Reviews changes to the villa 3D viewer for bugs and convention breaks. Use after editing files in src/, data/house.json, index.html, house.html or styles/, or when asked to review code.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 effort: low

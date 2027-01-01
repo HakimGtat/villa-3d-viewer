@@ -1,34 +1,43 @@
 // Keeps requests in Google Firebase, over its plain web addresses, so there is no library to
 // load. firebase/firestore.rules decides who may do what; this file only asks.
 import { StoreError } from './store.js';
+import { TYPES } from './files.js';
 
 const DATABASE = 'https://firestore.googleapis.com/v1';
 const SIGN_IN = 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword';
 const REFRESH = 'https://securetoken.googleapis.com/v1/token';
 const KEY = 'villa.requests.session'; // in sessionStorage, so closing the tab signs out
 const WAIT = 15_000;
+const WAIT_FILES = 180_000; // a slow phone needs time to send or open a plan
+const PIECE = 900_000;      // bytes. Firestore keeps at most 1 MiB in one place, so files are cut up
 
 // Firestore labels every value with its type.
 const pack = v => {
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(pack) } };
   return typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v };
 };
 const unpack = v => {
-  if ('arrayValue' in v) return (v.arrayValue.values ?? []).map(unpack);
   if ('integerValue' in v) return Number(v.integerValue);
   return v.timestampValue ?? v.stringValue ?? null;
 };
 const packAll = values => Object.fromEntries(Object.entries(values).map(([k, v]) => [k, pack(v)]));
+
+const base64 = blob => new Promise((done, fail) => {
+  const reader = new FileReader();
+  reader.onload = () => done(reader.result.slice(reader.result.indexOf(',') + 1));
+  reader.onerror = () => fail(new StoreError('A file could not be read. Add it again.'));
+  reader.readAsDataURL(blob);
+});
+const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 
 function toRequest(doc) {
   const answers = Object.fromEntries(Object.entries(doc.fields ?? {}).map(([k, v]) => [k, unpack(v)]));
   return { ...answers, id: doc.name.split('/').pop() };
 }
 
-async function ask(url, options = {}) {
+async function ask(url, options = {}, wait = WAIT) {
   let reply;
   try {
-    reply = await fetch(url, { ...options, signal: AbortSignal.timeout(WAIT) });
+    reply = await fetch(url, { ...options, signal: AbortSignal.timeout(wait) });
   } catch {
     throw new StoreError('No connection. Check your internet and try again.');
   }
@@ -70,9 +79,9 @@ export function firebaseStore({ projectId, apiKey }) {
     return session.token;
   }
 
-  async function asOwner(url, options = {}) {
+  async function asOwner(url, options = {}, wait = WAIT) {
     const headers = { ...options.headers, Authorization: `Bearer ${await token()}` };
-    const { ok, code, body } = await ask(url, { ...options, headers });
+    const { ok, code, body } = await ask(url, { ...options, headers }, wait);
     if (ok) return body;
     if (code === 401) throw askToSignIn();
     if (code === 403) {
@@ -84,19 +93,46 @@ export function firebaseStore({ projectId, apiKey }) {
     throw new StoreError('Firebase could not do that. Try again in a moment.');
   }
 
+  const nameOf = (id, piece) => `${root}/requests/${id}${piece ? `/plan/${piece}` : ''}`;
+
+  // Each file as pieces called <file>-<piece>, stored under the request.
+  async function piecesOf(id, files) {
+    const writes = [];
+    for (const [f, { name, type, blob }] of files.entries()) {
+      for (let p = 0; p * PIECE < blob.size; p++) {
+        const fields = { ...packAll({ name, type }), bytes: { bytesValue: await base64(blob.slice(p * PIECE, (p + 1) * PIECE)) } };
+        writes.push({ update: { name: nameOf(id, `${f}-${p}`), fields }, currentDocument: { exists: false } });
+      }
+    }
+    return writes;
+  }
+
+  // Every document under a request's plan. `only` leaves out the other fields.
+  async function planOf(id, only) {
+    const documents = [];
+    let page = '';
+    do {
+      const url = address(`/requests/${id}/plan?pageSize=${only ? 100 : 4}${only ? `&mask.fieldPaths=${only}` : ''}${page}`);
+      const body = await asOwner(url, {}, WAIT_FILES);
+      documents.push(...body.documents ?? []);
+      page = body.nextPageToken && `&pageToken=${encodeURIComponent(body.nextPageToken)}`;
+    } while (page);
+    return documents;
+  }
+
   return {
-    async send(request) {
+    async send(request, files) {
       // The same id is used when someone presses Send again, so one request is never stored twice.
       const again = unsent !== null;
       unsent ??= crypto.randomUUID();
       const write = {
-        update: { name: `${root}/requests/${unsent}`, fields: packAll({ ...request, status: 'new' }) },
+        update: { name: nameOf(unsent), fields: packAll({ ...request, status: 'new' }) },
         updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],
         currentDocument: { exists: false },
       };
       const url = address(':commit');
       url.searchParams.set('key', apiKey);
-      const { ok, code } = await ask(url, postJson({ writes: [write] }));
+      const { ok, code } = await ask(url, postJson({ writes: [write, ...await piecesOf(unsent, files)] }), WAIT_FILES);
       // "Already exists" on a second try means that the first one did arrive.
       if (!ok && !(again && code === 409)) throw new StoreError('Your request could not be sent. Please try again later.');
       unsent = null;
@@ -134,6 +170,22 @@ export function firebaseStore({ projectId, apiKey }) {
       await asOwner(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
     },
 
-    async remove(id) { await asOwner(address(`/requests/${id}`), { method: 'DELETE' }); },
+    async files(id) {
+      const files = [];
+      for (const doc of await planOf(id)) {
+        const [f, p] = doc.name.split('/').pop().split('-').map(Number);
+        const { name, type } = toRequest(doc);
+        files[f] ??= { name, type, pieces: [] };
+        files[f].pieces[p] = fromBase64(doc.fields.bytes.bytesValue);
+      }
+      // A stranger chose the type, so anything unexpected is a file to download, never a page to open.
+      return files.map(({ name, type, pieces }) => ({ name, blob: new Blob(pieces, { type: Object.hasOwn(TYPES, type) ? type : 'application/octet-stream' }) }));
+    },
+
+    // Deleting a request alone would leave its plan behind.
+    async remove(id) {
+      const names = [...(await planOf(id, 'type')).map(doc => doc.name), nameOf(id)];
+      await asOwner(address(':commit'), postJson({ writes: names.map(name => ({ delete: name })) }));
+    },
   };
 }

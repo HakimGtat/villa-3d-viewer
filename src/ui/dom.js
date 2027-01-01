@@ -10,7 +10,7 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
-// The icons are drawn once, at the end of index.html.
+// The icons are drawn once, at the end of house.html.
 export function icon(name) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');

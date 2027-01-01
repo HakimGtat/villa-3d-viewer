@@ -1,4 +1,4 @@
-// Starts every page control. Each init function wires up its own part of index.html
+// Starts every page control. Each init function wires up its own part of house.html
 // and returns a refresh function, which runs whenever the app says something changed.
 import { $, watchTouch } from './dom.js';
 import { initDesignPanel } from './design-panel.js';
@@ -9,7 +9,6 @@ import { initNotices } from './notices.js';
 import { closeAll, initPanels } from './panels.js';
 import { initPieceToolbar } from './piece-toolbar.js';
 import { initQuestionnaire } from './questionnaire.js';
-import { initRequestLinks } from './request-link.js';
 import { initRooms } from './rooms.js';
 import { initShare } from './share.js';
 import { initStrip } from './strip.js';
@@ -45,7 +44,6 @@ export function initUI(app) {
   refresh();
   initWelcome(app);
   initQuestionnaire(app);
-  initRequestLinks();
 }
 
 // The state of the page as classes on <body>, which the style sheets use.
