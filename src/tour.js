@@ -184,7 +184,7 @@ function planStops(app) {
     const view = bestView(app, plan, rects, reachable, blockers) ?? bestView(app, plan, rects, free, blockers);
     if (!view) continue; // the room is full, so there is nowhere to stand
     const text = plan.text.replace('{size}', size).replace('{area}', metres(area));
-    stops.push({ title: plan.title, text, within: rects, time: readingTime(text), ...view });
+    stops.push({ room: plan.room, title: plan.title, text, within: rects, time: readingTime(text), ...view });
   }
 
   stops.push({

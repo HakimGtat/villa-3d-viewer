@@ -4,6 +4,8 @@ Walk through a villa in your browser, then make it your own: move the furniture,
 
 The original PDF is not in this repository because its title block has personal contact details. `plans/ground_floor.png` is a crop of just the lot, used by the "Architect's drawing" view.
 
+A second house, a [1934 farmhouse](https://www.gutenberg.org/ebooks/59599) from the US government in the public domain, opens with `?house=farmhouse`. It was made from a traced plan: see [docs/new-house.md](docs/new-house.md).
+
 ## Opening it
 
 1. Double-click **`run.bat`**. Your browser opens at http://localhost:8000.

@@ -153,7 +153,9 @@ export class App extends EventTarget {
     this.views.colliders = [...b.colliders, ...b.footprints.filter(inTheWay).map(f => f.rect), ...solidDoorRects(b.doors)];
   }
 
+  // Null for a house without a picture of its plan; the View menu then leaves the switch out.
   buildOverlay(floor, i) {
+    if (!floor.plan) return null;
     const { width, depth } = this.house.site;
     // `area` is the part of the plot the picture covers. `turned`: the sheet is drawn
     // rotated, so its long edge runs along plan y.
@@ -186,7 +188,7 @@ export class App extends EventTarget {
       b.ceilings.visible = b.roof.visible = walking || roofOn;
       b.roof.traverse(m => { if (m.userData.outsideOnly) m.visible = roofOn; });
       b.furniture.visible = b.scenery.visible = b.floors.visible = !overlayOn;
-      if (this.overlays) this.overlays[i].visible = overlayOn;
+      if (this.overlays?.[i]) this.overlays[i].visible = overlayOn;
       for (const l of b.labels) l.visible = active && this.labelsOn && !walking && !roofOn && !this.cinematic && this.tool !== 'design';
     });
     this.mats.setGhost(overlayOn);
@@ -270,11 +272,13 @@ export class App extends EventTarget {
     this.notify();
   }
 
+  get hasDrawing() { return this.overlays.some(Boolean); }
+
   setOverlay(on) {
-    if (on === this.overlayOn) return;
+    if (on === this.overlayOn || !this.hasDrawing) return;
     if (on) this.setRoof(false);
     this.overlayOn = on;
-    if (on) this.overlays.forEach((_, i) => this.loadOverlay(i));
+    if (on) this.overlays.forEach((overlay, i) => overlay && this.loadOverlay(i));
     this.applyVisibility();
     this.notify();
   }

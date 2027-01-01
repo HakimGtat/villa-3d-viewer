@@ -1,9 +1,13 @@
-"""Makes the ray-traced pictures of the outside, as the architect drew it.
+"""Makes ray-traced pictures of a house, from outside and, with --room, of its rooms.
 
   python tools/render/outside.py --view front --time sunset --samples 96     (needs: pip install bpy)
+  python tools/render/outside.py --house farmhouse --room "Living Room" --time day
 
-Run tools/render/shell.js first: it hands over the house and furniture exactly as the page
-shows them. The full trees and bushes come from .blender/assets, where room_fetch.py puts them;
+Run tools/render/shell.js for the same house first: it hands over the house and furniture exactly
+as the page shows them, and where the tour stands in each room. The outside cameras are `pictures`
+in the house's data file: `at` and `to` are where a camera stands and looks, `open` the walls round
+the plot it stands behind, `sun` the turn and height of the sun by day in degrees, `trees` and
+`bushes` what hangs into the picture. The full trees and bushes come from .blender/assets, where room_fetch.py puts them;
 without them the lighter trees in plants/ stand in. Everything else comes from this repository or
 is made by this file. Plan metres throughout: x and y as in data/house.json, z up
 from the floor indoors."""
@@ -19,22 +23,29 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
-HOUSE = json.loads((ROOT / "data/house.json").read_text(encoding="utf-8"))
+
+ask = argparse.ArgumentParser()
+ask.add_argument("--house", default="villa", help="a house in src/houses.js")
+ask.add_argument("--view", help="one of `pictures` in the data file")
+ask.add_argument("--room", help="a room the tour visits")
+ask.add_argument("--time", choices=("day", "sunset", "night"), default="sunset")
+ask.add_argument("--samples", type=int, default=96)
+ask.add_argument("--width", type=int, default=1920)
+ask.add_argument("--out", type=Path, default=ROOT / "renders")
+ASKED = ask.parse_args()
+
+HOUSE = json.loads((ROOT / f"data/{'house' if ASKED.house == 'villa' else ASKED.house}.json").read_text(encoding="utf-8"))
+SHELL = json.loads((ROOT / f".blender/shell-{ASKED.house}.json").read_text())
+SITE = HOUSE["site"]
+CEILING = HOUSE["defaults"]["ceiling"]
 FLOOR = HOUSE["floors"][0]
 PLAN = FLOOR["outside"]
+LOT_WALLS = PLAN.get("lotWalls", {"height": 0, "rects": []})
+BEDS = PLAN.get("beds", [])
 GROUND = PLAN["ground"]
 ROAD = (-8.6, -1.7)  # y from, to
 ROAD_TOP = GROUND - 0.1
 
-# at, to: where the camera stands and looks, in plan metres. open: walls round the plot that are
-# left out, because the camera stands behind them. sun: the compass turn of the sun by day.
-VIEWS = {
-    "front": {"at": (11.0, -14.6, 1.25), "to": (11.2, 5), "lens": 33, "shift": 0.055, "open": [], "sun": (218, 42)},
-    "corner": {"at": (29.5, -3.4, 1.2), "to": (17.2, 10.6), "lens": 33, "shift": 0.075, "open": [2], "sun": (292, 38)},
-    "porch": {"at": (9.6, -5.6, 1.15), "to": (11.0, 5), "lens": 31, "shift": 0.09, "open": [], "sun": (228, 40)},
-    "terrace": {"at": (2.2, 3.6, 1.15), "to": (3.5, 16), "lens": 27, "shift": 0.08, "open": [], "sun": (205, 44)},
-    "garden": {"at": (-12.6, 29.5, 1.15), "to": (6.2, 16.4), "lens": 33, "shift": 0.075, "open": [0, 1], "sun": (165, 36)},
-}
 # sky: colours from the horizon up. light: strength of the sky. lamps: wall lamps and lines of
 # light. rooms: ceiling lights behind the curtains.
 TIMES = {
@@ -42,6 +53,9 @@ TIMES = {
     "sunset": {"sky": ["#ccc8cc", "#93aac2", "#587ba3"], "light": 0.95, "cloud": 0.4, "sun": 0, "lamps": 1.15, "rooms": 1.1, "exposure": 0.55},
     "night": {"sky": ["#5b6d90", "#33466f", "#16223f"], "light": 0.36, "cloud": 0.4, "sun": 0, "lamps": 0.7, "rooms": 0.75, "exposure": 0.95},
 }
+# Indoors the camera opens up, and by day a little white light stands in for what a photographer brings.
+INDOORS = {"day": {"rooms": 0.1, "exposure": 1.9, "light": 2.2}, "sunset": {"exposure": 0.6, "rooms": 0.3}, "night": {"exposure": 0.7, "rooms": 0.28}}
+EYE = 1.45
 WARM = (1.0, 0.66, 0.36)
 rng = random.Random(4)
 nrng = np.random.default_rng(4)
@@ -416,8 +430,9 @@ def grass_material(name, low, high):
 # The scene
 
 class Outside:
-    def __init__(self, view, time, step):
-        self.name, self.view, self.time, self.step = view, VIEWS[view], TIMES[time], step
+    def __init__(self, view, time, indoors=False):
+        self.view, self.indoors = view, indoors
+        self.time = {**TIMES[time], **(INDOORS[time] if indoors else {})}
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.scene = bpy.context.scene
         self.white = stucco("White stucco", "#efece5")
@@ -431,7 +446,7 @@ class Outside:
 
     def shell(self):
         """The house and its furniture, as shell.js wrote them."""
-        data = json.loads((ROOT / ".blender/shell.json").read_text())
+        data = SHELL
         lamps, rooms = self.time["lamps"], self.time["rooms"]
         own = {
             "outside": self.white, "beige": stucco("Beige stucco", "#b5a68c"),
@@ -454,6 +469,9 @@ class Outside:
                 color = m.mix(1.0, m.picture(d["map"], vector=at.outputs[0]).outputs[0], (*d["color"], 1), "MULTIPLY")
                 if d["normal"]:
                     m.put(Normal=m.add("NormalMap", {"Color": m.picture(d["normal"], True, at.outputs[0]).outputs[0], "Strength": 0.7}))
+            if d["painted"]:
+                paint = m.add("Attribute", attribute_name="Tint").outputs["Color"]
+                color = m.mix(1.0, color, paint, "MULTIPLY")
             wet = name in ("terrace",)
             m.put(Base_Color=color, Roughness=0.22 if wet else d["rough"], Metallic=d["metal"])
             if d["glow"]:
@@ -465,6 +483,8 @@ class Outside:
             return m.material
 
         for i, d in enumerate(data["meshes"]):
+            if self.indoors and d["material"] == "sheer":
+                continue  # only seen from outside
             points = np.array(d["points"]).reshape(-1, 3)
             faces = np.array(d["index"]).reshape(-1, 3)
             uv = None if d["uv"] is None else np.array(d["uv"]).reshape(-1, 2)
@@ -483,6 +503,9 @@ class Outside:
                     facing = np.sign((out * normal).sum(1, keepdims=True))
                 points = (corners + (normal * facing * nrng.uniform(0.0001, 0.0012, (len(corners), 1)))[:, None]).reshape(-1, 3)
             obj = mesh_object(f"Shell {i}", points, faces, material(d["material"]), uv, d["smooth"])
+            if d["tint"]:
+                layer = obj.data.color_attributes.new("Tint", "FLOAT_COLOR", "POINT")
+                layer.data.foreach_set("color", np.insert(np.array(d["tint"], np.float32).reshape(-1, 3), 3, 1, axis=1).ravel())
             if d["smooth"]:
                 # Corners that share a place join up, so curved things shade smoothly.
                 weld = obj.modifiers.new("Weld", "WELD")
@@ -503,16 +526,17 @@ class Outside:
             x += 1.2
         boxes("Pavement", slabs, concrete("Pavement", "#a3917f", 60), 0.006)
         boxes("Kerbs", kerbs, concrete("Kerb", "#a89c8d"), 0.012)
-        paint = [(11.6, 15.6, y, y + 0.45, ROAD_TOP - 0.01, ROAD_TOP + 0.003) for y in np.arange(y0 + 0.4, y1 - 0.5, 0.92)]
+        crossing = PLAN.get("crossing", SITE["width"] / 2)
+        paint = [(crossing - 2, crossing + 2, y, y + 0.45, ROAD_TOP - 0.01, ROAD_TOP + 0.003) for y in np.arange(y0 + 0.4, y1 - 0.5, 0.92)]
         middle = (y0 + y1) / 2
-        paint += [(x, x + 2.4, middle - 0.05, middle + 0.05, ROAD_TOP - 0.01, ROAD_TOP + 0.003) for x in np.arange(-60, 80, 6) if not 8 < x < 16]
+        paint += [(x, x + 2.4, middle - 0.05, middle + 0.05, ROAD_TOP - 0.01, ROAD_TOP + 0.003) for x in np.arange(-60, 80, 6) if not crossing - 5 < x < crossing + 3]
         boxes("Road paint", paint, paint_on_road())
         for name, low, high in (("Land", y1, 240), ("Land across the street", -240, y0 - 0.16)):
             mesh_object(name, [(-200, low, GROUND - 0.01), (220, low, GROUND - 0.01), (220, high, GROUND - 0.01), (-200, high, GROUND - 0.01)], [(0, 1, 2, 3)], concrete("Earth", "#3f4a20", 8))
 
     def walls(self):
-        height = PLAN["lotWalls"]["height"]
-        stay = [r for i, r in enumerate(PLAN["lotWalls"]["rects"]) if i not in self.view["open"]]
+        height = LOT_WALLS["height"]
+        stay = [r for i, r in enumerate(LOT_WALLS["rects"]) if i not in self.view.get("open", [])]
         self.lot = stay
         if not stay:
             return
@@ -521,8 +545,8 @@ class Outside:
 
     def green(self, x, y):
         """Whether grass grows at each of these points."""
-        free = (y > 0.02) & ~((x > 0) & (x < 19.4) & (y < 10.8))
-        for x0, x1, y0, y1 in [*[r for b in PLAN["blocks"] for r in b["rects"]], *[f[:4] for f in PLAN["floors"]], *[s["r"] for s in PLAN["steps"]], *self.lot, *BEDS, PLAN["planter"]["r"]]:
+        free = y > 0.02
+        for x0, x1, y0, y1 in [*[r for b in PLAN["blocks"] for r in b["rects"]], *[f[:4] for f in PLAN.get("floors", [])], *[s["r"] for s in PLAN.get("steps", [])], *PLAN.get("bare", []), *self.lot, *BEDS, *([PLAN["planter"]["r"]] if "planter" in PLAN else [])]:
             free &= ~((x > x0 - 0.02) & (x < x1 + 0.02) & (y > y0 - 0.02) & (y < y1 + 0.02))
         return free
 
@@ -558,17 +582,19 @@ class Outside:
             o.hide_render = False
             return stand(o, x, y, z, tall, wide)
 
-        boxes("Beds", [(x0, x1, y0, y1, GROUND - 0.1, GROUND + 0.02) for x0, x1, y0, y1 in BEDS], concrete("Soil", "#4a3a2b", 30))
+        if BEDS:
+            boxes("Beds", [(x0, x1, y0, y1, GROUND - 0.1, GROUND + 0.02) for x0, x1, y0, y1 in BEDS], concrete("Soil", "#4a3a2b", 30))
         for x0, x1, y0, y1 in BEDS:
             for _ in range(int((x1 - x0) * (y1 - y0) * 5)):
                 kind = rng.choice(["shrub", "greyshrub", "grass"])
                 plant(kind, rng.uniform(x0 + 0.2, x1 - 0.2), rng.uniform(y0 + 0.2, y1 - 0.2), GROUND, rng.uniform(0.35, 0.75))
-        x0, x1, y0, y1 = PLAN["planter"]["r"]
-        for y in np.arange(y0 + 0.1, y1 - 0.05, 0.11):
-            plant("shrub", (x0 + x1) / 2 + rng.uniform(-0.03, 0.08), y, PLAN["planter"]["top"], rng.uniform(0.3, 0.58), rng.uniform(0.4, 0.6))
-        for x, y, size in ((18.75, 14.0, 0.75), (19.0, 15.3, 0.65), (18.8, 18.3, 0.8), (5.6, 23.6, 0.7), (18.5, 1.0, 0.7)):
+        if "planter" in PLAN:
+            x0, x1, y0, y1 = PLAN["planter"]["r"]
+            for y in np.arange(y0 + 0.1, y1 - 0.05, 0.11):
+                plant("shrub", (x0 + x1) / 2 + rng.uniform(-0.03, 0.08), y, PLAN["planter"]["top"], rng.uniform(0.3, 0.58), rng.uniform(0.4, 0.6))
+        for x, y, size in PLAN.get("agaves", []):
             self.agave(x, y, size)
-        for x, y, tall in PLAN["cypresses"]:
+        for x, y, tall in PLAN.get("cypresses", []):
             self.cypress(x, y, tall)
         self.trees(plant)
 
@@ -585,10 +611,10 @@ class Outside:
             o.hide_render = False
             if turn is not None:
                 o.rotation_euler = (0, 0, math.radians(turn))
-        for x, y, tall, turn in NEAR[self.name]:
+        for x, y, tall, turn in self.view.get("trees", []):
             put(leafy, x, y, tall, turn, 1.25)
         bushes = [load_full("searsia_lucida", f"searsia_lucida_{k}_LOD0") for k in "abd"] if full else []
-        for i, (x, y, tall) in enumerate(BUSHES[self.name]):
+        for i, (x, y, tall) in enumerate(self.view.get("bushes", [])):
             put(bushes[i % 3], x, y, tall) if full else plant("shrub", x, y, GROUND, tall, tall * 1.15)
 
         if full:
@@ -599,7 +625,7 @@ class Outside:
             bare = load_plant("tree", {"leaves": bark, "wood": bark}, only="wood")
         for tree in (leafy, bare, *belt, *bushes):
             tree.hide_render = True
-        middle = np.array([9.7, 12.8])
+        middle = np.array([SITE["width"] / 2, SITE["depth"] / 2])
         for _ in range(330):
             a, far = rng.uniform(0, 6.283), rng.uniform(25, 66)
             x, y = middle + far * np.array([math.cos(a), math.sin(a)])
@@ -667,21 +693,21 @@ class Outside:
     def lights(self):
         lamps, rooms = self.time["lamps"], self.time["rooms"]
         if lamps:
-            for x, y, fx, fy in PLAN["lamps"]:
+            for x, y, fx, fy in PLAN.get("lamps", []):
                 for way in (-1, 1):
                     self.lamp("SPOT", (x + fx * 0.085, y + fy * 0.085, 1.685 + way * 0.1), 34 * lamps, (-fx * 0.1, -fy * 0.1, way), spot_size=math.radians(62), spot_blend=0.85, shadow_soft_size=0.02)
-            # Small lights in the canopy over the front door.
-            for x in (9.75, 10.6, 12.2):
-                self.lamp("SPOT", (x, 4.35, PLAN["canopy"]["low"] - 0.02), 55 * lamps, (0, 0.12, -1), spot_size=math.radians(110), spot_blend=0.8, shadow_soft_size=0.05)
-            height = PLAN["lotWalls"]["height"]
-            for x, y, z0, z1 in PLAN["lines"] if 0 not in self.view["open"] else []:
+            # Small lights in the canopies over the doors.
+            for x, y, low in [(*spot, c["low"]) for c in PLAN.get("canopies", []) for spot in c.get("spots", [])]:
+                self.lamp("SPOT", (x, y, low - 0.02), 55 * lamps, (0, 0.12, -1), spot_size=math.radians(110), spot_blend=0.8, shadow_soft_size=0.05)
+            height = LOT_WALLS["height"]
+            for x, y, z0, z1 in PLAN.get("lines", []) if 0 not in self.view.get("open", []) else []:
                 boxes("Line of light", [(x + 0.002, x + 0.022, y - 0.02, y + 0.02, z0, min(z1, GROUND + height - 0.1))], glow("Line", WARM, 45 * lamps))
         if rooms:
             for room in FLOOR["rooms"]:
                 for x0, x1, y0, y1 in room["rects"]:
                     area = (x1 - x0) * (y1 - y0)
                     if area > 2 and room.get("label") != "ENTRANCE":
-                        self.lamp("POINT", ((x0 + x1) / 2, (y0 + y1) / 2, 2.75), rooms * min(260, 40 + 11 * area), shadow_soft_size=0.25)
+                        self.lamp("POINT", ((x0 + x1) / 2, (y0 + y1) / 2, CEILING - 0.45), rooms * min(260, 40 + 11 * area), shadow_soft_size=0.25).data.color = (1.0, 0.93, 0.84) if self.indoors and self.time["sun"] else WARM
         if self.time["sun"]:
             turn, high = (math.radians(v) for v in self.view["sun"])
             way = (-math.cos(turn) * math.cos(high), -math.sin(turn) * math.cos(high), -math.sin(high))
@@ -727,6 +753,7 @@ class Outside:
         x, y, z = self.view["at"]
         tx, ty = self.view["to"]
         data = bpy.data.cameras.new("Camera")
+        data.clip_start = 0.02
         data.lens, data.shift_y = self.view["lens"], self.view["shift"]
         obj = bpy.data.objects.new("Camera", data)
         obj.location = (x, y, z)
@@ -753,30 +780,26 @@ class Outside:
         bpy.ops.render.render(write_still=True)
 
 
-# Trees that hang into the corners of a picture: x, y, height, turn in degrees.
-NEAR = {
-    "front": [(5.5, -7.6, 7.0, 20), (16.7, -7.4, 7.4, 140)], "corner": [(29.6, 7.4, 7.2, 0)], "porch": [],
-    "terrace": [(1.0, 28.0, 6.4, 0), (4.6, 29.5, 7.0, 90)], "garden": [(-9.5, 18.3, 7.2, 60)],
-}
-# Bushes at the edge of a picture: x, y, height.
-BUSHES = {
-    "front": [(12.45, -11.4, 1.1), (13.2, -11.1, 1.4), (18.9, 0.3, 1.0), (19.2, -0.5, 0.8)], "corner": [], "porch": [], "terrace": [],
-    "garden": [(-1.2, 12.0, 1.0)],
-}
+def room_view(name):
+    """A camera where the page's tour stands in this room, with the sun on the side of its windows."""
+    stop = next((r for r in SHELL["rooms"] if r["name"] == name), None)
+    if not stop:
+        raise SystemExit(f"The tour does not visit {name!r}. It visits: {', '.join(r['name'] for r in SHELL['rooms'])}")
+    x, y, turn = stop["x"], stop["y"], math.radians(stop["facing"])
+    return {"at": (x, y, EYE), "to": (x + math.cos(turn), y + math.sin(turn)), "lens": 19, "shift": -0.03, "sun": (stop["sun"], 34)}
 
-# Low planting, as in src/garden.js.
-BEDS = [(5.2, 13.3, 23.35, 24.3), (0.25, 0.95, 18.6, 25.3)]
 
 if __name__ == "__main__":
-    ask = argparse.ArgumentParser()
-    ask.add_argument("--view", choices=VIEWS, default="front")
-    ask.add_argument("--time", choices=TIMES, default="sunset")
-    ask.add_argument("--samples", type=int, default=96)
-    ask.add_argument("--width", type=int, default=1920)
-    ask.add_argument("--out", type=Path, default=ROOT / "renders")
-    a = ask.parse_args()
     started = clock.time()
-    outside = Outside(a.view, a.time, 1)
+    pictures = PLAN["pictures"]
+    if ASKED.room:
+        view, name = room_view(ASKED.room), ASKED.room.lower().replace(" ", "-")
+    else:
+        name = ASKED.view or "front"
+        if name not in pictures:
+            raise SystemExit(f"{name!r} is not one of the views: {', '.join(pictures)}")
+        view = pictures[name]
+    picture = Outside(view, ASKED.time, indoors=bool(ASKED.room))
     print(f"built in {clock.time() - started:.0f} s", flush=True)
-    outside.render(a.out / f"{a.view}-{a.time}.jpg", a.width, a.samples)
-    print(f"{a.view} {a.time}: {clock.time() - started:.0f} s", flush=True)
+    picture.render(ASKED.out / f"{name}-{ASKED.time}.jpg", ASKED.width, ASKED.samples)
+    print(f"{name} {ASKED.time}: {clock.time() - started:.0f} s", flush=True)
