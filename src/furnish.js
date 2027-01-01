@@ -47,7 +47,9 @@ export function syncFurniture(built, items) {
   const ceiling = ceilingOf(built);
   for (const own of items) {
     // Lights keep their height above the floor and get a cord as long as the ceiling asks for.
-    const item = CATALOG[own.type].hangs ? { ...own, ceiling } : own;
+    // Curtains are cut to fit under a low one.
+    const { hangs, h } = CATALOG[own.type];
+    const item = hangs || h > ceiling ? { ...own, ceiling } : own;
     let mesh = built.items.get(item.id);
     if (mesh && mesh.userData.shape !== shapeOf(item)) {
       mesh.removeFromParent();
@@ -66,10 +68,16 @@ export function syncFurniture(built, items) {
     mesh.position.set(item.x, rest + (item.lift ?? 0), -item.y);
     mesh.rotation.y = THREE.MathUtils.degToRad(item.rot);
   }
-  built.hung = items.filter(i => CATALOG[i.type].loose && CATALOG[i.type].wall).map(i => ({ type: i.type, ...footprintOf(i) }));
-  built.footprints = items.filter(i => !CATALOG[i.type].loose).map(i => {
+  Object.assign(built, footprintsOf(items));
+}
+
+// What the layout check needs to know about furniture: pieces on the walls and on the floor.
+export function footprintsOf(items) {
+  const hung = items.filter(i => CATALOG[i.type].loose && CATALOG[i.type].wall).map(i => ({ type: i.type, ...footprintOf(i) }));
+  const footprints = items.filter(i => !CATALOG[i.type].loose).map(i => {
     const { rect, height } = footprintOf(i);
     const low = i.lift ?? 0;
     return { id: i.id, type: i.type, rect, low, height: low + height };
   });
+  return { hung, footprints };
 }

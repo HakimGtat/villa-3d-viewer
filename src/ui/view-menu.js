@@ -72,6 +72,7 @@ export function initViewMenu(app) {
   $('labels').addEventListener('click', () => app.setLabels(!app.labelsOn));
   $('doors').addEventListener('click', () => app.setAllDoors(!app.anyDoorOpen));
   onceOnly('roof', () => app.setRoof(!app.roofOn));
+  $('overlay').hidden = !app.hasDrawing;
   onceOnly('overlay', () => {
     app.setTool('look');
     app.setOverlay(!app.overlayOn);

@@ -9,7 +9,7 @@ const PLAN = 'plans/ground_floor.png';
 const ON_OWNERS_COMPUTER = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 export function initQuestionnaire(app) {
-  if (!ON_OWNERS_COMPUTER) return;
+  if (!ON_OWNERS_COMPUTER || !app.house.questions) return;
   const dialog = $('questions-dialog');
   const frame = $('questions-frame');
 

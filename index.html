@@ -37,12 +37,12 @@
 </head>
 <body>
   <!-- The 3D view draws itself in here. -->
-  <main id="stage" aria-label="3D view of the villa"></main>
+  <main id="stage" aria-label="3D view of the house"></main>
 
   <div id="loading" role="status">
     <!-- The villa's own walls, seen from above. -->
     <svg viewBox="4 -.6 16 24.4" aria-hidden="true"><path pathLength="1" d="M4.7 23.2V14.2M4.6 23.1H9M8.9 23.2V16.8M4.6 16.9H17.9M6.9 16.8V14.4M4.6 14.3H8.4M7.5 14.2V12.6M6.4 12.5H8M6.5 12.6V7.8M4.9 7.9H15M5 8V2.6M4.9 2.7H13.7M9.2 6.4V2.6M9.1 5.9H13.7M11.4 7.8V2.6M13.6 6V0M13.6 16.8V12.4M15.2 12.5H17.9M17.8 22.2V12.4M13.1 22.2V17M13 22.1H17.9M11.4 21V18.6M11.3 20.9H13M11.3 18.7H13M9 19.9H11.3M16.1 12.4V8.6M15 8.5H19.4M15.1 8.6V4.4M13.7 4.3H19.4M19.3 8.6V0M13.5 0.1H19.4"/></svg>
-    <p>Building the villa</p>
+    <p>Building the house</p>
     <noscript>This page needs JavaScript to draw the house.</noscript>
   </div>
 
@@ -97,7 +97,7 @@
       </div>
       <div class="rooms-body">
         <figure id="map">
-          <canvas id="minimap" role="img" aria-label="Map of the villa. The list of rooms does the same job."></canvas>
+          <canvas id="minimap" role="img" aria-label="Map of the house. The list of rooms does the same job."></canvas>
           <figcaption id="map-caption"></figcaption>
         </figure>
         <ul id="room-list" class="scroll"></ul>
@@ -233,7 +233,7 @@
     <section id="welcome" class="surface" aria-labelledby="welcome-title" tabindex="-1" hidden>
       <div class="welcome-words">
         <h1 id="welcome-title">Come in and look around</h1>
-        <p>This is a villa, built to scale from the architect's drawing. Walk through it, then furnish it your way.</p>
+        <p id="welcome-about">This is a villa, built to scale from the architect's drawing. Walk through it, then furnish it your way.</p>
       </div>
       <div class="choices">
         <button id="welcome-tour" class="choice main"><svg class="icon"><use href="#i-tour"/></svg><span><strong>Take the tour</strong>See the best rooms in order</span></button>

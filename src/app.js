@@ -14,6 +14,7 @@ import { Editor } from './editor.js';
 import { Engine } from './engine.js';
 import { Environment } from './environment.js';
 import { inTheWay, syncFurniture } from './furnish.js';
+import { addressOf } from './houses.js';
 import { Materials } from './materials.js';
 import { Measure } from './measure.js';
 import { Tour, viewOfRoom } from './tour.js';
@@ -152,13 +153,18 @@ export class App extends EventTarget {
     this.views.colliders = [...b.colliders, ...b.footprints.filter(inTheWay).map(f => f.rect), ...solidDoorRects(b.doors)];
   }
 
+  // Null for a house without a picture of its plan; the View menu then leaves the switch out.
   buildOverlay(floor, i) {
+    if (!floor.plan) return null;
     const { width, depth } = this.house.site;
-    // The sheet is drawn rotated: its long edge runs along plan y.
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(depth, width), new THREE.MeshBasicMaterial({ toneMapped: false }));
+    // `area` is the part of the plot the picture covers. `turned`: the sheet is drawn
+    // rotated, so its long edge runs along plan y.
+    const { area: [x0, x1, y0, y1] = [0, width, 0, depth], turned } = floor.plan;
+    const [wide, tall] = turned ? [y1 - y0, x1 - x0] : [x1 - x0, y1 - y0];
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall), new THREE.MeshBasicMaterial({ toneMapped: false }));
     m.material.color.setScalar(1.8); // the camera look dims everything; more than this washes out the lines
-    m.rotation.set(-Math.PI / 2, 0, Math.PI / 2, 'YXZ');
-    m.position.set(width / 2, 0.05, -depth / 2);
+    m.rotation.set(-Math.PI / 2, 0, turned ? Math.PI / 2 : 0, 'YXZ');
+    m.position.set((x0 + x1) / 2, 0.05, -(y0 + y1) / 2);
     m.visible = false;
     this.built[i].group.add(m);
     return m;
@@ -182,7 +188,7 @@ export class App extends EventTarget {
       b.ceilings.visible = b.roof.visible = walking || roofOn;
       b.roof.traverse(m => { if (m.userData.outsideOnly) m.visible = roofOn; });
       b.furniture.visible = b.scenery.visible = b.floors.visible = !overlayOn;
-      if (this.overlays) this.overlays[i].visible = overlayOn;
+      if (this.overlays?.[i]) this.overlays[i].visible = overlayOn;
       for (const l of b.labels) l.visible = active && this.labelsOn && !walking && !roofOn && !this.cinematic && this.tool !== 'design';
     });
     this.mats.setGhost(overlayOn);
@@ -266,11 +272,13 @@ export class App extends EventTarget {
     this.notify();
   }
 
+  get hasDrawing() { return this.overlays.some(Boolean); }
+
   setOverlay(on) {
-    if (on === this.overlayOn) return;
+    if (on === this.overlayOn || !this.hasDrawing) return;
     if (on) this.setRoof(false);
     this.overlayOn = on;
-    if (on) this.overlays.forEach((_, i) => this.loadOverlay(i));
+    if (on) this.overlays.forEach((overlay, i) => overlay && this.loadOverlay(i));
     this.applyVisibility();
     this.notify();
   }
@@ -325,7 +333,7 @@ export class App extends EventTarget {
 
   async shareLink() {
     const url = new URL(location.href);
-    url.search = '';
+    url.search = addressOf(this.house.id);
     url.hash = `d=${await encodeDesign(this.design.pack())}`;
     return url.href;
   }

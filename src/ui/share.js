@@ -3,9 +3,7 @@ import { $ } from './dom.js';
 import { notice } from './notices.js';
 import { closeAll, initDialog } from './panels.js';
 
-const SAVED = 'villa.design'; // where src/design.js keeps the visitor's own design
-
-const homeName = app => app.design.state.name || 'Villa';
+const homeName = app => app.design.state.name || app.house.name;
 const say = text => { $('share-status').textContent = text; };
 
 async function copyLink() {
@@ -38,14 +36,10 @@ async function savePicture(app) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   // Characters that file names cannot hold are left out.
-  link.download = `${homeName(app).replace(/[\\/:*?"<>|]/g, '').trim() || 'Villa'}.png`;
+  link.download = `${homeName(app).replace(/[\\/:*?"<>|]/g, '').trim() || app.house.name}.png`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   say('Picture saved to your downloads.');
-}
-
-function hasOwnDesign() {
-  try { return localStorage.getItem(SAVED) !== null; } catch { return false; }
 }
 
 // Turns the design being visited into the visitor's own, saved in this browser.
@@ -61,7 +55,7 @@ function adopt(app) {
 function initVisiting(app) {
   const dialog = $('replace-dialog');
   initDialog(dialog);
-  $('make-mine').addEventListener('click', () => (hasOwnDesign() ? dialog.showModal() : adopt(app)));
+  $('make-mine').addEventListener('click', () => (app.design.hasSaved() ? dialog.showModal() : adopt(app)));
   $('replace-cancel').addEventListener('click', () => dialog.close());
   $('replace-confirm').addEventListener('click', () => {
     dialog.close();
@@ -103,9 +97,8 @@ export function initShare(app) {
   $('save-picture').addEventListener('click', () => savePicture(app));
 
   return () => {
-    const name = app.design.state.name;
-    $('home-name').textContent = name || 'Villa';
-    document.title = name ? `${name} in 3D` : 'Villa in 3D';
+    $('home-name').textContent = homeName(app);
+    document.title = `${homeName(app)} in 3D`;
     $('visiting').hidden = !app.sharedName;
     $('visiting-name').textContent = app.sharedName ?? '';
   };

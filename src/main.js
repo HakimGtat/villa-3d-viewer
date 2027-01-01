@@ -1,19 +1,14 @@
 // Start-up: load the data, restore the design, then open the house.
 //
-// Address options: `#d=...` opens a shared design, `?fresh` ignores and never
+// Address options: `?house=...` opens another house, `#d=...` opens a shared design, `?fresh` ignores and never
 // touches the design saved in this browser (useful for testing).
 import { App } from './app.js';
 import { CATALOG } from './catalog.js';
 import { Design, decodeDesign } from './design.js';
+import { chosenHouse, loadHouse } from './houses.js';
 import { FLOORS, PAINTS, STYLES } from './materials.js';
 import { showError } from './ui/error.js';
 import { initUI } from './ui/index.js';
-
-async function loadHouse() {
-  const answer = await fetch('data/house.json');
-  if (!answer.ok) throw new Error('The house plan could not be loaded. Check your connection and try again.');
-  return answer.json();
-}
 
 // Returns the design to show, and the name of the shared one if a link was opened.
 async function openDesign(house) {
@@ -37,7 +32,7 @@ async function openDesign(house) {
 }
 
 async function start() {
-  const house = await loadHouse();
+  const house = await loadHouse(chosenHouse());
   const { design, sharedName } = await openDesign(house);
   const app = new App(house, design, document.getElementById('stage'));
   app.sharedName = sharedName;

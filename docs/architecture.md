@@ -12,6 +12,7 @@ page controls (src/ui/) ──calls──▶ App / Design / Editor / Tour
 
 | File | Job |
 | --- | --- |
+| `src/houses.js` | The houses the page can open, and which one the address asks for. See [new-house.md](new-house.md) |
 | `src/main.js` | Start-up: load data, restore or open a shared design, start the app |
 | `src/app.js` | `App`: view state, input routing, doors, room info, navigation. No page elements. |
 | `src/design.js` | `Design`: the state, undo, saving, share links |
@@ -21,8 +22,8 @@ page controls (src/ui/) ──calls──▶ App / Design / Editor / Tour
 | `src/furniture/` | How each piece is made: one file per family, plus `kit.js` (building blocks), `models.js` (GLB files), `surfaces.js` (materials) |
 | `src/furnish.js` | Keeps furniture meshes in step with the design |
 | `src/materials.js` | `FLOORS`, `PAINTS`, `STYLES`, `Materials` |
-| `src/building.js` | Floors, labels and the shell, from `data/house.json` |
-| `src/exterior.js` | The architect's outside, from `outside` in `data/house.json`: plaster blocks, window panels, canopy, terrace, steps, lamps and lines of light |
+| `src/building.js` | Floors, labels and the shell, from the house's data file |
+| `src/exterior.js` | The outside, from `outside` in the house's data file: plaster blocks, window panels, canopies, terrace, steps, lamps and lines of light |
 | `src/wet.js` | The wet street and paving, which mirror the house in the view from outside |
 | `src/walls.js`, `src/batch.js` | Wall pieces with each room's own paint; merging many boxes into few meshes |
 | `src/environment.js`, `src/sky.js` | `Environment`: sun, moon, sky photos, reflections and exposure for a given hour |
@@ -35,7 +36,7 @@ page controls (src/ui/) ──calls──▶ App / Design / Editor / Tour
 | `src/engine.js` | `Engine`: renderer, post-processing, `snapshot()` |
 | `src/controls.js` | `Views`: orbit, walking, camera moves, `walkTo` |
 | `src/pathfinding.js`, `src/joystick.js` | Finding a way round furniture; the touch walking pad |
-| `src/tour.js` | `Tour`: the guided walk |
+| `src/tour.js` | `Tour`: the guided walk. Its rooms and texts are `tour` in the house's data file |
 | `src/doors.js`, `src/measure.js`, `src/validate.js` | Doors, measuring, layout check |
 | `src/ui/` | Every page control. Starts at `index.js`, `initUI(app)`. |
 
@@ -92,8 +93,8 @@ These are made on the owner's computer with Blender, not in the browser. Blender
 
 | File | Job |
 | --- | --- |
-| `shell.js` | Opens the page and writes the house, exactly as it looks from outside, to `.blender/shell.json` |
-| `outside.py` | The outside pictures: that house with rough plaster, grass, planting, lamps and sky. Uses only files from this repository |
+| `shell.js` | Opens the page and writes a house, exactly as it looks, to `.blender/shell-<house>.json` |
+| `outside.py` | Pictures of any house: the outside with rough plaster, grass, planting, lamps and sky, and with `--room` its rooms. Cameras are `pictures` in the house's data file. Uses only files from this repository |
 | `villa.py` | The older outside design, with split stone and cedar. No picture on the site comes from it now |
 | `kit.py` | Building blocks for `villa.py`: solids, materials, lights, plants |
 | `fetch.py` | Downloads the full-detail plants, surfaces and skies for `villa.py` (CC0, Poly Haven) |
@@ -106,8 +107,8 @@ These are made on the owner's computer with Blender, not in the browser. Blender
 | `export.js`, `receive.py` | Send the web page's furniture to `.blender/furniture.glb`. Only the older room views in `villa.py` used it; the current pictures don't |
 | `thumbs.py` | Makes the small pictures in `renders/thumbs/` |
 
-Walls, doors and windows sit where the drawing has them. The outside pictures show the page's own house and furniture, so run `shell.js` again after a change. The black and white interiors are written in `rooms.py`; their furniture is made for the pictures. The ceiling height and the windows come from `data/house.json`.
+Walls, doors and windows sit where the drawing has them. The outside pictures show the page's own house and furniture, so run `shell.js` again after a change. The villa's black and white interiors are written in `rooms.py`; their furniture is made for the pictures. The ceiling height and the windows come from `data/house.json`.
 
 `docs/picture-brief.md` says what makes such a picture look like a photo, with sources, and gives each room its colours, furniture and camera. Read it before making new ones.
 
-`outside.py --view front|corner|porch|terrace|garden --time day|sunset|night` makes one outside picture (with the full trees that `room_fetch.py` downloads, or lighter ones without them), and `rooms.py --room <room> --samples 1024 --out renders/<room>-day.jpg` one room. Both also run with plain Python after `pip install bpy OpenImageIO`; a computer with 16 GB of memory can make one room at a time. The full commands are at the top of each file. Run `thumbs.py` afterwards, then check that the texts in `views.js` still match. `renders.html` shows them, with `src/renders/main.js` (the tour) and `src/renders/views.js` (the list). It shares only styles with the villa. `tools/sky.py`, `tools/trees.py`, `tools/surfaces.py` and `tools/weave.py` make the sky photos, the light trees, some of the surfaces and the wicker of the web page.
+`outside.py --house villa --view front|corner|porch|terrace|garden --time day|sunset|night` makes one outside picture (with the full trees that `room_fetch.py` downloads, or lighter ones without them), and `rooms.py --room <room> --samples 1024 --out renders/<room>-day.jpg` one room. Both also run with plain Python after `pip install bpy OpenImageIO`; a computer with 16 GB of memory can make one room at a time. The full commands are at the top of each file. Run `thumbs.py` afterwards, then check that the texts in `views.js` still match. `renders.html` shows them, with `src/renders/main.js` (the tour) and `src/renders/views.js` (the list). It shares only styles with the villa. `tools/sky.py`, `tools/trees.py`, `tools/surfaces.py` and `tools/weave.py` make the sky photos, the light trees, some of the surfaces and the wicker of the web page.

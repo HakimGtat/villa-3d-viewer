@@ -75,8 +75,13 @@ function hiddenBy({ type, rect }, o) {
 }
 
 export function validate(floor, built, site, params) {
+  return [...blockedRooms(floor, built, site).map(name => `${name}: not reachable with 0.6 m clear width`), ...crowding(floor, built, params)];
+}
+
+// Everything that stands in the way of a door, a window, a wall or another piece.
+export function crowding(floor, built, params) {
   const items = built.footprints.filter(inTheWay);
-  const problems = blockedRooms(floor, built, site).map(name => `${name}: not reachable with 0.6 m clear width`);
+  const problems = [];
 
   for (const wall of floor.walls) {
     for (const o of openingsOf(wall)) {

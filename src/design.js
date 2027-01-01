@@ -2,8 +2,9 @@
 // source of truth. Views never edit meshes directly; they change the design and
 // redraw when it says it changed. It also handles undo, saving and share links.
 
-const KEY = 'villa.design';
-const OLD_KEY = 'villa.settings';
+// Where this browser keeps the visitor's own design of a house.
+const keyOf = house => `${house.id}.design`;
+const OLD_KEY = 'villa.settings'; // from before there were other houses
 const HISTORY = 80;
 const MAX_ITEMS = 300;
 const NAME_LENGTH = 40;
@@ -185,6 +186,7 @@ export class Design extends EventTarget {
     const windowHead = Math.min(v.windowHead, top);
     return {
       ceiling: v.ceiling,
+      drawnCeiling: this.house.defaults.ceiling,
       doorHead: Math.min(v.doorHead, top),
       windowHead,
       windowSill: Math.min(v.windowSill, windowHead - 0.3),
@@ -270,21 +272,26 @@ export class Design extends EventTarget {
   save() {
     if (!this.persist) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify(this.pack()));
+      localStorage.setItem(keyOf(this.house), JSON.stringify(this.pack()));
     } catch {
       // Storage can be blocked; the design then lasts for this visit only.
     }
+  }
+
+  hasSaved() {
+    try { return localStorage.getItem(keyOf(this.house)) !== null; } catch { return false; }
   }
 
   // Returns true if an earlier design was found.
   restore() {
     if (!this.persist) return false;
     try {
-      const saved = this.unpack(JSON.parse(localStorage.getItem(KEY)));
+      const saved = this.unpack(JSON.parse(localStorage.getItem(keyOf(this.house))));
       if (saved) {
         this.state = saved;
         return true;
       }
+      if (this.house.id !== 'villa') return false;
       const old = JSON.parse(localStorage.getItem(OLD_KEY));
       if (!isObject(old)) return false;
       this.state = this.unpack({ v: 1, h: old.values, r: old.removed });

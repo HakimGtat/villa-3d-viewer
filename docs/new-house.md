@@ -1,0 +1,57 @@
+# Adding another house
+
+A new house is one traced floor plan. A script furnishes it, draws its outside, writes its tour and places its picture cameras. The farmhouse (`?house=farmhouse`) was made this way; the villa's own file, `data/house.json`, is written by hand and the script never touches it.
+
+1. **Trace the plan** in `tools/house/plans/<id>.json` (see below).
+2. **Build it:** `node tools/house/build.mjs <id>` writes `data/<id>.json`. It stops with a message if a room is open to the outside, if two rooms run into each other, or if the layout breaks a rule of the page's layout check.
+3. **List it** in `src/houses.js`.
+4. **Compare it with the drawing:** open `http://localhost:8000/?fresh&house=<id>` and use **View > Architect's drawing**. `app.validate()` must return `[]`.
+5. **Make pictures:**
+
+```bash
+node tools/render/shell.js <id>
+python tools/render/outside.py --house <id> --view front --time day --samples 20 --width 720   # a quick look first
+python tools/render/outside.py --house <id> --room "Kitchen" --time day
+```
+
+`--view` is `front`, `corner`, `side`, `porch` or `garden`. `--room` is any room the tour visits. Run one at a time: two can fill 16 GB of memory.
+
+The repository and the site are public. Use a drawing only if its licence allows that, note the source in `source`, and keep names, addresses and phone numbers out of the picture of the plan.
+
+## Tracing a plan
+
+Count in the drawing's own unit, from its own corner, with x to the right and y up. The street is below the drawing, at low y; turn a plan round if its front door looks elsewhere. `tools/house/plans/farmhouse.json` is a full example.
+
+| Field | Meaning |
+| --- | --- |
+| `name`, `about`, `source` | The name in the page, the welcome text, and where the drawing is from |
+| `unit` | Metres in one unit of the drawing |
+| `site`, `origin` | The plot in metres, and where the drawing's corner lies on it. Leave about 7 m to the street |
+| `ground` | The height of the garden, counted from the floor indoors |
+| `defaults` | Heights in metres, as in `data/house.json` |
+| `drawing` | The picture of the plan, and what it covers: `[left, right, bottom, top]` in units |
+| `walls` | The middle line: `x` or `y`, `from`, `to`. `outer` walls are 20 cm thick, others 10 cm, or give `thick` in metres. `open` is as in `data/house.json`. One door has `front` |
+| `dividers` | Lines without a wall where an open space changes its name |
+| `rooms` | `label` or `name`, `use`, and one point inside, `at`. `tall` raises the roof over it, in metres |
+| `porches` | Covered places outside, `[x0, x1, y0, y1]` between the middle lines of the walls |
+
+`use` is `living`, `dining`, `kitchen`, `bedroom`, `bath`, `utility`, `hall` or `store`. Other rooms stay empty.
+
+## How it works
+
+| File in `tools/house/` | Job |
+| --- | --- |
+| `plan.mjs` | Lines to walls, and points to rooms: each room fills the space up to the walls round it |
+| `recipes.mjs` | What goes into each kind of room, the best set first |
+| `arrange.mjs` | Tries each set along every wall and keeps the best place that breaks no rule |
+| `rules.mjs` | Loads the page's own layout check, so both always agree |
+| `outside.mjs` | Roofs, porch slabs, steps, path, planting and cameras |
+| `tour.mjs` | What the tour says |
+
+To change a house, change its traced plan or the recipes and build it again. Changes made by hand in `data/<id>.json` are lost. Building again can move furniture, and a piece's place is part of its id, so once people have shared links to a house, its old links lose what they did to the pieces that moved.
+
+## What it does not do
+
+- It does not read a PDF or a photo of a plan. Somebody has to trace it.
+- It knows one storey and walls at right angles.
+- The villa's six room pictures have furniture modelled for them in `rooms.py`. Rooms of other houses show the page's own furniture, which is simpler.
