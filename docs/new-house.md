@@ -42,11 +42,13 @@ Count in the drawing's own unit, from its own corner, with x to the right and y 
 | File in `tools/house/` | Job |
 | --- | --- |
 | `plan.mjs` | Lines to walls, and points to rooms: each room fills the space up to the walls round it |
-| `recipes.mjs` | What goes into each kind of room, the best set first |
-| `arrange.mjs` | Tries each set along every wall and keeps the best place that breaks no rule |
+| `recipes.mjs` | What goes into each kind of room, the best set first, and the spacing rules |
+| `arrange.mjs` | Tries each set along every wall and keeps the best place that breaks no rule and leaves room to walk |
 | `rules.mjs` | Loads the page's own layout check, so both always agree |
 | `outside.mjs` | Roofs, porch slabs, steps, path, planting and cameras |
 | `tour.mjs` | What the tour says |
+
+Rooms are kept open on purpose. `SPACE` in `recipes.mjs` holds the distances designers work with: a 90 cm walkway between all the doors of a room, 45 cm from sofa to table, at least 60 cm beside a bed and 107 cm in front of kitchen worktops. `FILL` is the most of each kind of room's floor that furniture may cover. Where a plan has a narrower spot of its own, the walkway is as wide as the empty room allows.
 
 To change a house, change its traced plan or the recipes and build it again. Changes made by hand in `data/<id>.json` are lost. Building again can move furniture, and a piece's place is part of its id, so once people have shared links to a house, its old links lose what they did to the pieces that moved.
 
