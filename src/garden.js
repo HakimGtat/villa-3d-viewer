@@ -8,19 +8,12 @@ import { addLines } from './exterior.js';
 import { addLampLight } from './lamps.js';
 import { plotWall, stuccoOn, texturedMaterial } from './materials.js';
 import { Mirror } from './wet.js';
-import { LAWN, Landscape } from './landscape.js';
+import { Landscape } from './landscape.js';
 import { Lawn } from './lawn.js';
 
 const GAP = 0.05; // metres kept free between a plant's leaves and the edge of its bed
 const SPRAYS = matchMedia('(pointer: coarse)').matches ? 40 : 90; // on each cypress
 const FADE_SPEED = 3; // full fades per second
-
-// Plan x, y, height in metres. Every trunk is outside the lot, so none stands in a room.
-// The trees further away are in src/landscape.js.
-const TREES = [[-6.5, -12.6, 6.4], [21.5, -12.8, 6.6], [-11, 34, 7.2], [30, 24, 7], [17.5, 33.8, 6.6], [5, 33, 6]];
-
-// Low planting: rectangles x0, x1, y0, y1.
-const BEDS = [[5.2, 13.3, 23.35, 24.3], [18.4, 19.15, 3.2, 9.4], [0.25, 0.95, 18.6, 25.3]];
 
 // Kinds of plant for the beds: the height range they grow to, how often they appear and
 // how far they spread from the stem, as a share of their width.
@@ -265,19 +258,22 @@ export class Garden {
     this.group.position.y = this.ground;
     this.backdrop = new THREE.Color('#6f7a55'); // the ground below the horizon, should any show
     scene.add(this.group);
-    const { width, depth } = house.site;
     // The house as a box, to tell which trees stand in front of it.
-    this.house = new THREE.Box3(new THREE.Vector3(3, 0, -depth), new THREE.Vector3(width, 2.6, -2));
+    this.house = new THREE.Box3();
+    for (const { r: [x0, x1, y0, y1] } of house.floors[0].walls) {
+      this.house.expandByPoint(new THREE.Vector3(x0, 0, -y1)).expandByPoint(new THREE.Vector3(x1, 2.6, -y0));
+    }
     this.trees = [];
     this.landscape = new Landscape(this.group, house);
     if (outside) {
-      this.addWalls(outside);
-      addBeds(this.group, BEDS, { gap: 0.36, scale: 1, balls: 0.12 });
-      this.addPlanter(outside);
-      addCypresses(this.group, outside.cypresses);
-      this.addLawn(outside, width);
+      if (outside.lotWalls) this.addWalls(outside, house.site);
+      addBeds(this.group, outside.beds ?? [], { gap: 0.36, scale: 1, balls: 0.12 });
+      if (outside.planter) this.addPlanter(outside);
+      if (outside.cypresses) addCypresses(this.group, outside.cypresses);
+      this.addLawn(outside);
     }
-    this.addTrees();
+    // The trees further away are in src/landscape.js.
+    this.addTrees(outside?.trees ?? []);
     this.water = new Mirror(this.ground - 0.02);
   }
 
@@ -287,12 +283,13 @@ export class Garden {
     if (on) this.water.draw(renderer, scene, camera, this.group.children.filter(o => o.userData.land));
   }
 
-  addLawn({ blocks, floors, steps, paving, lotWalls, planter }, width) {
+  // Nothing grows under the house, on paving, or on what is listed as `bare`.
+  addLawn({ blocks, floors = [], steps = [], paving = [], lotWalls, beds = [], planter, bare: kept = [] }) {
     const wider = ([x0, x1, y0, y1], by = 0.02) => [x0 - by, x1 + by, y0 - by, y1 + by];
-    const bare = [...blocks.flatMap(b => b.rects), ...floors, ...steps.map(s => s.r), ...paving, ...lotWalls.rects, ...BEDS, planter.r].map(r => wider(r));
-    // Nothing grows on the paved front yard.
-    bare.push([0, width, LAWN.y0, 10.8]);
-    this.lawn = new Lawn(this.group, [LAWN.x0, LAWN.x1, LAWN.y0, LAWN.y1], bare, makeRandom(17));
+    const bare = [...blocks.flatMap(b => b.rects), ...floors, ...steps.map(s => s.r), ...paving, ...(lotWalls?.rects ?? []), ...beds, ...(planter ? [planter.r] : [])].map(r => wider(r));
+    bare.push(...kept);
+    const { x0, x1, y0, y1 } = this.landscape.lawn;
+    this.lawn = new Lawn(this.group, [x0, x1, y0, y1], bare, makeRandom(17));
   }
 
   // Blades of grass around a visitor in the garden.
@@ -315,7 +312,7 @@ export class Garden {
   setHaze(color) { this.landscape.setHaze(color); }
 
   // The walls round the plot. Seen from outside, the ones in front of the house step aside.
-  addWalls({ lotWalls: { height, rects }, lines, ground }) {
+  addWalls({ lotWalls: { height, rects }, lines = [], ground }, site) {
     stuccoOn(plotWall);
     const cap = new THREE.MeshStandardMaterial({ color: '#55534f', roughness: 0.55, metalness: 0.3 });
     this.walls = rects.map(([x0, x1, y0, y1]) => {
@@ -330,17 +327,18 @@ export class Garden {
       if (lit.length) addLines(wall, lit.map(([x, y, h0, h1]) => [x, y, h0 - ground, h1 - ground]));
       const alongX = x1 - x0 > y1 - y0;
       // Which side of it is the street or a neighbour.
-      const out = alongX ? [0, (y0 + y1) / 2 > 12 ? 1 : -1] : [(x0 + x1) / 2 > 9 ? 1 : -1, 0];
+      const out = alongX ? [0, (y0 + y1) / 2 > site.depth / 2 ? 1 : -1] : [(x0 + x1) / 2 > site.width / 2 ? 1 : -1, 0];
       return { wall, x: (x0 + x1) / 2, y: (y0 + y1) / 2, out };
     });
   }
 
-  async addTrees() {
+  // Each tree as [x, y, height], standing outside the plot, so none is in a room.
+  async addTrees(spots) {
     try {
       const parts = await loadPlant('tree');
       const random = makeRandom(7);
-      this.shown = new THREE.InstancedBufferAttribute(new Float32Array(TREES.length).fill(1), 1);
-      const trees = TREES.map(([x, y, tall]) => ({ x, y, h: -0.05, size: [tall, tall, tall], turn: random() * 6.28 }));
+      this.shown = new THREE.InstancedBufferAttribute(new Float32Array(spots.length).fill(1), 1);
+      const trees = spots.map(([x, y, tall]) => ({ x, y, h: -0.05, size: [tall, tall, tall], turn: random() * 6.28 }));
       const wood = new THREE.MeshStandardMaterial({ color: '#8d8276', roughness: 1, vertexColors: true });
       const materials = { leaves: withShader(leafMaterial('tree-leaves', '#f2f4d2'), treeLeaves), wood: withShader(wood, treeWood) };
       for (const [name, geometry] of Object.entries(parts)) {

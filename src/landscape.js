@@ -37,9 +37,8 @@ function addHaze(shader) {
 
 // One small photo of grass repeats visibly over a big field. Mixing it with larger, turned
 // copies of itself hides the pattern. Near the house the lawn is kept short and even.
-export const LAWN = { x0: -14, x1: 33, y0: 0, y1: 38 };
-function paintLand() {
-  const wall = LAWN;
+export const lawnOf = ({ width, depth }) => ({ x0: -14, x1: width + 13.6, y0: 0, y1: depth + 12.4 });
+function paintLand(wall) {
   return shader => {
     addLampLight(shader);
     addHaze(shader);
@@ -70,7 +69,9 @@ const GRASS_SIZE = 2.3;
 const hazyLeaves = base => shader => { base(shader); addHaze(shader); };
 
 export class Landscape {
-  constructor(group, { site }) {
+  constructor(group, { site, floors }) {
+    this.lawn = lawnOf(site);
+    this.crossing = floors[0].outside?.crossing;
     this.group = group;
     this.middle = { x: site.width / 2, y: site.depth / 2 };
     this.near = [];
@@ -109,7 +110,7 @@ export class Landscape {
     }
     geometry.computeVertexNormals();
     const material = texturedMaterial({ folder: 'grass', color: '#6f7658', scale: GRASS_SIZE, rough: 1, tint: '#b4bd9c' });
-    const land = new THREE.Mesh(geometry, withShader(material, paintLand()));
+    const land = new THREE.Mesh(geometry, withShader(material, paintLand(this.lawn)));
     land.rotation.x = -Math.PI / 2;
     land.receiveShadow = true;
     land.raycast = () => {};
@@ -141,16 +142,16 @@ export class Landscape {
     const dashes = [];
     for (let x = -80; x < 100; x += 6) dashes.push({ x, y: (y0 + y1) / 2, h: -0.034, size: [2.4, 0.006, 0.11] });
     // The crossing in front of the entrance.
-    for (let y = y0 + 0.5; y < y1 - 0.3; y += 0.95) dashes.push({ x: 13.2, y, h: -0.034, size: [4, 0.006, 0.48] });
+    if (this.crossing !== undefined) for (let y = y0 + 0.5; y < y1 - 0.3; y += 0.95) dashes.push({ x: this.crossing, y, h: -0.034, size: [4, 0.006, 0.48] });
     this.group.add(copies(new THREE.BoxGeometry(), paint, dashes, { shadow: false }));
   }
 
   // Clipped hedges around the plots next door and across the street.
   async addHedges() {
-    const { x0, x1, y1 } = LAWN;
+    const { x0, x1, y1 } = this.lawn;
     const far = STREET.y0 - STREET.pavement - 0.9;
     const lines = [
-      [-46, -12, far, far], [32, 66, far, far], // open where people stand to look at the house
+      [x0 - 32, x0 + 2, far, far], [x1 - 1, x1 + 33, far, far], // open where people stand to look at the house
       [x0 - 20, x0 - 2, 1.2, 1.2], [x1 + 2, x1 + 20, 1.2, 1.2],
       [x0 - 2, x0 - 2, 1.2, y1 + 3], [x1 + 2, x1 + 2, 1.2, y1 + 3], [x0 - 2, x1 + 2, y1 + 3, y1 + 3],
     ];
@@ -208,7 +209,7 @@ export class Landscape {
       };
     };
     // No trees on the street, nor across it where people stand to look at the house.
-    const inTheWay = ({ x, y }) => (y > STREET.y0 - 4 && y < STREET.y1 + 4) || (y < STREET.y0 && y > -62 && x > -18 && x < 30);
+    const inTheWay = ({ x, y }) => (y > STREET.y0 - 4 && y < STREET.y1 + 4) || (y < STREET.y0 && y > -62 && x > this.lawn.x0 - 4 && x < this.lawn.x1 - 3);
     const fill = (count, from, to, low, high, room) => {
       const list = [];
       for (let tries = 0; list.length < count && tries < count * 40; tries++) {

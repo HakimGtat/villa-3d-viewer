@@ -1,7 +1,7 @@
 // The outside of the house as the architect drew it: white plaster blocks of different
 // heights, window niches with beige panels and dark frames, a canopy over the entrance, a
-// terrace with steps, wall lamps and lines of light. All sizes are in `outside` in
-// data/house.json, measured on the elevation drawings. Heights count from the floor indoors.
+// terrace with steps, wall lamps and lines of light. All sizes are in `outside` in the
+// house's data file. Every part is optional but `ground` and `blocks`. Heights count from the floor indoors.
 import * as THREE from '../vendor/three/three.module.js';
 import { Batch } from './batch.js';
 import { fadeWithLamps, shineAtNight } from './lamps.js';
@@ -18,9 +18,9 @@ const LAMP_HEIGHT = 1.6;
 const near = (a, b) => Math.abs(a - b) < 0.01;
 const holds = ([x0, x1, y0, y1], x, y) => x > x0 && x < x1 && y > y0 && y < y1;
 
-// Whether the entrance has its own canopy, which then takes the place of a ceiling.
+// Whether a place has its own canopy, which then takes the place of a ceiling.
 export const underCanopy = (floor, [x0, x1, y0, y1]) =>
-  !!floor.outside?.canopy.rects.some(r => holds(r, (x0 + x1) / 2, (y0 + y1) / 2));
+  !!floor.outside?.canopies?.some(c => c.rects.some(r => holds(r, (x0 + x1) / 2, (y0 + y1) / 2)));
 
 // One shape out of many overlapping rectangles: its parts and its rim.
 function outline(rects) {
@@ -128,14 +128,14 @@ class Outside {
   constructor(floor, params, height, mats, b) {
     Object.assign(this, { floor, params, height, mats, b, plan: floor.outside });
     this.ground = this.plan.ground - FOOT;
-    this.shift = params.ceiling - 3.2; // the drawing's ceiling; everything above moves with it
+    this.shift = params.ceiling - params.drawnCeiling; // everything above the ceiling moves with it
     this.low = new Batch(); // stays when the roof is off
     this.high = new Batch();
     this.lights = new THREE.Group();
     this.highLights = new THREE.Group();
   }
 
-  up(h) { return h > 2.9 ? h + this.shift : h; }
+  up(h) { return h > this.params.drawnCeiling - 0.3 ? h + this.shift : h; }
 
   // A solid from h0 to h1. The bit above the ceiling comes off with the roof.
   put(material, r, h0, h1) {
@@ -202,7 +202,7 @@ class Outside {
 
   // The parts that stand out from the walls, each with a niche for its window.
   boxes() {
-    for (const { r, top: drawn, material = 'outside', niche, back } of this.plan.boxes) {
+    for (const { r, top: drawn, material = 'outside', niche, back } of this.plan.boxes ?? []) {
       const top = this.up(drawn);
       const alongX = r[1] - r[0] > r[3] - r[2];
       const [a0, a1, c0, c1] = alongX ? r : [r[2], r[3], r[0], r[1]];
@@ -212,7 +212,7 @@ class Outside {
       part(to, a1, this.ground, top);
       part(from, to, this.ground, low);
       part(from, to, high, top);
-      this.cope(alongX ? r : r, top);
+      this.cope(r, top);
       // The wall behind it: whichever side touches the house.
       const behind = this.floor.walls.some(w => wallFrame(w).alongX === alongX && wallFrame(w).c.some(c => near(c, c1))) ? [c1, -1, c0] : [c0, 1, c1];
       this.plate(this.mats[back === 'beige' ? 'beige' : 'outside'], alongX, behind[0], behind[1], [from, to, low, high]);
@@ -252,31 +252,43 @@ class Outside {
   }
 
   panels() {
-    for (const { x, face, from, to, low, high } of this.plan.panels) {
+    for (const { x, y, face, from, to, low, high } of this.plan.panels ?? []) {
+      const alongX = y !== undefined;
+      const at = alongX ? y : x;
       const span = [from, to, low, this.up(high)];
-      this.plate(this.mats.beige, false, x, face, span);
-      this.edge(false, x, face, span);
-      this.surround(false, x, face, from, to);
+      this.plate(this.mats.beige, alongX, at, face, span);
+      this.edge(alongX, at, face, span);
+      this.surround(alongX, at, face, from, to);
     }
-    for (const [from, to, y, face] of this.plan.surrounds) this.surround(true, y, face, from, to);
-    for (const [x0, x1, y0, y1, face] of this.plan.beigeWalls) {
+    for (const [from, to, y, face] of this.plan.surrounds ?? []) this.surround(true, y, face, from, to);
+    for (const [x0, x1, y0, y1, face] of this.plan.beigeWalls ?? []) {
       const alongX = near(y0, y1);
-      this.plate(this.mats.beige, alongX, alongX ? y0 : x0, face, alongX ? [x0, x1, this.ground, this.up(3.6)] : [y0, y1 + PLATE, this.ground, this.up(3.6)]);
+      const top = this.up(this.plan.crown.low);
+      this.plate(this.mats.beige, alongX, alongX ? y0 : x0, face, alongX ? [x0, x1, this.ground, top] : [y0, y1 + PLATE, this.ground, top]);
     }
   }
 
-  // The slab over the entrance, and the raised edge round the corner of the master bedroom.
-  overhangs() {
-    const { canopy, crown } = this.plan;
-    const [low, high] = [this.up(canopy.low), this.up(canopy.high)];
-    for (const r of canopy.rects) this.high.box(this.mats.outside, r, low, high);
-    this.cope(canopy.rects[0], high);
-    const spot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 24), stripMaterial());
-    for (const x of [9.75, 10.6, 12.2]) {
-      const one = spot.clone();
-      one.position.set(x, low - 0.004, -4.35);
-      this.highLights.add(one);
+  // Slabs over the entrance and the porches, on posts where they need them, with small
+  // lights underneath.
+  canopies() {
+    for (const { rects, low: drawnLow, high: drawnHigh, spots = [], posts = [] } of this.plan.canopies ?? []) {
+      const [low, high] = [this.up(drawnLow), this.up(drawnHigh)];
+      for (const r of rects) this.high.box(this.mats.outside, r, low, high);
+      this.cope(rects[0], high);
+      for (const [x, y, size = 0.1] of posts) this.high.box(this.mats.edge, [x - size / 2, x + size / 2, y - size / 2, y + size / 2], this.ground, low);
+      const spot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 24), stripMaterial());
+      for (const [x, y] of spots) {
+        const one = spot.clone();
+        one.position.set(x, low - 0.004, -y);
+        this.highLights.add(one);
+      }
     }
+  }
+
+  // The raised edge round a corner, as [west side, north side], with a line of light under it.
+  crown() {
+    const { crown } = this.plan;
+    if (!crown) return;
     for (const r of crown.rects) {
       this.high.box(this.mats.outside, r, this.up(crown.low), this.up(crown.high));
       this.cope(r, this.up(crown.high));
@@ -286,13 +298,13 @@ class Outside {
     this.high.box(stripMaterial(), [west[0] + 0.03, west[0] + 0.055, west[2], north[3] - 0.03], line - 0.02, line);
     this.high.box(stripMaterial(), [north[0] + 0.03, north[1], north[3] - 0.055, north[3] - 0.03], line - 0.02, line);
     const glow = lightMaterial('wash', 1.3, wash);
-    lightSheet(this.highLights, glow, west[1] - PLATE, (west[2] + 23) / 2, [-1, 0], line - 0.95, 23 - west[2], 1.9);
-    lightSheet(this.highLights, glow, (4.9 + north[1]) / 2, north[2] + PLATE, [0, 1], line - 0.95, north[1] - 4.9, 1.9);
+    lightSheet(this.highLights, glow, west[1] - PLATE, (west[2] + north[2]) / 2, [-1, 0], line - 0.95, north[2] - west[2], 1.9);
+    lightSheet(this.highLights, glow, (west[1] + north[1]) / 2, north[2] + PLATE, [0, 1], line - 0.95, north[1] - west[1], 1.9);
   }
 
   lamps() {
     const glow = lightMaterial('beam', 3.4, beam);
-    for (const [x, y, fx, fy] of this.plan.lamps) {
+    for (const [x, y, fx, fy] of this.plan.lamps ?? []) {
       for (const side of [-0.065, 0.065]) {
         const body = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.17, 20), this.mats.edge);
         body.position.set(x + fx * 0.075 + (fy ? side : 0), LAMP_HEIGHT, -(y + fy * 0.075 + (fx ? side : 0)));
@@ -304,15 +316,19 @@ class Outside {
     }
   }
 
+  planter({ r, top }) {
+    this.low.box(this.mats.outside, r, this.ground, top);
+    this.low.level(this.mats.ground, [r[0] + 0.04, r[1] - 0.04, r[2] + 0.04, r[3] - 0.04], top + 0.002, 1);
+  }
+
   build() {
     this.blocks();
     this.boxes();
     this.panels();
-    this.overhangs();
+    this.canopies();
+    this.crown();
     this.lamps();
-    const { r, top } = this.plan.planter;
-    this.low.box(this.mats.outside, r, this.ground, top);
-    this.low.level(this.mats.ground, [r[0] + 0.04, r[1] - 0.04, r[2] + 0.04, r[3] - 0.04], top + 0.002, 1);
+    if (this.plan.planter) this.planter(this.plan.planter);
     this.low.addTo(this.b.walls, { solid: false });
     this.high.addTo(this.b.roof, { solid: false });
     this.b.walls.add(this.lights);
@@ -328,7 +344,7 @@ export function addExterior(floor, params, height, mats, b) {
 // The raised floors and steps outside, which stay whatever else changes.
 export function addTerraces(floor, mats, group) {
   if (!floor.outside) return;
-  const { floors, steps, ground } = floor.outside;
+  const { floors = [], steps = [], paving = [], ground } = floor.outside;
   const batch = new Batch();
   for (const [x0, x1, y0, y1, h] of floors) {
     batch.box(mats.outside, [x0, x1, y0, y1], ground - FOOT, h - 0.03);
@@ -339,11 +355,11 @@ export function addTerraces(floor, mats, group) {
     // The tread reaches over the riser a little, which draws a shadow line.
     batch.box(mats.step, [r[0], r[1], r[2] - 0.02, r[3] + 0.02], top - 0.03, top);
   }
-  for (const r of floor.outside.paving) batch.level(mats.paving, r, ground + 0.012, 1);
+  for (const r of paving) batch.level(mats.paving, r, ground + 0.012, 1);
   batch.addTo(group);
 }
 
 // How high the floor is at a plan point: 0 indoors, lower on the steps of the porch.
 export function floorLevel(floor, x, y) {
-  return floor.outside?.floors.find(r => holds(r, x, y))?.[4] ?? 0;
+  return floor.outside?.floors?.find(r => holds(r, x, y))?.[4] ?? 0;
 }

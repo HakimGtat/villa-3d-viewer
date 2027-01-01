@@ -7,6 +7,7 @@ const KEY = 'villa.welcomed';
 export function initWelcome(app) {
   const box = $('welcome');
   if (recall(KEY)) return;
+  if (app.house.about) $('welcome-about').textContent = app.house.about;
   if (app.sharedName) $('welcome-title').textContent = `Welcome to ${app.sharedName}`;
 
   const leave = mode => {

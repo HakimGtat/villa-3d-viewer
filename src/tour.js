@@ -1,6 +1,7 @@
 // The guided tour: a look from above, a walk through the best rooms, and a last look.
 //
-// Where to stand and what to look at are worked out when the tour starts, from the
+// Which rooms to visit and what to say there is `tour` in the house's data file. Where to
+// stand and what to look at are worked out when the tour starts, from the
 // rooms and the furniture as they are then, so it also works on a rearranged design.
 //
 // `Views` does all the moving. The tour asks it to go somewhere, waits until it has
@@ -19,19 +20,6 @@ const HEADINGS = 24;       // directions tried at each standing point
 
 const roomId = room => room.name ?? room.label;
 const metres = v => v.toFixed(1);
-
-// The rooms in walking order, with what to say in each. Only what the plan shows.
-// `size` is the room's own size line, for example "4.50 × 5.00 m, 22.5 m²".
-const ROOMS = [
-  { room: 'Lobby', atStart: true, title: 'The lobby', text: () => 'Come in! The double front door brings you here, with the gents salon to one side and the central hall straight ahead.' },
-  { room: 'Gents Salon', title: 'Gents salon', text: size => `This is the gents salon, with its own door off the lobby: ${size}.` },
-  { room: 'Women Salon', title: 'Women salon', text: size => `And this is the women salon, through the archway from the central hall. It has windows on two sides: ${size}.` },
-  { room: 'Central Hall', title: 'Central hall', text: () => 'This is the central hall. The planted court beside it is walled in glass, so you can see the greenery as you walk past.' },
-  { room: 'Living Room', title: 'Living and eating', text: (size, area) => `The living room and the eating hall share one open space of ${metres(area)} m², with nothing dividing them.` },
-  { room: 'Kitchen', title: 'Kitchen', text: size => `The kitchen is open to the eating hall, so whoever is cooking can still join in: ${size}.` },
-  { room: 'Master Bedroom', title: 'Master bedroom', text: (size, area) => `The master bedroom is ${metres(area)} m² and has its own bathroom through the inner door.` },
-  { room: 'Bedroom 2', title: 'A bedroom', text: size => `Last stop: the larger of the two other bedrooms, at the far end of the hall. It is ${size}.` },
-];
 
 export class Tour extends EventTarget {
   constructor(app) {
@@ -187,7 +175,7 @@ function planStops(app) {
   const reachable = map.reachable(app.floor.start);
   const free = map.freePoints();
   const blockers = sightBlockers(app);
-  for (const plan of ROOMS) {
+  for (const plan of app.house.tour.stops) {
     const room = rooms.find(r => roomId(r) === plan.room);
     if (!room) continue;
     const { text: size, area } = app.roomInfo(room);
@@ -195,12 +183,12 @@ function planStops(app) {
     // A room whose way in is blocked by furniture is still shown, by hopping there.
     const view = bestView(app, plan, rects, reachable, blockers) ?? bestView(app, plan, rects, free, blockers);
     if (!view) continue; // the room is full, so there is nowhere to stand
-    const text = plan.text(size, area);
+    const text = plan.text.replace('{size}', size).replace('{area}', metres(area));
     stops.push({ title: plan.title, text, within: rects, time: readingTime(text), ...view });
   }
 
   stops.push({
-    overview: true, time: OVERVIEW_TIME, title: 'That was the villa',
+    overview: true, time: OVERVIEW_TIME, title: app.house.tour.end,
     text: 'And that is the whole house again. Walk through it yourself, or start changing things.',
   });
   return stops;

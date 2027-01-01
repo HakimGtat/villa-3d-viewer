@@ -30,6 +30,7 @@ function startTour(app) {
 }
 
 export function initNav(app) {
+  for (const id of ['renders-link', 'welcome-renders']) $(id).hidden = !app.house.renders;
   const buttons = [...$('dock').children];
   for (const b of buttons) b.addEventListener('click', () => goToMode(app, b.dataset.mode));
   return () => {

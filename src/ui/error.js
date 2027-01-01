@@ -6,7 +6,7 @@ const DEFAULT = 'The 3D view could not start. Check your connection and try agai
 export function showError(message = DEFAULT) {
   document.getElementById('error')?.remove();
   const title = document.createElement('h1');
-  title.textContent = 'The villa did not open';
+  title.textContent = 'The house did not open';
   const text = document.createElement('p');
   text.textContent = message;
   const retry = document.createElement('button');
