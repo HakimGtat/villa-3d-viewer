@@ -19,7 +19,7 @@ export const HEIGHTS = [
   { key: 'smallSill', label: 'Small window sill', min: 1.0, max: 2.0 },
 ];
 export const TIME = { min: 5, max: 23, default: 15 };
-export const DEFAULT_STYLE = 'mono';
+export const DEFAULT_STYLE = 'mono'; // for a house that names no `style` of its own
 
 export const roomId = room => room.name ?? room.label;
 
@@ -53,7 +53,7 @@ export class Design extends EventTarget {
   }
 
   blank() {
-    return { name: '', style: DEFAULT_STYLE, time: TIME.default, heights: {}, finishes: {}, items: clone(this.base) };
+    return { name: '', style: this.known.styles.has(this.house.style) ? this.house.style : DEFAULT_STYLE, time: TIME.default, heights: {}, finishes: {}, items: clone(this.base) };
   }
 
   get items() { return this.state.items; }

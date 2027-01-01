@@ -1,8 +1,8 @@
 # Adding another house
 
-A new house is one traced floor plan. A script furnishes it, draws its outside, writes its tour and places its picture cameras. The farmhouse (`?house=farmhouse`) was made this way; the villa's own file, `data/house.json`, is written by hand and the script never touches it.
+A new house is one traced floor plan, which a tool can draft from a PDF. A script furnishes it, draws its outside, writes its tour and places its picture cameras. The farmhouse (`?house=farmhouse`) was made this way; the villa's own file, `data/house.json`, is written by hand and the script never touches it.
 
-1. **Trace the plan** in `tools/house/plans/<id>.json` (see below).
+1. **Trace the plan** in `tools/house/plans/<id>.json` (see below). From a PDF, start with a draft (see "Drafting from a PDF").
 2. **Build it:** `node tools/house/build.mjs <id>` writes `data/<id>.json`. It stops with a message if a room is open to the outside, if two rooms run into each other, or if the layout breaks a rule of the page's layout check.
 3. **List it** in `src/houses.js`.
 4. **Compare it with the drawing:** open `http://localhost:8000/?fresh&house=<id>` and use **View > Architect's drawing**. `app.validate()` must return `[]`.
@@ -18,6 +18,22 @@ python tools/render/outside.py --house <id> --room "Kitchen" --time day
 
 The repository and the site are public. Use a drawing only if its licence allows that, note the source in `source`, and keep names, addresses and phone numbers out of the picture of the plan.
 
+## Drafting from a PDF
+
+```bash
+pip install numpy scipy pillow pdfplumber      # and poppler, for pdftoppm
+python tools/house/draft.py plan.pdf --id cottage --page 2
+```
+
+It writes the traced plan and the picture of the plan, and `.blender/<id>-check.png`, which shows what it understood in colour over the drawing: walls red, doors green, windows blue, archways orange, dividers purple. It also lists what it was not sure of. Look at the picture and go through the list, correct the traced plan by hand, then build. Fill in `source` and `about`, and pick a `style`.
+
+- It knows walls that are filled, hatched or drawn as two lines. The scale comes from the dimensions, and the names of rooms from the text, in English or Arabic.
+- Pass `--turn` if the street does not end up at the bottom, and `--scale` if the dimensions cannot be read.
+- A scan or a photo works less well: save it as a picture, straight and cropped to the plan, and pass `--wide`, the metres across the house. It finds thick dark walls, but no room names, and misses thin walls.
+- It does not see that a glass door is a door and not a window, and it skips furniture, stairs, porches and everything outside the house.
+
+A plan somebody sent in is private. Work on it outside the repository with `--out`, and add it here only when its owner has agreed to that.
+
 ## Tracing a plan
 
 Count in the drawing's own unit, from its own corner, with x to the right and y up. The street is below the drawing, at low y; turn a plan round if its front door looks elsewhere. `tools/house/plans/farmhouse.json` is a full example.
@@ -25,6 +41,7 @@ Count in the drawing's own unit, from its own corner, with x to the right and y 
 | Field | Meaning |
 | --- | --- |
 | `name`, `about`, `source` | The name in the page, the welcome text, and where the drawing is from |
+| `style` | The style the house opens in, an id from `STYLES` in `src/materials.js`. Without it, the villa's |
 | `unit` | Metres in one unit of the drawing |
 | `site`, `origin` | The plot in metres, and where the drawing's corner lies on it. Leave about 7 m to the street |
 | `ground` | The height of the garden, counted from the floor indoors |
@@ -41,6 +58,7 @@ Count in the drawing's own unit, from its own corner, with x to the right and y 
 
 | File in `tools/house/` | Job |
 | --- | --- |
+| `draft.py` | A PDF or a picture to a first draft of the traced plan |
 | `plan.mjs` | Lines to walls, and points to rooms: each room fills the space up to the walls round it |
 | `recipes.mjs` | What goes into each kind of room, the best set first, and the spacing rules |
 | `arrange.mjs` | Tries each set along every wall and keeps the best place that breaks no rule and leaves room to walk |
@@ -54,6 +72,6 @@ To change a house, change its traced plan or the recipes and build it again. Cha
 
 ## What it does not do
 
-- It does not read a PDF or a photo of a plan. Somebody has to trace it.
+- A draft from a PDF still has to be checked against the drawing.
 - It knows one storey and walls at right angles.
 - The villa's six room pictures have furniture modelled for them in `rooms.py`. Rooms of other houses show the page's own furniture, which is simpler.
