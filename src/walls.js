@@ -71,8 +71,9 @@ function zoneAt(floor, x, y) {
   }
   // Doorways and thresholds belong to no room, so they borrow the nearest one.
   const threshold = inDoorway || (floor.patches ?? []).some(p => p.rects.some(rect => inside(rect, x, y)));
-  if (!threshold) return null;
   const far = r => Math.min(...r.rects.map(rect => distance(rect, x, y)));
+  // A point on the line where two rectangles of a room meet is inside neither of them.
+  if (!threshold) return floor.rooms.find(r => far(r) < 0.001) ?? null;
   return floor.rooms.reduce((best, r) => (far(r) < far(best) ? r : best));
 }
 

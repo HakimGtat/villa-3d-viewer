@@ -110,6 +110,20 @@ export const STYLES = {
   },
 };
 
+// What the outer walls and a pitched roof are made of. A house picks them in `outside.look` of
+// its data file; without a pick its walls are plaster. `color` is used for the pale ones
+// unless the house, or for walls the style, has a colour of its own.
+export const FACINGS = {
+  siding: { folder: 'siding', scale: 1.6, rough: 0.7, tinted: true },
+  brick: { folder: 'brick', scale: 1.8, rough: 0.9 },
+  rubble: { folder: 'rubble', scale: 2.4, rough: 0.9 },
+};
+export const COVERS = {
+  shingle: { folder: 'shingle', scale: 2, rough: 0.85, color: '#55565a' },
+  claytile: { folder: 'claytile', scale: 1.8, rough: 0.8, color: '#ffffff' },
+  seam: { folder: 'seam', scale: 1.8, rough: 0.45, color: '#4b5357' },
+};
+
 const PLASTER = 1.6; // metres covered by one copy of the wall texture
 
 const std = (color, roughness, more) => new THREE.MeshStandardMaterial({ color, roughness, ...more });
@@ -140,6 +154,15 @@ export function texturedMaterial({ folder, color, scale, flat, rough, tint = '#f
     material.needsUpdate = true;
   }).catch(() => console.warn(`Could not load the ${folder} texture; using a plain colour.`));
   return material;
+}
+
+// Puts a facing or a cover on a material that already has its colour.
+function faceWith(material, { folder, scale, rough }) {
+  material.roughness = rough;
+  Promise.all([loadTexture(folder, 'color', scale), loadTexture(folder, 'normal', scale)]).then(([map, normalMap]) => {
+    Object.assign(material, { map, normalMap });
+    material.needsUpdate = true;
+  }).catch(() => console.warn(`Could not load the ${folder} texture; using a plain colour.`));
 }
 
 // The rough plaster of the outer walls.
@@ -178,7 +201,11 @@ export class Materials {
     // The outside, in the colours of the architect's pictures. See exterior.js.
     this.beige = std('#a99a83', 0.95);
     this.beige.shadowSide = THREE.FrontSide;
-    this.edge = std('#3b3835', 0.6);
+    this.look = design.house.floors[0].outside?.look ?? {};
+    this.edge = std(this.look.trim ?? '#3b3835', 0.6); // frames round the windows, and posts
+    const cover = COVERS[this.look.cover] ?? COVERS.shingle;
+    this.roofing = std(this.look.roof ?? cover.color, cover.rough);
+    if (this.look.cover) faceWith(this.roofing, cover);
     this.coping = std('#55534f', 0.55, { metalness: 0.3 });
     this.deck = std('#b9b4aa', 0.95);
     this.step = texturedMaterial({ folder: 'concrete', color: '#6d665e', scale: 1.4, rough: 0.35, tint: '#8a8178' });
@@ -205,7 +232,9 @@ export class Materials {
       this.plaster = texture;
       for (const m of [this.ceiling, ...this.walls.values()]) this.plasterOn(m);
     }).catch(() => console.warn('Could not load the plaster texture; walls stay smooth.'));
-    for (const m of [this.outside, this.beige]) stuccoOn(m);
+    const facing = FACINGS[this.look.walls];
+    if (facing) faceWith(this.outside, facing);
+    for (const m of facing ? [this.beige] : [this.outside, this.beige]) stuccoOn(m);
   }
 
   plasterOn(material) {
@@ -219,7 +248,9 @@ export class Materials {
   applyStyle() {
     const { outside, trim, door, frame, metal, top, furniture } = this.style;
     dressFurniture(furniture);
-    this.outside.color.set(outside);
+    // Brick and stone bring their own colour, so the style does not paint them.
+    const facing = FACINGS[this.look.walls];
+    this.outside.color.set(this.look.color ?? (facing && !facing.tinted ? '#ffffff' : outside));
     plotWall.color.set(outside);
     this.trim.color.set(trim);
     this.door.color.set(door);

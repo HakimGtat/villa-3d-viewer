@@ -54,8 +54,9 @@ TIMES = {
     "night": {"sky": ["#5b6d90", "#33466f", "#16223f"], "light": 0.36, "cloud": 0.4, "sun": 0, "lamps": 0.7, "rooms": 0.75, "exposure": 0.95},
 }
 # Indoors the camera opens up, and by day a little white light stands in for what a photographer brings.
-INDOORS = {"day": {"rooms": 0.1, "exposure": 1.9, "light": 2.2}, "sunset": {"exposure": 0.6, "rooms": 0.3}, "night": {"exposure": 0.7, "rooms": 0.28}}
-EYE = 1.45
+INDOORS = {"day": {"rooms": 0.03, "exposure": 0.45, "light": 2.2}, "sunset": {"exposure": 0.6, "rooms": 0.3}, "night": {"exposure": 0.7, "rooms": 0.28}}
+BALANCE = (1.06, 0.99, 0.925)  # the camera's white balance indoors: daylight on white walls looks cold
+BRIGHT = 0.55  # the average of a room picture by day, 0 to 1
 WARM = (1.0, 0.66, 0.36)
 rng = random.Random(4)
 nrng = np.random.default_rng(4)
@@ -393,6 +394,7 @@ def copy_of(obj):
 
 def stand(obj, x, y, z, size, wide=None):
     obj.location = (x, y, z)
+    obj.rotation_mode = "XYZ"  # plants come in with another one, which ignores the line below
     obj.rotation_euler = (0, 0, rng.uniform(0, 6.28))
     obj.scale = (wide or size, wide or size, size)
     return obj
@@ -436,6 +438,11 @@ class Outside:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.scene = bpy.context.scene
         self.white = stucco("White stucco", "#efece5")
+        self.made = set()  # the pieces that furnish.py built in full detail
+        if indoors:
+            import furnish
+            self.made = furnish.furnish(view["pieces"], CEILING, [q for r in FLOOR["rooms"] if r["floor"] == "wood" for q in r["rects"] if q in view["space"]], view["unseen"], FLOOR["walls"])
+            self.window_lights()
         self.shell()
         self.street()
         self.walls()
@@ -454,6 +461,11 @@ class Outside:
             "glass": window_glass(), "sheer": sheer(), "paving": wet_stone(0.42, 0.56),
             "step": concrete("Steps", "#6d655c"), "deck": concrete("Roof", "#aaa69c"),
         }
+        if "look" in PLAN:  # a house with walls and colours of its own: as the page shows them
+            for name in ("edge", "frame", *(["outside"] if data["materials"]["outside"]["map"] else [])):
+                del own[name]
+            if "outside" in own:
+                own["outside"] = stucco("Stucco", "#%02x%02x%02x" % tuple(round(255 * (12.92 * c if c < 0.0031 else 1.055 * c ** (1 / 2.4) - 0.055)) for c in data["materials"]["outside"]["color"]))
         made = {}
 
         def material(name):
@@ -483,7 +495,7 @@ class Outside:
             return m.material
 
         for i, d in enumerate(data["meshes"]):
-            if self.indoors and d["material"] == "sheer":
+            if d.get("item") in self.made or self.indoors and d["material"] == "sheer":
                 continue  # only seen from outside
             points = np.array(d["points"]).reshape(-1, 3)
             faces = np.array(d["index"]).reshape(-1, 3)
@@ -503,6 +515,8 @@ class Outside:
                     facing = np.sign((out * normal).sum(1, keepdims=True))
                 points = (corners + (normal * facing * nrng.uniform(0.0001, 0.0012, (len(corners), 1)))[:, None]).reshape(-1, 3)
             obj = mesh_object(f"Shell {i}", points, faces, material(d["material"]), uv, d["smooth"])
+            if self.indoors and d.get("item") in self.view["unseen"]:
+                obj.visible_camera = False
             if d["tint"]:
                 layer = obj.data.color_attributes.new("Tint", "FLOAT_COLOR", "POINT")
                 layer.data.foreach_set("color", np.insert(np.array(d["tint"], np.float32).reshape(-1, 3), 3, 1, axis=1).ravel())
@@ -584,8 +598,8 @@ class Outside:
 
         if BEDS:
             boxes("Beds", [(x0, x1, y0, y1, GROUND - 0.1, GROUND + 0.02) for x0, x1, y0, y1 in BEDS], concrete("Soil", "#4a3a2b", 30))
-        for x0, x1, y0, y1 in BEDS:
-            for _ in range(int((x1 - x0) * (y1 - y0) * 5)):
+        for x0, x1, y0, y1 in BEDS if not self.indoors else []:  # wide ones would reach through the wall
+            for _ in range(int((x1 - x0) * (y1 - y0) * (9 if "look" in PLAN else 5))):
                 kind = rng.choice(["shrub", "greyshrub", "grass"])
                 plant(kind, rng.uniform(x0 + 0.2, x1 - 0.2), rng.uniform(y0 + 0.2, y1 - 0.2), GROUND, rng.uniform(0.35, 0.75))
         if "planter" in PLAN:
@@ -714,6 +728,28 @@ class Outside:
             sun = self.lamp("SUN", (0, 0, 30), self.time["sun"], way, angle=math.radians(0.9))
             sun.data.color = (1.0, 0.91, 0.79)
 
+    def window_lights(self):
+        """A soft sheet of sky outside each window of the room, as a real bright sky gives."""
+        if not self.time["sun"]:
+            return
+        for wall in FLOOR["walls"]:
+            x0, x1, y0, y1 = wall["r"]
+            along = x1 - x0 > y1 - y0
+            for hole in wall.get("open", []):
+                if hole["type"] != "window":
+                    continue
+                mid = (hole["from"] + hole["to"]) / 2
+                for face, way in ((y0, 1), (y1, -1)) if along else ((x0, 1), (x1, -1)):
+                    inner = (y1 if way > 0 else y0) if along else (x1 if way > 0 else x0)
+                    if not within(self.view["space"], *((mid, inner + way * 0.1) if along else (inner + way * 0.1, mid))):
+                        continue
+                    low, high = hole.get("sill", HOUSE["defaults"]["smallSill" if hole.get("small") else "windowSill"]), hole.get("head", HOUSE["defaults"]["windowHead"])
+                    wide = hole["to"] - hole["from"]
+                    at = (mid, face - way * 0.3) if along else (face - way * 0.3, mid)
+                    light = self.lamp("AREA", (*at, (low + high) / 2), 70 * wide * (high - low), (0, way, -0.22) if along else (way, 0, -0.22), shape="RECTANGLE", size=wide + 0.2, size_y=high - low + 0.2)
+                    light.data.color = (0.97, 0.985, 1.0)
+                    light.visible_camera = light.visible_glossy = False
+
     def sky(self):
         world = bpy.data.worlds.new("Sky")
         self.scene.world = world
@@ -753,7 +789,7 @@ class Outside:
         x, y, z = self.view["at"]
         tx, ty = self.view["to"]
         data = bpy.data.cameras.new("Camera")
-        data.clip_start = 0.02
+        data.clip_start = self.view.get("clip", 0.02)
         data.lens, data.shift_y = self.view["lens"], self.view["shift"]
         obj = bpy.data.objects.new("Camera", data)
         obj.location = (x, y, z)
@@ -776,17 +812,77 @@ class Outside:
         s.view_settings.exposure = self.time["exposure"]
         s.render.image_settings.file_format = "JPEG"
         s.render.image_settings.quality = 88
-        s.render.filepath = str(out)
+        if not self.indoors:
+            s.render.filepath = str(out)
+            bpy.ops.render.render(write_still=True)
+            return
+        from rooms import darkroom
+        c.adaptive_threshold, c.max_bounces, c.diffuse_bounces, c.transmission_bounces = 0.008, 14, 8, 8
+        raw = ROOT / ".blender" / f"raw-{out.stem}.png"
+        s.render.image_settings.file_format, s.render.image_settings.color_depth = "PNG", "16"
+        s.render.filepath = str(raw)
+        # A small trial first, to set the exposure as a camera does: every room as bright as the villa's.
+        for _ in range(2 if self.time["sun"] else 0):
+            s.render.resolution_x, s.render.resolution_y, c.samples = 320, 180, 16
+            bpy.ops.render.render(write_still=True)
+            picture = bpy.data.images.load(str(raw), check_existing=False)
+            shown = np.array(picture.pixels[:]).reshape(-1, 4)[:, :3] @ [0.3, 0.59, 0.11]
+            bpy.data.images.remove(picture)
+            s.view_settings.exposure += max(-1.5, min(1.5, (BRIGHT - shown.mean()) * 5))
+        s.render.resolution_x, s.render.resolution_y, c.samples = width, width * 9 // 16, samples
         bpy.ops.render.render(write_still=True)
+        darkroom(raw, out, argparse.Namespace(balance=BALANCE))
+
+
+def within(rects, x, y, by=0.0):
+    return any(x0 - by < x < x1 + by and y0 - by < y < y1 + by for x0, x1, y0, y1 in rects)
 
 
 def room_view(name):
-    """A camera where the page's tour stands in this room, with the sun on the side of its windows."""
+    """A level camera that looks straight at the main piece of a room: its bed, sofa or
+    kitchen counter, or along a room without one to the window at its end. It may stand in the next room: what is nearer than `clip` is not
+    drawn, which takes away the wall in between but leaves its light and shadow."""
     stop = next((r for r in SHELL["rooms"] if r["name"] == name), None)
     if not stop:
         raise SystemExit(f"The tour does not visit {name!r}. It visits: {', '.join(r['name'] for r in SHELL['rooms'])}")
-    x, y, turn = stop["x"], stop["y"], math.radians(stop["facing"])
-    return {"at": (x, y, EYE), "to": (x + math.cos(turn), y + math.sin(turn)), "lens": 19, "shift": -0.03, "sun": (stop["sun"], 34)}
+    called = lambda r: r.get("name") or r.get("label")
+    room = next(r for r in FLOOR["rooms"] if called(r) == name)
+    space = [q for r in FLOOR["rooms"] if r is room or ("open" in room and r.get("open") == room["open"]) for q in r["rects"]]
+    main = max(room["rects"], key=lambda r: (r[1] - r[0]) * (r[3] - r[2]))
+    middle = ((main[0] + main[1]) / 2, (main[2] + main[3]) / 2)
+    pieces = [i for i in FLOOR["furniture"] if within(space, i["x"], i["y"])]
+    piece = next((i for kind in ("bed", "singleBed", "sofa", "counter") for i in pieces if i["type"] == kind and within(room["rects"], i["x"], i["y"], 0.3)), None)
+    if piece:
+        turn = math.radians(piece["rot"])
+        out = (round(math.sin(turn)), -round(math.cos(turn)))  # the way the piece faces
+        far = {"sofa": 4.5, "counter": 4.1}.get(piece["type"], 4.2)
+    else:
+        # Towards the end with the widest window, along the longest side.
+        ends = [(1, 0), (-1, 0)] if main[1] - main[0] > main[3] - main[2] else [(0, 1), (0, -1)]
+        glass = lambda way: max([o["to"] - o["from"] for w in FLOOR["walls"] for o in w.get("open", []) if o["type"] == "window"
+                                 and abs((w["r"][0] + w["r"][1]) / 2 - middle[0] if way[0] else (o["from"] + o["to"]) / 2 - middle[0]) < (9 if way[0] else 1.3)
+                                 and abs((w["r"][2] + w["r"][3]) / 2 - (main[3] + 0.1 if way[1] > 0 else main[2] - 0.1) if way[1] else (o["from"] + o["to"]) / 2 - middle[1]) < (0.2 if way[1] else 1.3)] or [0])
+        seen = max(ends, key=glass)
+        out = (-seen[0], -seen[1])
+    axis = 0 if out[0] else 1
+    side = 1 - axis
+    # Along the picture's width: on the piece if it stands near the middle of the room.
+    low, high = main[2 * side], main[2 * side + 1]
+    line = (low + high) / 2
+    if piece and (piece["type"] == "counter" or abs((piece["x"], piece["y"])[side] - line) < 0.5):
+        line = (piece["x"], piece["y"])[side]
+    edge = max(out[axis] * q[2 * axis + (out[axis] > 0)] for q in ([main] if piece else space) if q[2 * side] < line < q[2 * side + 1])  # the wall behind the camera
+    start = out[axis] * (piece["x"], piece["y"])[axis] + far if piece else edge + 0.9
+    clip = max(0.05, start - edge + (0.5 if piece and piece["type"] == "sofa" else 0.12))
+    at = [0, 0]
+    at[axis], at[side] = out[axis] * start, line
+    # What stands at the cut would be shown sliced open.
+    unseen = {f"{i['type']}@{i['x']:g},{i['y']:g}" for i in FLOOR["furniture"] if start - out[axis] * (i["x"], i["y"])[axis] < clip + 0.75 and not i["type"].startswith("rug")}
+    # Narrow enough that the side walls begin before the cut does.
+    lens = max(24.0, 18.8 * clip / max(0.5, min(line - low, high - line)))
+    if piece and piece["type"] == "counter":
+        lens = max(lens, 36 * far / (piece.get("w", 3) + 2.2))
+    return {"at": (*at, 1.2), "to": (at[0] - out[0], at[1] - out[1]), "lens": lens, "shift": -0.01, "sun": (stop["sun"], 34), "clip": clip, "space": space, "pieces": pieces, "unseen": unseen}
 
 
 if __name__ == "__main__":

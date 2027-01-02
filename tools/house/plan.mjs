@@ -120,6 +120,24 @@ class Grid {
     return this.merge(cells);
   }
 
+  // Every rectangle inside the walls of this grid that cannot grow in any direction.
+  largest() {
+    const full = (i0, i1, j0, j1) => { for (let i = i0; i < i1; i++) for (let j = j0; j < j1; j++) if (!this.isWall(i, j)) return false; return true; };
+    const [wide, tall] = [this.xs.length - 1, this.ys.length - 1];
+    const found = [];
+    for (let i0 = 0; i0 < wide; i0++) for (let j0 = 0; j0 < tall; j0++) {
+      let most = tall;
+      for (let i1 = i0 + 1; i1 <= wide && full(i1 - 1, i1, j0, j0 + 1); i1++) {
+        let j1 = j0 + 1;
+        while (j1 < most && full(i1 - 1, i1, j1, j1 + 1)) j1++;
+        most = j1;
+        const grows = (i0 > 0 && full(i0 - 1, i0, j0, j1)) || (i1 < wide && full(i1, i1 + 1, j0, j1)) || (j0 > 0 && full(i0, i1, j0 - 1, j0)) || (j1 < tall && full(i0, i1, j1, j1 + 1));
+        if (!grows) found.push([this.xs[i0], this.xs[i1], this.ys[j0], this.ys[j1]]);
+      }
+    }
+    return found;
+  }
+
   merge(cells) {
     const left = new Set(cells);
     const rects = [];
@@ -156,6 +174,8 @@ class Grid {
 
 // Overlapping rectangles as few that do not overlap, with no cuts but at real corners.
 export const union = rects => new Grid(rects, []).union();
+
+export const largest = rects => new Grid(rects, []).largest();
 
 // The floor in every doorway and archway.
 export const thresholds = walls => walls.flatMap(({ r, open = [] }) => open.filter(o => o.type !== 'window')

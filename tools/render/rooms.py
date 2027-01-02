@@ -448,8 +448,9 @@ def darkroom(raw, out, a):
     buf = oiio.ImageBuf(np.ascontiguousarray(np.clip(lin - 0.72, 0, None).astype(np.float32)))
     glow = oiio.ImageBufAlgo.make_kernel("gaussian", *(2 * [int(w * 0.03) | 1]))
     lin = lin + 0.22 * oiio.ImageBufAlgo.convolve(buf, glow).get_pixels(oiio.FLOAT)
+    lin = lin * getattr(a, "balance", (1, 1, 1))
     y, x = np.mgrid[0:h, 0:w]
-    if not a.crop:
+    if not getattr(a, "crop", None):
         d = ((x / w - 0.5) ** 2 * 1.3 + (y / h - 0.5) ** 2)
         lin = lin * (1 - 0.32 * d)[..., None]
     im = np.clip(lin, 0, 1) ** (1 / 2.2)

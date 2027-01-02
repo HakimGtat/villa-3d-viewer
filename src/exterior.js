@@ -1,6 +1,6 @@
 // The outside of the house as the architect drew it: white plaster blocks of different
 // heights, window niches with beige panels and dark frames, a canopy over the entrance, a
-// terrace with steps, wall lamps and lines of light. All sizes are in `outside` in the
+// terrace with steps, wall lamps and lines of light. Other houses can have a pitched roof. All sizes are in `outside` in the
 // house's data file. Every part is optional but `ground` and `blocks`. Heights count from the floor indoors.
 import * as THREE from '../vendor/three/three.module.js';
 import { Batch } from './batch.js';
@@ -11,6 +11,7 @@ const FOOT = 0.1; // how far everything reaches below the ground
 const PARAPET = 0.2; // thickness of the walls round the roofs
 const DECK = 0.28; // the roof itself, above the ceiling
 const COPING = { height: 0.035, reach: 0.02 }; // the dark metal on top of the walls
+const FASCIA = 0.16; // the board along the edge of a pitched roof
 const EDGE = { width: 0.045, depth: 0.03 }; // the dark frame round a panel
 const PLATE = 0.012; // thickness of a coloured panel
 const LAMP_HEIGHT = 1.6;
@@ -144,6 +145,7 @@ class Outside {
   }
 
   cope([x0, x1, y0, y1], top) {
+    if (this.plan.roof) return; // it lies under the pitched roof
     const { height, reach } = COPING;
     this.high.box(this.mats.coping, [x0 - reach, x1 + reach, y0 - reach, y1 + reach], top, top + height);
   }
@@ -157,9 +159,65 @@ class Outside {
         this.cope(r, top);
       }
       for (const r of parts) {
-        this.high.level(this.mats.deck, r, this.params.ceiling + DECK, 1);
+        if (!this.plan.roof) this.high.level(this.mats.deck, r, this.params.ceiling + DECK, 1);
         // The underside keeps the sun out of the rooms: a sheet that faces the sky casts no shadow.
         this.high.level(this.mats.deck, r, this.params.ceiling + 0.002, -1);
+      }
+    }
+  }
+
+  // A pitched roof: one simple roof over each of `rects`, which run into each other. They
+  // all start at one height, so where two meet the higher one hides the other, and the
+  // valleys come out by themselves. kind: 'hip' slopes on all four sides, 'gable' on two.
+  roof() {
+    const { roof } = this.plan;
+    if (!roof) return;
+    const { kind, pitch, eave, rects } = roof;
+    const slope = Math.tan(pitch * Math.PI / 180);
+    const [cos, sin] = [Math.cos(pitch * Math.PI / 180), Math.sin(pitch * Math.PI / 180)];
+    const low = this.params.ceiling + 0.02;
+    const edge = low + FASCIA;
+    const { roofing, trim, outside } = this.mats;
+    for (const [rx0, rx1, ry0, ry1] of rects) {
+      const walls = [rx0, rx1, ry0, ry1];
+      const alongX = rx1 - rx0 >= ry1 - ry0;
+      // In the roof's own directions: a along the ridge, b across it.
+      const [a0, a1, b0, b1] = (alongX ? walls : [ry0, ry1, rx0, rx1]).map((v, i) => v + (i % 2 ? eave : -eave));
+      const at = (a, b, h) => (alongX ? [a, b, h] : [b, a, h]);
+      const way = (a, b, h) => (alongX ? [a, b, h] : [b, a, h]);
+      const half = (b1 - b0) / 2;
+      const mid = (b0 + b1) / 2;
+      const top = edge + half * slope;
+      const [r0, r1] = kind === 'hip' ? [a0 + half, a1 - half] : [a0, a1];
+      const face = (material, corners, normal, uv) => this.high.face(material, corners, normal, uv);
+      for (const side of [-1, 1]) {
+        const b = side < 0 ? b0 : b1;
+        const long = half / cos;
+        face(roofing, [at(a0, b, edge), at(a1, b, edge), at(r1, mid, top), at(r0, mid, top)], way(0, side * sin, cos), [[a0, 0], [a1, 0], [r1, long], [r0, long]]);
+        if (kind !== 'hip') continue;
+        const a = side < 0 ? a0 : a1;
+        const r = side < 0 ? r0 : r1;
+        face(roofing, [at(a, b0, edge), at(a, b1, edge), at(r, mid, top), at(r, mid, top)], way(side * sin, 0, cos), [[b0, 0], [b1, 0], [mid, long], [mid, long]]);
+      }
+      if (kind === 'hip') {
+        this.high.box(trim, alongX ? [a0, a1, b0, b1] : [b0, b1, a0, a1], low, edge - 0.002);
+        continue;
+      }
+      // Gables: the wall goes up to the roof at both ends, and the boards follow the slope.
+      this.high.level(trim, alongX ? [a0 + eave, a1 - eave, b0, b1] : [b0, b1, a0 + eave, a1 - eave], low, -1);
+      for (const side of [-1, 1]) {
+        const a = side < 0 ? a0 : a1;
+        const wall = a - side * eave;
+        const b = side < 0 ? b0 : b1;
+        face(outside, [at(wall, b0, low), at(wall, b1, low), at(wall, mid, top - FASCIA), at(wall, mid, top - FASCIA)], way(side, 0, 0), [[b0, low], [b1, low], [mid, top - FASCIA], [mid, top - FASCIA]]);
+        for (const c of [b0, b1]) {
+          const rake = [[c, low], [mid, top - FASCIA], [mid, top], [c, edge]];
+          face(trim, rake.map(([v, h]) => at(a, v, h)), way(side, 0, 0), rake);
+          // The underside of the part that reaches past the wall.
+          const under = c === b0 ? -1 : 1;
+          face(trim, [at(a, c, low), at(wall, c, low), at(wall, mid, top - FASCIA), at(a, mid, top - FASCIA)], way(0, -under * sin, -cos), [[0, 0], [eave, 0], [eave, half], [0, half]]);
+        }
+        face(trim, [at(a0, b, low), at(a1, b, low), at(a1, b, edge), at(a0, b, edge)], way(0, side, 0), [[a0, low], [a1, low], [a1, edge], [a0, edge]]);
       }
     }
   }
@@ -252,12 +310,15 @@ class Outside {
   }
 
   panels() {
-    for (const { x, y, face, from, to, low, high } of this.plan.panels ?? []) {
+    for (const { x, y, face, from, to, low, high, plain } of this.plan.panels ?? []) {
       const alongX = y !== undefined;
       const at = alongX ? y : x;
       const span = [from, to, low, this.up(high)];
-      this.plate(this.mats.beige, alongX, at, face, span);
-      this.edge(alongX, at, face, span);
+      // A plain one is only a row of windows with a frame round each.
+      if (!plain) {
+        this.plate(this.mats.beige, alongX, at, face, span);
+        this.edge(alongX, at, face, span);
+      }
       this.surround(alongX, at, face, from, to);
     }
     for (const [from, to, y, face] of this.plan.surrounds ?? []) this.surround(true, y, face, from, to);
@@ -323,6 +384,7 @@ class Outside {
 
   build() {
     this.blocks();
+    this.roof();
     this.boxes();
     this.panels();
     this.canopies();

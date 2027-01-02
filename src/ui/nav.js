@@ -1,4 +1,5 @@
 // The dock: Overview, Walk, Tour and Design, one of them current.
+import { addressOf } from '../houses.js';
 import { $, press } from './dom.js';
 import { notice } from './notices.js';
 import { closeAll } from './panels.js';
@@ -30,7 +31,10 @@ function startTour(app) {
 }
 
 export function initNav(app) {
-  for (const id of ['renders-link', 'welcome-renders']) $(id).hidden = !app.house.renders;
+  for (const id of ['renders-link', 'welcome-renders']) {
+    $(id).hidden = !app.house.renders;
+    $(id).href = `renders.html${addressOf(app.house.id)}`;
+  }
   const buttons = [...$('dock').children];
   for (const b of buttons) b.addEventListener('click', () => goToMode(app, b.dataset.mode));
   return () => {

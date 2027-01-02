@@ -11,7 +11,7 @@ const HOUSES = {
     example: { name: 'Modern villa', text: 'White plaster, a flat roof and an indoor garden. Three bedrooms and two salons.', picture: 'renders/front-page/villa.webp' },
   },
   farmhouse: {
-    file: 'data/farmhouse.json',
+    file: 'data/farmhouse.json', renders: true,
     example: { name: 'Farmhouse', text: 'One floor with two porches, from a 1934 drawing by the US government. Three bedrooms.', picture: 'renders/front-page/farmhouse.webp' },
   },
 };

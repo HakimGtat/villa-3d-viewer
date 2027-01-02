@@ -25,7 +25,7 @@ To share it with friends, send them https://3dfloorplans.kimo-g.workers.dev/. Ev
 - **Design:** arrange the house from straight above, like a floor plan, in 3D, or while walking through it. Pieces can also be raised and lowered. There are 77 pieces of furniture, seven styles, and floors and wall colours for each room. Pieces line up with walls, and everything can be undone.
 - **Time of day:** from dawn to night, with the lamps coming on in the evening.
 - **Share:** name your home, copy a link or save a picture. The design is stored inside the link itself, not online.
-- **Pictures:** realistic pictures of the outside by day, at sunset and at night, and of six rooms, on their own page (`renders.html`).
+- **Pictures:** realistic pictures of the outside by day, at sunset and at night, and of six rooms, on their own page (`renders.html`). The farmhouse has its own set.
 - **Ask for your own home:** the front page takes a floor plan and the answers a build needs, and the owner approves or declines on a private page. How it works is in [docs/requests.md](docs/requests.md).
 - **View:** the house from outside with its roof on, room names, the architect's drawing, measuring, doors, wall height and ceiling heights.
 

@@ -44,6 +44,7 @@ const out = path.join(__dirname, `../../.blender/shell-${house}.json`);
       }
       return `${pictures}/${name}`;
     };
+    const itemOf = o => (!o ? null : o.userData.itemId ?? itemOf(o.parent)); // the piece of furniture it belongs to
     const materials = {};
     const meshes = [];
     const round = (list, by) => Array.from(list, v => Math.round(v * by) / by);
@@ -63,7 +64,7 @@ const out = path.join(__dirname, `../../.blender/shell-${house}.json`);
       for (let i = 0; i < p.count; i++) points.push(p.getX(i), -p.getZ(i), p.getY(i)); // to plan x, y, height
       const uv = g.attributes.uv ? Array.from({ length: p.count * 2 }, (_, i) => g.attributes.uv.getComponent(i >> 1, i % 2)) : null;
       const tint = g.attributes.color && m.vertexColors ? Array.from({ length: p.count * 3 }, (_, i) => g.attributes.color.getComponent(Math.floor(i / 3), i % 3)) : null;
-      meshes.push({ material: name, tint: tint && round(tint, 1e3), smooth: !!o.parent && app.built[0].furniture === o.parent.parent, points: round(points, 1e4), uv: uv && round(uv, 1e4), index: g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i) });
+      meshes.push({ material: name, item: itemOf(o), tint: tint && round(tint, 1e3), smooth: !!o.parent && app.built[0].furniture === o.parent.parent, points: round(points, 1e4), uv: uv && round(uv, 1e4), index: g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i) });
     });
     // The tour's own stops, and for each the side its largest window looks to, for the sun.
     const rooms = app.tour.stops.filter(s => !s.overview).map(({ room, x, y, yaw, within }) => {

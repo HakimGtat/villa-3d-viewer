@@ -10,9 +10,12 @@ A new house is one traced floor plan, which a tool can draft from a PDF. A scrip
 
 ```bash
 node tools/render/shell.js <id>
+python tools/render/room_soft.py                 # once: cushions, bedding and curtains, about 15 minutes
 python tools/render/outside.py --house <id> --view front --time day --samples 20 --width 720   # a quick look first
 python tools/render/outside.py --house <id> --room "Kitchen" --time day
 ```
+
+   Hakim's order for every house: four outside views, as good as they can be, then living rooms, kitchens and bedrooms. Compare each picture with the villa's in `renders/` before using it. Outside, 40 samples are enough (4 to 5 minutes each); rooms need about 48 (some 10 minutes each). Save them with `--out renders/<id>`, run `thumbs.py`, add an album in `src/renders/views.js`, and set `renders: true` in `src/houses.js`.
 
 `--view` is `front`, `corner`, `side`, `porch` or `garden`. `--room` is any room the tour visits. Run one at a time: two can fill 16 GB of memory.
 
@@ -25,7 +28,7 @@ pip install numpy scipy pillow pdfplumber      # and poppler, for pdftoppm
 python tools/house/draft.py plan.pdf --id cottage --page 2
 ```
 
-It writes the traced plan and the picture of the plan, and `.blender/<id>-check.png`, which shows what it understood in colour over the drawing: walls red, doors green, windows blue, archways orange, dividers purple. It also lists what it was not sure of. Look at the picture and go through the list, correct the traced plan by hand, then build. Fill in `source` and `about`, and pick a `style`.
+It writes the traced plan and the picture of the plan, and `.blender/<id>-check.png`, which shows what it understood in colour over the drawing: walls red, doors green, windows blue, archways orange, dividers purple. It also lists what it was not sure of. Look at the picture and go through the list, correct the traced plan by hand, then build. Fill in `source` and `about`, and pick a `style`, a `roof` and a `look`.
 
 - It knows walls that are filled, hatched or drawn as two lines. The scale comes from the dimensions, and the names of rooms from the text, in English or Arabic.
 - Pass `--turn` if the street does not end up at the bottom, and `--scale` if the dimensions cannot be read.
@@ -42,6 +45,8 @@ Count in the drawing's own unit, from its own corner, with x to the right and y 
 | --- | --- |
 | `name`, `about`, `source` | The name in the page, the welcome text, and where the drawing is from |
 | `style` | The style the house opens in, an id from `STYLES` in `src/materials.js`. Without it, the villa's |
+| `roof` | `kind` is `flat` (the default), `gable` (two slopes) or `hip` (four slopes), with `pitch` in degrees and `eave`, how far it reaches past the walls. A pitched roof covers the porches too. A house whose outline needs more than two gables gets a hip roof instead |
+| `look` | The outside: `walls` is `siding`, `brick` or `rubble` (plaster without it), `cover` is `shingle`, `claytile` or `seam`. `color` for the walls, `roof` for the cover and `trim` for window frames and posts are colours, and optional. Give every new house its own, so that they do not all look like the villa |
 | `unit` | Metres in one unit of the drawing |
 | `site`, `origin` | The plot in metres, and where the drawing's corner lies on it. Leave about 7 m to the street |
 | `ground` | The height of the garden, counted from the floor indoors |
@@ -49,7 +54,7 @@ Count in the drawing's own unit, from its own corner, with x to the right and y 
 | `drawing` | The picture of the plan, and what it covers: `[left, right, bottom, top]` in units |
 | `walls` | The middle line: `x` or `y`, `from`, `to`. `outer` walls are 20 cm thick, others 10 cm, or give `thick` in metres. `open` is as in `data/house.json`. One door has `front` |
 | `dividers` | Lines without a wall where an open space changes its name |
-| `rooms` | `label` or `name`, `use`, and one point inside, `at`. `tall` raises the roof over it, in metres |
+| `rooms` | `label` or `name`, `use`, and one point inside, `at`. `tall` raises a flat roof over it, in metres |
 | `porches` | Covered places outside, `[x0, x1, y0, y1]` between the middle lines of the walls |
 
 `use` is `living`, `dining`, `kitchen`, `bedroom`, `bath`, `utility`, `hall` or `store`. Other rooms stay empty.
@@ -74,4 +79,4 @@ To change a house, change its traced plan or the recipes and build it again. Cha
 
 - A draft from a PDF still has to be checked against the drawing.
 - It knows one storey and walls at right angles.
-- The villa's six room pictures have furniture modelled for them in `rooms.py`. Rooms of other houses show the page's own furniture, which is simpler.
+- `tools/render/furnish.py` knows the pieces in its `PIECES`. Any other piece appears in the pictures as the page shows it, which is simpler.

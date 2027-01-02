@@ -35,7 +35,7 @@ The viewer used to be `index.html`. Links from then (`/#d=...`, `/?house=...`, `
 | `src/furnish.js` | Keeps furniture meshes in step with the design |
 | `src/materials.js` | `FLOORS`, `PAINTS`, `STYLES`, `Materials` |
 | `src/building.js` | Floors, labels and the shell, from the house's data file |
-| `src/exterior.js` | The outside, from `outside` in the house's data file: plaster blocks, window panels, canopies, terrace, steps, lamps and lines of light |
+| `src/exterior.js` | The outside, from `outside` in the house's data file: plaster blocks, pitched roofs, window panels, canopies, terrace, steps, lamps and lines of light |
 | `src/wet.js` | The wet street and paving, which mirror the house in the view from outside |
 | `src/walls.js`, `src/batch.js` | Wall pieces with each room's own paint; merging many boxes into few meshes |
 | `src/environment.js`, `src/sky.js` | `Environment`: sun, moon, sky photos, reflections and exposure for a given hour |
@@ -114,13 +114,14 @@ These are made on the owner's computer with Blender, not in the browser. Blender
 | `room_shell.py` | The empty rooms from `data/house.json`: walls, windows, doors, floors and daylight |
 | `room_things.py` | The furniture of the room pictures, one function per piece |
 | `room_soft.py` | Makes the cushions, bedding and curtains once, by simulating cloth |
-| `room_kit.py` | Building blocks for the room files: materials, rounded solids, scanned models |
+| `room_kit.py` | Building blocks for the room files: materials, rounded solids, scanned models. Surfaces that `room_fetch.py` has not downloaded are replaced by the page's own |
+| `furnish.py` | Puts furniture of the same quality into the rooms of any other house, where the house's data file has it. `outside.py --room` uses it |
 | `room_fetch.py` | Downloads what the rooms need (CC0, listed in `ROOMS_CREDITS.md`) |
 | `export.js`, `receive.py` | Send the web page's furniture to `.blender/furniture.glb`. Only the older room views in `villa.py` used it; the current pictures don't |
-| `thumbs.py` | Makes the small pictures in `renders/thumbs/` |
+| `thumbs.py` | Makes the small pictures in each `thumbs/` folder of `renders/` |
 
 Walls, doors and windows sit where the drawing has them. The outside pictures show the page's own house and furniture, so run `shell.js` again after a change. The villa's black and white interiors are written in `rooms.py`; their furniture is made for the pictures. The ceiling height and the windows come from `data/house.json`.
 
 `docs/picture-brief.md` says what makes such a picture look like a photo, with sources, and gives each room its colours, furniture and camera. Read it before making new ones.
 
-`outside.py --house villa --view front|corner|porch|terrace|garden --time day|sunset|night` makes one outside picture (with the full trees that `room_fetch.py` downloads, or lighter ones without them), and `rooms.py --room <room> --samples 1024 --out renders/<room>-day.jpg` one room. Both also run with plain Python after `pip install bpy OpenImageIO`; a computer with 16 GB of memory can make one room at a time. The full commands are at the top of each file. Run `thumbs.py` afterwards, then check that the texts in `views.js` still match. `renders.html` shows them, with `src/renders/main.js` (the tour) and `src/renders/views.js` (the list). It shares only styles with the villa. `tools/sky.py`, `tools/trees.py`, `tools/surfaces.py` and `tools/weave.py` make the sky photos, the light trees, some of the surfaces and the wicker of the web page.
+`outside.py --house villa --view front|corner|porch|terrace|garden --time day|sunset|night` makes one outside picture (with the full trees that `room_fetch.py` downloads, or lighter ones without them), and `rooms.py --room <room> --samples 1024 --out renders/<room>-day.jpg` one room. Both also run with plain Python after `pip install bpy OpenImageIO`; a computer with 16 GB of memory can make one room at a time. The full commands are at the top of each file. Run `thumbs.py` afterwards, then check that the texts in `views.js` still match. `renders.html` shows them, with `src/renders/main.js` (the tour) and `src/renders/views.js` (an album for each house; `renders.html?house=<id>` opens one). It shares only styles with the villa. `tools/sky.py`, `tools/trees.py`, `tools/surfaces.py` and `tools/weave.py` make the sky photos, the light trees, some of the surfaces and the wicker of the web page.

@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { furnish } from './arrange.mjs';
-import { drawOutside } from './outside.mjs';
+import { drawOutside, porchSeats } from './outside.mjs';
 import { cm, readPlan, thresholds } from './plan.mjs';
 import { blockedRooms, collidersOf, crowding, footprintsOf } from './rules.mjs';
 import { tourOf } from './tour.mjs';
@@ -71,7 +71,7 @@ const params = { ...plan.defaults, drawnCeiling: plan.defaults.ceiling, raisedSi
 // Before any furniture, so that a door missing from the plan is not mistaken for a crowded room.
 const shut = blockedRooms(floor, { ...footprintsOf([]), colliders: collidersOf(walls) }, plan.site);
 if (shut.length) throw new Error(`No way in, or one narrower than 0.6 m: ${shut.join(', ')}. Is a door missing in the plan?`);
-floor.furniture = furnish({ ...floor, rooms }, plan.site, params);
+floor.furniture = [...furnish({ ...floor, rooms }, plan.site, params), ...porchSeats(shape)];
 
 const built = { ...footprintsOf(floor.furniture), colliders: collidersOf(walls) };
 const problems = [...blockedRooms(floor, built, plan.site), ...crowding(floor, built, params)];
