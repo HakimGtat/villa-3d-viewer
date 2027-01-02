@@ -631,7 +631,7 @@ def write(args, walls, rooms, dividers, grey, doubts):
     print('Not sure of:' if doubts else 'Nothing in doubt.')
     for d in doubts:
         print(f'  - {d}')
-    print('The style is set to "warm": pick one of STYLES in src/materials.js that suits the house.')
+    print('The style is set to "warm" and the roof is flat: pick a style, a roof and a look that suit the house. See docs/new-house.md.')
     print('The site is public: nothing with a name, an address or a phone number may stay in the picture of the plan.')
 
 

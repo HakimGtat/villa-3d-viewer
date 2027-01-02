@@ -7,6 +7,9 @@
   doorwood    dark upright boards for the outer doors, from models/textures/oak_veneer_01
   stucco      the relief of rough outdoor plaster
   paving      warm slabs and cobbles in front of the house, from textures/concrete
+  siding      painted timber boards for outer walls
+  brick, rubble         brick and natural stone for outer walls
+  shingle, claytile, seam   roofs: flat shingles, clay tiles, metal sheets with raised seams
 It also makes models/textures/soft_linen and soft_linen_n: rough_linen with soft creases, and
 wool_boucle, the light and shade of its relief.
 
@@ -178,6 +181,96 @@ def paving(metres=2.4):
     save("paving", color, relief(height + 0.0004 * noise(20, 200, 63), metres), np.clip(0.42 - 0.5 * wet + 0.1 * noise(20, 200, 64), 0.12, 0.8))
 
 
+# The outer walls and roofs. Siding, shingle and seam are pale grey, because a house or a style
+# gives them its own colour.
+
+def facing(folder, color, height, metres):
+    """A surface that is equally dull everywhere: a colour and a relief."""
+    out = ROOT / "textures" / folder
+    out.mkdir(exist_ok=True)
+    for name, data, quality in (("color", color, 82), ("normal", relief(height, metres), 68)):
+        Image.fromarray((np.clip(data, 0, 1) * 255).round().astype(np.uint8)).save(out / f"{name}.webp", quality=quality, method=6)
+    print(folder, "#%02x%02x%02x" % tuple(int(v * 255) for v in color.mean((0, 1))))
+
+
+def grid(columns, rows):
+    """For each pixel its row and its place in a cell, 0 to 1, from the top left."""
+    y, x = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32) / SIZE
+    return (y * rows).astype(int), (y * rows) % 1, x * columns
+
+
+def each(ids, seed):
+    """A steady random number from -1 to 1 for every piece."""
+    return np.random.default_rng(seed).uniform(-1, 1, 4096)[ids % 4096].astype(np.float32)
+
+
+def siding(metres=1.6, count=10):
+    row, down, _ = grid(1, count)
+    grain = np.repeat(noise(1, 400, 71)[:, :8].mean(1)[:, None], SIZE, 1)
+    shade = 0.93 + 0.012 * each(row, 72) + 0.02 * noise(2, 60, 73) + 0.02 * grain
+    shade *= 1 - 0.42 * np.clip(1 - down / 0.07, 0, 1)  # the shadow under the board above
+    facing("siding", np.repeat(shade[..., None], 3, -1), 0.011 * down + 0.0003 * grain, metres)
+
+
+def brick(metres=1.8, across=8, rows=24):
+    row, down, x = grid(across, rows)
+    x = x + 0.5 * (row % 2)
+    ids = row * across + x.astype(int) % across
+    wide, tall = metres / across, metres / rows
+    rim = np.minimum(np.minimum(x % 1, 1 - x % 1) * wide, np.minimum(down, 1 - down) * tall) + 0.0016 * noise(20, 160, 81)
+    face = np.clip((rim - 0.0045) / 0.003, 0, 1)
+    tone = 0.5 + 0.3 * each(ids, 82) + 0.35 * noise(6, 300, 83)
+    color = paint(tone, "#7c4031", "#b5705a") * face[..., None] + paint(0.5 + noise(30, 300, 84), "#b3a899", "#cfc6b8") * (1 - face[..., None])
+    facing("brick", color, 0.007 * face + 0.0016 * noise(20, 300, 85), metres)
+
+
+def rubble(metres=2.4, across=9, rows=15):
+    """Stones of every size in rough rows: each pixel belongs to the nearest of many points."""
+    r = np.random.default_rng(91)
+    y, x = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32) / SIZE
+    x, y = x + 0.006 * noise(3, 30, 92), y + 0.006 * noise(3, 30, 93)
+    first, second, ids = np.full((SIZE, SIZE), 9, np.float32), np.full((SIZE, SIZE), 9, np.float32), np.zeros((SIZE, SIZE), int)
+    for j in range(rows):
+        for i in range(across):
+            px, py = (i + 0.5 * (j % 2) + r.uniform(-0.28, 0.28)) / across, (j + r.uniform(-0.2, 0.2)) / rows
+            dx, dy = np.abs(x - px) % 1, np.abs(y - py) % 1
+            far = np.maximum(np.minimum(dx, 1 - dx) * across, np.minimum(dy, 1 - dy) * rows * 0.95) + 0.25 * np.hypot(np.minimum(dx, 1 - dx) * across, np.minimum(dy, 1 - dy) * rows)
+            closer = far < first
+            second = np.where(closer, first, np.minimum(second, far))
+            ids, first = np.where(closer, j * across + i, ids), np.minimum(first, far)
+    face = np.clip((second - first - 0.05) / 0.16, 0, 1) ** 0.6
+    tone = 0.5 + 0.32 * each(ids, 94) + 0.4 * noise(4, 200, 95)
+    color = paint(tone, "#7f776b", "#cbbfac") * (1 + 0.05 * each(ids, 96)[..., None] * np.array([1, 0, -1.3]))
+    color = color * face[..., None] + paint(0.5 + noise(30, 300, 97), "#94897a", "#b3a897") * (1 - face[..., None])
+    facing("rubble", color, 0.02 * face + 0.006 * noise(8, 200, 98), metres)
+
+
+def shingle(metres=2.0, across=10, rows=12):
+    row, down, x = grid(across, rows)
+    x = x + 0.5 * (row % 2) + 0.12 * each(row, 101)
+    ids = row * across + np.floor(x).astype(int) % across
+    gap = np.clip(np.minimum(x % 1, 1 - x % 1) * metres / across / 0.004, 0, 1)
+    shade = (0.8 + 0.1 * each(ids, 102) + 0.12 * noise(20, 400, 103)) * (0.55 + 0.45 * gap) * (1 - 0.45 * np.clip(1 - down / 0.08, 0, 1))
+    facing("shingle", np.repeat(shade[..., None], 3, -1), 0.009 * down * gap + 0.0012 * noise(30, 400, 104), metres)
+
+
+def claytile(metres=1.8, across=8, rows=6):
+    row, down, x = grid(across, rows)
+    ids = row * across + x.astype(int) % across
+    bow = np.abs(np.sin((x % 1) * np.pi))  # one round back for each tile, with a groove between
+    color = paint(0.5 + 0.3 * each(ids, 111) + 0.35 * noise(5, 200, 112), "#94492f", "#cf8560")
+    color *= ((0.5 + 0.5 * np.clip(bow * 2.2, 0, 1)) * (1 - 0.45 * np.clip(1 - down / 0.06, 0, 1)))[..., None]
+    facing("claytile", color, 0.032 * bow + 0.014 * down, metres)
+
+
+def seam(metres=1.8, across=4):
+    _, _, x = grid(across, 1)
+    near = np.minimum(x % 1, 1 - x % 1) * metres / across
+    ridge = np.clip((0.014 - near) / 0.006, 0, 1)
+    shade = 0.88 + 0.03 * noise(1, 12, 121) + 0.06 * ridge - 0.2 * np.exp(-((near - 0.017) / 0.005) ** 2)
+    facing("seam", np.repeat(shade[..., None], 3, -1), 0.014 * ridge + 0.0008 * noise(1, 8, 122), metres)
+
+
 def creases(metres=1.0):
     """Loose cloth: short soft ridges running every way, over two copies of the linen weave."""
     weave = read("models/textures/rough_linen_n.webp") * 2 - 1
@@ -210,3 +303,5 @@ if __name__ == "__main__":
     limestone()
     stucco()
     paving()
+    for facade in (siding, brick, rubble, shingle, claytile, seam):
+        facade()

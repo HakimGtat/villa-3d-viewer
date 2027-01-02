@@ -31,6 +31,17 @@ export class Batch {
     part.index.push(first, first + 1, first + 2, first, first + 2, first + 3);
   }
 
+  // A face in any direction, with its own texture coordinates in metres. The corners may go
+  // round either way. A triangle repeats its last corner.
+  face(material, corners, normal, uv) {
+    const [a, b, c] = corners;
+    const [u, v] = [b, c].map(p => p.map((n, i) => n - a[i]));
+    const turn = (u[1] * v[2] - u[2] * v[1]) * normal[0] + (u[2] * v[0] - u[0] * v[2]) * normal[1] + (u[0] * v[1] - u[1] * v[0]) * normal[2];
+    const order = turn < 0 ? [3, 2, 1, 0] : [0, 1, 2, 3];
+    this.quad(material, order.map(i => corners[i]), normal);
+    this.parts.get(material).uv.splice(-8, 8, ...order.flatMap(i => uv[i]));
+  }
+
   // An upright face on the line `at`. alongX says whether it runs along plan x or y;
   // facing is 1 or -1, the side it looks towards.
   upright(material, alongX, at, from, to, h0, h1, facing) {

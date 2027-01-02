@@ -454,6 +454,11 @@ class Outside:
             "glass": window_glass(), "sheer": sheer(), "paving": wet_stone(0.42, 0.56),
             "step": concrete("Steps", "#6d655c"), "deck": concrete("Roof", "#aaa69c"),
         }
+        if "look" in PLAN:  # a house with walls and colours of its own: as the page shows them
+            for name in ("edge", "frame", *(["outside"] if data["materials"]["outside"]["map"] else [])):
+                del own[name]
+            if "outside" in own:
+                own["outside"] = stucco("Stucco", "#%02x%02x%02x" % tuple(round(255 * (12.92 * c if c < 0.0031 else 1.055 * c ** (1 / 2.4) - 0.055)) for c in data["materials"]["outside"]["color"]))
         made = {}
 
         def material(name):

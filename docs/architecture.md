@@ -35,7 +35,7 @@ The viewer used to be `index.html`. Links from then (`/#d=...`, `/?house=...`, `
 | `src/furnish.js` | Keeps furniture meshes in step with the design |
 | `src/materials.js` | `FLOORS`, `PAINTS`, `STYLES`, `Materials` |
 | `src/building.js` | Floors, labels and the shell, from the house's data file |
-| `src/exterior.js` | The outside, from `outside` in the house's data file: plaster blocks, window panels, canopies, terrace, steps, lamps and lines of light |
+| `src/exterior.js` | The outside, from `outside` in the house's data file: plaster blocks, pitched roofs, window panels, canopies, terrace, steps, lamps and lines of light |
 | `src/wet.js` | The wet street and paving, which mirror the house in the view from outside |
 | `src/walls.js`, `src/batch.js` | Wall pieces with each room's own paint; merging many boxes into few meshes |
 | `src/environment.js`, `src/sky.js` | `Environment`: sun, moon, sky photos, reflections and exposure for a given hour |
