@@ -33,8 +33,8 @@ def id_of(item):
 class Kit:
     """What the pieces are made of, and the height of the rooms they stand in."""
 
-    def __init__(self, ceiling):
-        self.ceiling = ceiling
+    def __init__(self, ceiling, style):
+        self.ceiling, self.style = ceiling, style
         self.look = Look()
         self.black = k.solid("Black powder coat", "#232221", 0.48, grain=0.25, grain_size=1400, spec=0.45)
         self.front = k.solid("Painted fronts", "#E2DED4", 0.42, drift=0.015, spec=0.4)
@@ -45,15 +45,17 @@ class Kit:
         self.accent = k.scan("Blue linen", "rough_linen", 0.27, "#6F8796", contrast=1.5, relief=1.1, sheen=0.15, spec=0.2)
         self.washed = k.scan("Washed linen", "rough_linen", 0.27, "#E0DACE", contrast=1.7, relief=1.3, sheen=0.15, spec=0.2, crumple=0.9)
         self.pillow = k.scan("Pillow linen", "rough_linen", 0.27, "#D3CCBE", contrast=1.7, relief=1.3, sheen=0.15, spec=0.2, crumple=0.8)
-        self.cloth = k.scan("Sofa linen", "curly_teddy_natural", 0.35, "#CFC7B8", contrast=1.5, relief=1.6, sheen=0.25, spec=0.1, drift=0.05)
+        self.cloth = k.scan("Sofa linen", "curly_teddy_natural", 0.35, style["sofa"], contrast=1.5, relief=1.6, sheen=0.25, spec=0.1, drift=0.05)
 
 
-def furnish(items, ceiling, wood=(), unseen=(), walls=()):
+def furnish(items, ceiling, wood=(), unseen=(), walls=(), style=None, hung=()):
     """Builds what it can and returns the ids of those pieces, so that the page's own are left out.
     `wood`: the rectangles that get a floor of single boards.
+    `style`: the colours, wall art and rug of the scene (scenes.py).
+    `hung`: ids of all the wall art in the house, so that each room gets another picture.
     `unseen`: ids of pieces that stand in the way of the camera. They still cast light and shadow."""
-    kit, made = Kit(ceiling), set()
-    kit.walls = walls
+    kit, made = Kit(ceiling, style), set()
+    kit.walls, kit.hung = walls, hung
     for r in wood:
         Shell.boards(None, *r, "x", color="#B3926B").location.z += 0.012  # just over the page's floor
     for item in items:
@@ -92,9 +94,9 @@ def rug(kit, item):
     a, b = (d / 2, w / 2) if turned else (w / 2, d / 2)
     x, y = item["x"], item["y"]
     plain = item["type"] == "rug"
-    pattern = None if plain else t.diamonds(0.62, 0.016, middle=x) if item["type"] == "rugBerber" else t.lines(0.95, 0.95, 0.013, offset=(x - a + 0.3, y - b + 0.48))
+    pattern = None if plain else t.bands(0.56, 0.2, offset=y - b + 0.3) if kit.style["rug"] == "bands" else t.diamonds(0.62, 0.016, middle=x) if item["type"] == "rugBerber" else t.lines(0.95, 0.95, 0.013, offset=(x - a + 0.3, y - b + 0.48))
     # The pattern is drawn in the room, so the rug is laid there and turned back for `furnish`.
-    made = t.rug(x - a, x + a, y - b, y + b, "#E4DDCF", pattern=pattern, density=70000, seed=int(x * 10))
+    made = t.rug(x - a, x + a, y - b, y + b, "#E4DDCF", line=kit.style["line"], pattern=pattern, density=70000, seed=int(x * 10))
     return group(group(made, (-x, -y, 0.01)), (0, 0, 0), -item["rot"])
 
 
@@ -166,7 +168,8 @@ def nightstand(kit, item):
 
 @piece("wallArt", "wallArtWide")
 def wall_art(kit, item):
-    kind = ("stroke", "arc", "ink")[round(item["x"] + item["y"]) % 3]  # not the same picture in every room
+    kinds = kit.style["art"]
+    kind = kinds[kit.hung.index(id_of(item)) % len(kinds)]  # not the same picture in every room
     wide = item["type"] == "wallArtWide"
     w, h = (1.05, 0.75) if wide else (0.6, 0.8)
     print_ = t.painting(f"{kind}-{'wide' if wide else 'tall'}", high=1000 if wide else 1600, wide=1400 if wide else 1200, seed=17, kind=kind)

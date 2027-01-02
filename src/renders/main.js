@@ -91,7 +91,8 @@ function build() {
   document.title = title;
   $('note').textContent = note;
   $('walk').href = `house.html${addressOf(house)}`;
-  for (const [id, name] of Object.entries(TIMES)) {
+  const choices = new Set(VIEWS.filter(v => v.times.length > 1).flatMap(v => v.times));
+  for (const [id, name] of Object.entries(TIMES).filter(([id]) => choices.has(id))) {
     const b = document.createElement('button');
     b.dataset.time = id;
     b.textContent = name;

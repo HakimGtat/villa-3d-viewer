@@ -2,9 +2,9 @@
 // start of a name in the album's folder: <file>-<time>.jpg. tools/render/outside.py makes them, and
 // tools/render/rooms.py the villa's rooms. Each text must fit every time of day it is shown at.
 // The order for every house: four outside views first, then living rooms, kitchens and bedrooms.
-export const TIMES = { day: 'Day', sunset: 'Sunset', night: 'Night' };
+export const TIMES = { morning: 'Morning', day: 'Day', sunset: 'Sunset', night: 'Night' };
 
-const ALL = Object.keys(TIMES);
+const ALL = ['day', 'sunset', 'night'];
 
 export const ALBUMS = {
   villa: {
@@ -30,15 +30,15 @@ export const ALBUMS = {
     folder: 'renders/farmhouse',
     note: 'The rooms, doors and windows follow the 1934 drawing. The colours, the roof, the planting and the furniture are our own ideas. The furniture stands where it does in the 3D farmhouse, but is more detailed here.',
     views: [
-      { file: 'front', times: ['sunset'], name: 'From the street', text: 'White boards under a grey shingle roof, with the lamps lit and the lights on inside.' },
-      { file: 'corner', times: ['day'], name: 'The front corner', text: 'The gable end, and the porch where the path from the street arrives.' },
-      { file: 'porch', times: ['sunset'], name: 'The front porch', text: 'Two wooden armchairs and a small olive tree beside the front door.' },
-      { file: 'garden', times: ['day'], name: 'From the garden', text: 'The back of the house, with a covered porch between the kitchen side and the bedrooms.' },
-      { file: 'living-room', times: ['day'], name: 'Living room', text: 'A linen sofa between the front windows and the dining table.' },
+      { file: 'front', times: ['sunset'], name: 'From the lane', text: 'White boards behind a white fence, in the last sun of the day.' },
+      { file: 'corner', times: ['day'], name: 'The front corner', text: 'The gable end and the front porch at midday, with white clouds over the roof.' },
+      { file: 'porch', times: ['night'], name: 'The front porch', text: 'Two wooden armchairs and a small olive tree by lamplight, under the stars.' },
+      { file: 'garden', times: ['morning'], name: 'From the garden', text: 'The back of the house and its covered porch, early on a hazy morning.' },
+      { file: 'living-room', times: ['sunset'], name: 'Living room', text: 'A brown sofa on a striped rug, with the evening sun on the walls.' },
       { file: 'kitchen', times: ['day'], name: 'Kitchen', text: 'Blue cupboards with brass handles, a marble top under two windows, and oak shelves.' },
-      { file: 'bedroom-3', times: ['day'], name: 'Front bedroom', text: 'A double bed with a blue throw, and light from the street side.' },
+      { file: 'bedroom-3', times: ['night'], name: 'Front bedroom', text: 'A double bed with a blue throw, by the light of one small lamp.' },
       { file: 'bedroom-2', times: ['day'], name: 'Middle bedroom', text: 'A single bed with an oak bedside table.' },
-      { file: 'bedroom-1', times: ['day'], name: 'Back bedroom', text: 'A single bed in the corner, between two windows.' },
+      { file: 'bedroom-1', times: ['morning'], name: 'Back bedroom', text: 'A single bed in the corner, between two windows.' },
     ],
   },
 };

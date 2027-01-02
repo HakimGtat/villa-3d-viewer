@@ -22,13 +22,15 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from scenes import SCENES
+
 ROOT = Path(__file__).resolve().parents[2]
 
 ask = argparse.ArgumentParser()
 ask.add_argument("--house", default="villa", help="a house in src/houses.js")
 ask.add_argument("--view", help="one of `pictures` in the data file")
 ask.add_argument("--room", help="a room the tour visits")
-ask.add_argument("--time", choices=("day", "sunset", "night"), default="sunset")
+ask.add_argument("--time", choices=("morning", "day", "sunset", "night"), default="sunset", help="the scene says which there are: see scenes.py")
 ask.add_argument("--samples", type=int, default=96)
 ask.add_argument("--width", type=int, default=1920)
 ask.add_argument("--out", type=Path, default=ROOT / "renders")
@@ -43,18 +45,11 @@ PLAN = FLOOR["outside"]
 LOT_WALLS = PLAN.get("lotWalls", {"height": 0, "rects": []})
 BEDS = PLAN.get("beds", [])
 GROUND = PLAN["ground"]
-ROAD = (-8.6, -1.7)  # y from, to
-ROAD_TOP = GROUND - 0.1
 
-# sky: colours from the horizon up. light: strength of the sky. lamps: wall lamps and lines of
-# light. rooms: ceiling lights behind the curtains.
-TIMES = {
-    "day": {"sky": ["#eef4fa", "#b4d2f2", "#5f97dc"], "light": 1.15, "cloud": 0.3, "sun": 4.2, "lamps": 0, "rooms": 0.15, "exposure": 0.1},
-    "sunset": {"sky": ["#ccc8cc", "#93aac2", "#587ba3"], "light": 0.95, "cloud": 0.4, "sun": 0, "lamps": 1.15, "rooms": 1.1, "exposure": 0.55},
-    "night": {"sky": ["#5b6d90", "#33466f", "#16223f"], "light": 0.36, "cloud": 0.4, "sun": 0, "lamps": 0.7, "rooms": 0.75, "exposure": 0.95},
-}
-# Indoors the camera opens up, and by day a little white light stands in for what a photographer brings.
-INDOORS = {"day": {"rooms": 0.03, "exposure": 0.45, "light": 2.2}, "sunset": {"exposure": 0.6, "rooms": 0.3}, "night": {"exposure": 0.7, "rooms": 0.28}}
+SCENE = SCENES[PLAN.get("scene", "rain")]
+LANE = SCENE["road"] == "lane"
+ROAD = (-6.4, -2.6) if LANE else (-8.6, -1.7)  # y from, to
+ROAD_TOP = GROUND - 0.1
 BALANCE = (1.06, 0.99, 0.925)  # the camera's white balance indoors: daylight on white walls looks cold
 BRIGHT = 0.55  # the average of a room picture by day, 0 to 1
 WARM = (1.0, 0.66, 0.36)
@@ -165,6 +160,17 @@ def street():
     m.put(Base_Color=m.mix(pool, color, (0.012, 0.012, 0.013, 1)), Roughness=m.range(pool, 0, 1, 0.38, 0.015), Specular_IOR_Level=m.range(pool, 0, 1, 0.5, 0.75))
     height = m.math("MULTIPLY", stones, m.range(pool, 0, 1, 1, 0))
     m.put(Normal=m.bump(m.math("ADD", height, m.math("MULTIPLY", m.noise(2.2, 2), 0.12)), 0.004))
+    return m.material
+
+
+def gravel():
+    """Pale crushed stone, finer and lighter in the two wheel tracks."""
+    m = Nodes("Gravel")
+    stones = m.add("TexVoronoi", {"Vector": m.place(), "Scale": 42.0}, feature="F1")
+    tone = m.add("SeparateColor", {0: stones.outputs["Color"]}).outputs[0]
+    color = m.mix(m.range(tone, 0, 1), srgb("#8d7f6a"), srgb("#cdbfa6"))
+    color = m.mix(m.range(m.noise(0.9, 5), 0.35, 0.7, 0, 0.6), color, srgb("#a8977b"))
+    m.put(Base_Color=color, Roughness=0.95, Normal=m.bump(m.math("SUBTRACT", 1.0, stones.outputs["Distance"]), 0.012))
     return m.material
 
 
@@ -400,13 +406,13 @@ def stand(obj, x, y, z, size, wide=None):
     return obj
 
 
-def tuft(blades, height, spread, seed, color):
+def tuft(blades, height, spread, seed, color, slim=1.0):
     """A few bent blades of grass, one metre tall before scaling."""
     r = np.random.default_rng(seed)
     points, faces = [], []
     for _ in range(blades):
         x, y = r.normal(0, spread, 2)
-        a, lean, tall, wide = r.uniform(0, 6.28), r.uniform(0.05, 0.55), height * r.uniform(0.55, 1.1), r.uniform(0.03, 0.06)
+        a, lean, tall, wide = r.uniform(0, 6.28), r.uniform(0.05, 0.55), height * r.uniform(0.55, 1.1), r.uniform(0.03, 0.06) * slim
         side = np.array([-math.sin(a), math.cos(a), 0]) * wide
         ahead = np.array([math.cos(a), math.sin(a), 0])
         n = len(points)
@@ -415,6 +421,32 @@ def tuft(blades, height, spread, seed, color):
             points += [at - side * w, at + side * w]
         faces += [(n, n + 1, n + 3, n + 2), (n + 2, n + 3, n + 5, n + 4)]
     return mesh_object("Tuft", points, faces, color)
+
+
+def flower(seed, color):
+    """A few thin stems, each with a small flat flower, one metre tall before scaling."""
+    r = np.random.default_rng(seed)
+    points, faces, petals = [], [], []
+    for _ in range(4):
+        x, y = r.normal(0, 0.22, 2)
+        tall, lean, n = r.uniform(0.65, 1.0), r.uniform(-0.15, 0.15, 2), len(points)
+        top = np.array([x + lean[0], y + lean[1], tall])
+        points += [np.array([x - 0.008, y, 0]), np.array([x + 0.008, y, 0]), top]
+        faces.append((n, n + 1, n + 2))
+        n = len(points)
+        tip = np.array([r.uniform(-0.5, 0.5), r.uniform(-0.5, 0.5)])
+        for i in range(40):
+            a = i / 40 * 2 * math.pi
+            reach = 0.03 + 0.034 * abs(math.sin(4 * a)) ** 0.5  # eight round petals
+            dx, dy = math.cos(a) * reach, math.sin(a) * reach
+            points.append(top + [dx, dy, dx * tip[0] + dy * tip[1]])
+        points.append(top)
+        petals += [(n + 40, n + i, n + (i + 1) % 40) for i in range(40)]
+    body = mesh_object("Flower", points, faces + petals, plain("Stems", "#5d6b2e"))
+    body.data.materials.append(plain(f"Petals {color}", color, 0.7))
+    for polygon in body.data.polygons[len(faces):]:
+        polygon.material_index = 1
+    return body
 
 
 def grass_material(name, low, high):
@@ -434,21 +466,23 @@ def grass_material(name, low, high):
 class Outside:
     def __init__(self, view, time, indoors=False):
         self.view, self.indoors = view, indoors
-        self.time = {**TIMES[time], **(INDOORS[time] if indoors else {})}
+        self.time = {**SCENE["times"][time], **(SCENE["indoors"][time] if indoors else {})}
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.scene = bpy.context.scene
         self.white = stucco("White stucco", "#efece5")
         self.made = set()  # the pieces that furnish.py built in full detail
         if indoors:
             import furnish
-            self.made = furnish.furnish(view["pieces"], CEILING, [q for r in FLOOR["rooms"] if r["floor"] == "wood" for q in r["rects"] if q in view["space"]], view["unseen"], FLOOR["walls"])
+            self.made = furnish.furnish(view["pieces"], CEILING, [q for r in FLOOR["rooms"] if r["floor"] == "wood" for q in r["rects"] if q in view["space"]], view["unseen"], FLOOR["walls"], SCENE["style"], [furnish.id_of(i) for i in FLOOR["furniture"] if i["type"].startswith("wallArt")])
             self.window_lights()
         self.shell()
-        self.street()
+        self.lane() if LANE else self.street()
         self.walls()
         self.plants()
         self.lights()
         self.sky()
+        if self.time.get("mist"):
+            self.mist()
         self.camera()
 
     def shell(self):
@@ -458,7 +492,7 @@ class Outside:
         own = {
             "outside": self.white, "beige": stucco("Beige stucco", "#b5a68c"),
             "edge": plain("Edge", "#2f2d2b", 0.45, 0.4), "frame": plain("Window frames", "#201f1e", 0.35, 0.5), "coping": plain("Coping", "#46443f", 0.4, 0.6),
-            "glass": window_glass(), "sheer": sheer(), "paving": wet_stone(0.42, 0.56),
+            "glass": window_glass(), "sheer": sheer(), "paving": wet_stone(0.95, 0.99) if LANE else wet_stone(0.42, 0.56),
             "step": concrete("Steps", "#6d655c"), "deck": concrete("Roof", "#aaa69c"),
         }
         if "look" in PLAN:  # a house with walls and colours of its own: as the page shows them
@@ -548,6 +582,20 @@ class Outside:
         for name, low, high in (("Land", y1, 240), ("Land across the street", -240, y0 - 0.16)):
             mesh_object(name, [(-200, low, GROUND - 0.01), (220, low, GROUND - 0.01), (220, high, GROUND - 0.01), (-200, high, GROUND - 0.01)], [(0, 1, 2, 3)], concrete("Earth", "#3f4a20", 8))
 
+    def lane(self):
+        """A dry gravel lane with grass down its middle, and a white fence with an opening for the path."""
+        mesh_object("Land", [(-200, -240, GROUND - 0.01), (220, -240, GROUND - 0.01), (220, 240, GROUND - 0.01), (-200, 240, GROUND - 0.01)], [(0, 1, 2, 3)], concrete("Earth", "#4b5526", 8))
+        y0, y1 = ROAD
+        boxes("Lane", [(-90, 110, y0, y1, GROUND - 0.2, GROUND + 0.004)], gravel())
+        white, gate, at = plain("Fence", "#e9e6dd", 0.55), PLAN.get("crossing", SITE["width"] / 2), -0.9
+        parts = []
+        for start, end in ((-26, gate - 1.15), (gate + 1.15, 48)):
+            parts += [(start, end, at + 0.012, at + 0.05, GROUND + z, GROUND + z + 0.08) for z in (0.24, 0.72)]
+            parts += [(x, x + 0.075, at - 0.012, at + 0.012, GROUND + 0.05, GROUND + 0.95) for x in np.arange(start, end, 0.155)]
+            count = max(1, round((end - start) / 2.4))
+            parts += [(x - 0.055, x + 0.055, at - 0.03, at + 0.08, GROUND - 0.1, GROUND + 1.08) for x in np.linspace(start, end, count + 1)]
+        boxes("Fence", parts, white, 0.006)
+
     def walls(self):
         height = LOT_WALLS["height"]
         stay = [r for i, r in enumerate(LOT_WALLS["rects"]) if i not in self.view.get("open", [])]
@@ -559,7 +607,7 @@ class Outside:
 
     def green(self, x, y):
         """Whether grass grows at each of these points."""
-        free = y > 0.02
+        free = (y > ROAD[1]) | (y < ROAD[0]) | (np.abs(y - sum(ROAD) / 2) < 0.38) if LANE else y > 0.02
         for x0, x1, y0, y1 in [*[r for b in PLAN["blocks"] for r in b["rects"]], *[f[:4] for f in PLAN.get("floors", [])], *[s["r"] for s in PLAN.get("steps", [])], *PLAN.get("bare", []), *self.lot, *BEDS, *([PLAN["planter"]["r"]] if "planter" in PLAN else [])]:
             free &= ~((x > x0 - 0.02) & (x < x1 + 0.02) & (y > y0 - 0.02) & (y < y1 + 0.02))
         return free
@@ -581,6 +629,9 @@ class Outside:
                 pick = np.arange(len(x)) % 3 == k
                 m = pick.sum()
                 scatter(f"Lawn {ring}{k}", tuft(9, 1.0, 0.55, 10 * ring + k, lawn), np.stack([x[pick], y[pick], np.full(m, GROUND)], -1), nrng.uniform(0.7, 1.2, m) * size)
+
+        if LANE and not self.indoors:
+            self.meadow(cx, cy, look)
 
         shrub = leaf("shrub", (2.4, 3.1, 1.8))
         kinds = {
@@ -611,6 +662,27 @@ class Outside:
         for x, y, tall in PLAN.get("cypresses", []):
             self.cypress(x, y, tall)
         self.trees(plant)
+
+    def meadow(self, cx, cy, look):
+        """Long grass and wild flowers along the lane, the fence and the edge of the garden."""
+        n = 60000
+        x, y = cx + nrng.uniform(-30, 30, n), nrng.uniform(-16, SITE["depth"] + 16, n)
+        d = np.hypot(x - cx, y - cy)
+        x0, x1, y0, y1 = (f(v) for v, f in zip(zip(*[r for b in PLAN["blocks"] for r in b["rects"]]), (min, max, min, max)))
+        tended = (x > x0 - 7) & (x < x1 + 7) & (y > -0.6) & (y < y1 + 7)
+        ahead = ((x - cx) * look[0] + (y - cy) * look[1]) > d * 0.6
+        keep = (d > 1.6) & ahead & ~tended & self.green(x, y) & (np.abs(y - sum(ROAD) / 2) > 0.6)
+        # In drifts rather than evenly.
+        keep &= nrng.uniform(0, 1, n) < 0.45 + 0.55 * np.sin(x * 0.9 + 2 * np.sin(y * 0.7)) * np.sin(y * 1.1 + 1.3)
+        x, y = x[keep], y[keep]
+        tall = grass_material("Long grass", "#6f7f35", "#b9b06c")
+        kinds = [(tuft(26, 1.0, 0.2, 71, tall, 0.3), 0.62, (0.3, 0.55))]
+        for i, color in enumerate(("#f4f1e6", "#e8b93a", "#7c86c4")):
+            kinds.append((flower(81 + i, color), (0.16, 0.13, 0.09)[i], (0.28, 0.5)))
+        pick = nrng.choice(len(kinds), len(x), p=[share for _, share, _ in kinds])
+        for i, (child, _, size) in enumerate(kinds):
+            m = pick == i
+            scatter(f"Meadow {i}", child, np.stack([x[m], y[m], np.full(m.sum(), GROUND)], -1), nrng.uniform(*size, m.sum()))
 
     def trees(self, plant):
         """Leafy trees that reach into the picture, bushes at its edge, and a belt of trees around."""
@@ -645,6 +717,8 @@ class Outside:
             x, y = middle + far * np.array([math.cos(a), math.sin(a)])
             if ROAD[0] - 9 < y < ROAD[1] + 7 or math.hypot(x - cx, y - cy) < 17:
                 continue
+            if "low" in self.time and math.cos(a - math.radians(self.view["sun"][0])) > 0.86:
+                continue  # a low sun has to reach the house
             # One in four has lost its leaves, as in the architect's pictures.
             if rng.random() < 0.26:
                 put(bare, x, y, rng.uniform(7, 10.5))
@@ -722,11 +796,15 @@ class Outside:
                     area = (x1 - x0) * (y1 - y0)
                     if area > 2 and room.get("label") != "ENTRANCE":
                         self.lamp("POINT", ((x0 + x1) / 2, (y0 + y1) / 2, CEILING - 0.45), rooms * min(260, 40 + 11 * area), shadow_soft_size=0.25).data.color = (1.0, 0.93, 0.84) if self.indoors and self.time["sun"] else WARM
+        for item in self.view["pieces"] if self.time.get("reading") else []:
+            high = {"tableLamp": 0.5 + 0.32, "floorLamp": 1.35}.get(item["type"])
+            if high:
+                self.lamp("POINT", (item["x"], item["y"], high), 26 * self.time["reading"], shadow_soft_size=0.035).data.color = (1.0, 0.72, 0.44)
         if self.time["sun"]:
-            turn, high = (math.radians(v) for v in self.view["sun"])
+            turn, high = (math.radians(v) for v in (self.view["sun"][0], self.time.get("low", self.view["sun"][1])))
             way = (-math.cos(turn) * math.cos(high), -math.sin(turn) * math.cos(high), -math.sin(high))
             sun = self.lamp("SUN", (0, 0, 30), self.time["sun"], way, angle=math.radians(0.9))
-            sun.data.color = (1.0, 0.91, 0.79)
+            sun.data.color = self.time.get("sun_color", (1.0, 0.91, 0.79))
 
     def window_lights(self):
         """A soft sheet of sky outside each window of the room, as a real bright sky gives."""
@@ -746,7 +824,7 @@ class Outside:
                     low, high = hole.get("sill", HOUSE["defaults"]["smallSill" if hole.get("small") else "windowSill"]), hole.get("head", HOUSE["defaults"]["windowHead"])
                     wide = hole["to"] - hole["from"]
                     at = (mid, face - way * 0.3) if along else (face - way * 0.3, mid)
-                    light = self.lamp("AREA", (*at, (low + high) / 2), 70 * wide * (high - low), (0, way, -0.22) if along else (way, 0, -0.22), shape="RECTANGLE", size=wide + 0.2, size_y=high - low + 0.2)
+                    light = self.lamp("AREA", (*at, (low + high) / 2), 70 * self.time.get("windows", 1) * wide * (high - low), (0, way, -0.22) if along else (way, 0, -0.22), shape="RECTANGLE", size=wide + 0.2, size_y=high - low + 0.2)
                     light.data.color = (0.97, 0.985, 1.0)
                     light.visible_camera = light.visible_glossy = False
 
@@ -782,8 +860,65 @@ class Outside:
         links.new(thin.outputs[0], mix.inputs[0])
         links.new(ramp.outputs[0], mix.inputs[6])
         mix.inputs[7].default_value = srgb(low)
-        links.new(mix.outputs[2], back.inputs[0])
+        links.new(self.sky_extras(nodes, links, place.outputs["Generated"], mix.outputs[2]), back.inputs[0])
         back.inputs[1].default_value = self.time["light"] * 1.0
+
+    def sky_extras(self, nodes, links, way, color):
+        """White heaps of cloud, a glow round the low sun, and stars, where the scene asks for them."""
+        def node(kind, *inputs, **settings):
+            n = nodes.new(f"ShaderNode{kind}")
+            for key, value in settings.items():
+                setattr(n, key, value)
+            for i, v in enumerate(inputs):
+                if isinstance(v, bpy.types.NodeSocket):
+                    links.new(v, n.inputs[i])
+                elif v is not None:
+                    n.inputs[i].default_value = v
+            return n
+
+        def over(share, below, above, blend="MIX"):
+            n = node("Mix", data_type="RGBA", blend_type=blend)
+            for i, v in ((0, share), (6, below), (7, above)):
+                if isinstance(v, bpy.types.NodeSocket):
+                    links.new(v, n.inputs[i])
+                else:
+                    n.inputs[i].default_value = v
+            return n.outputs[2]
+
+        math_ = lambda what, a, b=0.0: node("Math", a, b, operation=what).outputs[0]
+        if self.time.get("heaps"):
+            # As on a flat ceiling high above: heaps grow smaller and closer towards the horizon.
+            split = node("SeparateXYZ", way)
+            up = math_("ADD", math_("MAXIMUM", split.outputs[2], 0.0), 0.16)
+            flat = node("CombineXYZ", math_("DIVIDE", split.outputs[0], up), math_("DIVIDE", split.outputs[1], up), math_("MULTIPLY", split.outputs[2], 1.5)).outputs[0]
+            heap = lambda at: node("TexNoise", at, None, 0.62, 9.0, 0.56).outputs[0]
+            here = heap(flat)
+            lit = heap(node("VectorMath", flat, (0.12, 0.16, -0.1), operation="ADD").outputs[0])
+            share = node("MapRange", here, 0.53, 0.64, 0.0, 0.96 * self.time["heaps"]).outputs[0]
+            shade = node("MapRange", math_("SUBTRACT", here, lit), -0.05, 0.07, 0.0, 1.0).outputs[0]
+            color = over(share, color, over(shade, (0.52, 0.58, 0.67, 1), (1.0, 0.99, 0.97, 1)))
+        if self.time.get("glow"):
+            turn, high = math.radians(self.view["sun"][0]), math.radians(self.time.get("low", 20))
+            near = node("VectorMath", way, (math.cos(turn) * math.cos(high), math.sin(turn) * math.cos(high), math.sin(high)), operation="DOT_PRODUCT").outputs["Value"]
+            color = over(math_("MULTIPLY", math_("POWER", math_("MAXIMUM", near, 0.0), 5.0), 0.75), color, srgb(self.time["glow"]))
+        if self.time.get("stars"):
+            spots = node("TexVoronoi", way, None, 130.0, feature="F1")
+            size = node("SeparateColor", spots.outputs["Color"])
+            star = math_("MULTIPLY", math_("GREATER_THAN", math_("MULTIPLY", size.outputs[0], 0.085), spots.outputs["Distance"]), math_("POWER", size.outputs[1], 4.0))
+            color = over(star, color, (3.0, 3.1, 3.4, 1))
+        return color
+
+    def mist(self):
+        """Thin mist that lies over the land, so that what is further away fades into the light."""
+        m = bpy.data.materials.new("Mist")
+        m.use_nodes = True
+        nodes, links = m.node_tree.nodes, m.node_tree.links
+        nodes.clear()
+        air, out = nodes.new("ShaderNodeVolumeScatter"), nodes.new("ShaderNodeOutputMaterial")
+        air.inputs["Color"].default_value = (1, 0.97, 0.93, 1)
+        air.inputs["Density"].default_value, air.inputs["Anisotropy"].default_value = self.time["mist"], 0.45
+        links.new(air.outputs[0], out.inputs["Volume"])
+        boxes("Mist", [(-75, 95, -75, 100, GROUND - 0.5, 9)], m)
 
     def camera(self):
         x, y, z = self.view["at"]
@@ -822,16 +957,16 @@ class Outside:
         s.render.image_settings.file_format, s.render.image_settings.color_depth = "PNG", "16"
         s.render.filepath = str(raw)
         # A small trial first, to set the exposure as a camera does: every room as bright as the villa's.
-        for _ in range(2 if self.time["sun"] else 0):
+        for _ in range(2 if self.time["sun"] or "bright" in self.time else 0):
             s.render.resolution_x, s.render.resolution_y, c.samples = 320, 180, 16
             bpy.ops.render.render(write_still=True)
             picture = bpy.data.images.load(str(raw), check_existing=False)
             shown = np.array(picture.pixels[:]).reshape(-1, 4)[:, :3] @ [0.3, 0.59, 0.11]
             bpy.data.images.remove(picture)
-            s.view_settings.exposure += max(-1.5, min(1.5, (BRIGHT - shown.mean()) * 5))
+            s.view_settings.exposure += max(-1.5, min(1.5, (self.time.get("bright", BRIGHT) - shown.mean()) * 5))
         s.render.resolution_x, s.render.resolution_y, c.samples = width, width * 9 // 16, samples
         bpy.ops.render.render(write_still=True)
-        darkroom(raw, out, argparse.Namespace(balance=BALANCE))
+        darkroom(raw, out, argparse.Namespace(balance=self.time.get("balance", BALANCE)))
 
 
 def within(rects, x, y, by=0.0):
