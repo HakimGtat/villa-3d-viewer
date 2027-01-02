@@ -73,7 +73,7 @@ You asked for this to be done unattended, so every choice is listed here. **Tick
 
 ## Left for you
 - [x] 60. **Requests are kept until the home is built, or 6 months after a decline.** The form says so. Deleting is done by hand on `review.html`, which marks declined requests that are due.
-- [ ] 61. **Contact address:** choose one where people can ask you to delete their request, and add it to the form.
+- [x] 61. **People can ask for their request to be deleted** at the contact address on the form, in `index.html`.
 - [ ] 27. **Try it on a real phone.** It was only tested at phone sizes on this computer.
 - [x] 28. **Online.** Cloudflare publishes `main` at https://3dfloorplans.kimo-g.workers.dev/ (project `3dfloorplans`).
 - [x] 29. **Link previews.** `index.html` and `renders.html` give chat apps the full address of their picture. If the site moves, change it there.
