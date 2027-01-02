@@ -8,6 +8,18 @@ page controls (src/ui/) ──calls──▶ App / Design / Editor / Tour
         └────────── events ◀────────────────┘──▶ 3D modules
 ```
 
+## Pages
+
+| Page | What it is |
+| --- | --- |
+| `index.html` | The front page: example homes and the request form. `src/front/main.js`, `src/requests/form.js` |
+| `house.html` | The 3D viewer, for every house. `src/main.js`; the rest of this document |
+| `renders.html` | The realistic pictures |
+| `review.html` | Where the owner reads requests |
+| `questions.html` | The owner's questionnaire, only on localhost |
+
+The viewer used to be `index.html`. Links from then (`/#d=...`, `/?house=...`, `/?fresh`) are forwarded by a small script at the top of `index.html`, so **never remove it**. A house with an `example` entry in `src/houses.js` appears on the front page and as a choice in the form, without other changes.
+
 ## Files
 
 | File | Job |
@@ -73,7 +85,7 @@ Events: `change`; `frame` (every frame); `room` (room or null); `hover` (`{ titl
 
 ## Checking your work
 
-Open `http://localhost:8000/?fresh` (starts from the default design and saves nothing). `app.validate()` returns `[]`: the default layout must pass, a visitor's own design may not. `tools/thumbnails.html` redraws the catalogue pictures. The browser pane may not animate; drive it with `app.scene.updateMatrixWorld(true); app.tick(0.05); app.engine.render()`.
+Open `http://localhost:8000/house.html?fresh` (starts from the default design and saves nothing). `app.validate()` returns `[]`: the default layout must pass, a visitor's own design may not. `tools/thumbnails.html` redraws the catalogue pictures. The browser pane may not animate; drive it with `app.scene.updateMatrixWorld(true); app.tick(0.05); app.engine.render()`.
 
 ## Publishing
 
@@ -85,7 +97,7 @@ Cloudflare publishes `main` after every change, and gives each pull request a pr
 
 ## Requests
 
-`request.html` and `review.html` let people ask for a home of their own and let the owner accept or decline. They are pages of their own that share only the styles and `src/ui/dom.js`. [requests.md](requests.md) explains them, the storage, and how to open them.
+The form on `index.html` lets people send a floor plan, and `review.html` lets the owner approve or decline. They share only the styles, `src/houses.js` and `src/ui/dom.js` with the viewer. [requests.md](requests.md) explains them, the storage, and how to open them.
 
 ## The realistic pictures
 

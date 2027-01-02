@@ -1,10 +1,12 @@
-# Villa in 3D
+# 3D homes from floor plans
 
-Walk through a villa in your browser, then make it your own: move the furniture, change the style, set the time of day and send a friend the result as a link. The house is built to scale from the architect's drawing.
+Send a floor plan and ask for a home you can walk through in your browser. The front page shows the finished examples and has the request form.
+
+The first example is a villa. Walk through it, then make it your own: move the furniture, change the style, set the time of day and send a friend the result as a link. The house is built to scale from the architect's drawing.
 
 The original PDF is not in this repository because its title block has personal contact details. `plans/ground_floor.png` is a crop of just the lot, used by the "Architect's drawing" view.
 
-A second house, a [1934 farmhouse](https://www.gutenberg.org/ebooks/59599) from the US government in the public domain, opens with `?house=farmhouse`. It was made from a traced plan: see [docs/new-house.md](docs/new-house.md).
+A second house, a [1934 farmhouse](https://www.gutenberg.org/ebooks/59599) from the US government in the public domain, opens with `house.html?house=farmhouse`. It was made from a traced plan: see [docs/new-house.md](docs/new-house.md).
 
 ## Opening it
 
@@ -24,7 +26,7 @@ To share it with friends, send them https://3dfloorplans.kimo-g.workers.dev/. Ev
 - **Time of day:** from dawn to night, with the lamps coming on in the evening.
 - **Share:** name your home, copy a link or save a picture. The design is stored inside the link itself, not online.
 - **Pictures:** realistic pictures of the outside by day, at sunset and at night, and of six rooms, on their own page (`renders.html`).
-- **Ask for your own home:** a form for requests, with a private page where the owner accepts or declines them. It is closed until storage is connected: see [docs/requests.md](docs/requests.md).
+- **Ask for your own home:** the front page takes a floor plan and the answers a build needs, and the owner approves or declines on a private page. It is closed until storage is connected: see [docs/requests.md](docs/requests.md).
 - **View:** the house from outside with its roof on, room names, the architect's drawing, measuring, doors, wall height and ceiling heights.
 
 Press **?** in the page for all the keys and gestures.

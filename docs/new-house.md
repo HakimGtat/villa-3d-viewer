@@ -1,11 +1,11 @@
 # Adding another house
 
-A new house is one traced floor plan, which a tool can draft from a PDF. A script furnishes it, draws its outside, writes its tour and places its picture cameras. The farmhouse (`?house=farmhouse`) was made this way; the villa's own file, `data/house.json`, is written by hand and the script never touches it.
+A new house is one traced floor plan, which a tool can draft from a PDF. A script furnishes it, draws its outside, writes its tour and places its picture cameras. The farmhouse (`house.html?house=farmhouse`) was made this way; the villa's own file, `data/house.json`, is written by hand and the script never touches it.
 
 1. **Trace the plan** in `tools/house/plans/<id>.json` (see below). From a PDF, start with a draft (see "Drafting from a PDF").
 2. **Build it:** `node tools/house/build.mjs <id>` writes `data/<id>.json`. It stops with a message if a room is open to the outside, if two rooms run into each other, or if the layout breaks a rule of the page's layout check.
-3. **List it** in `src/houses.js`.
-4. **Compare it with the drawing:** open `http://localhost:8000/?fresh&house=<id>` and use **View > Architect's drawing**. `app.validate()` must return `[]`.
+3. **List it** in `src/houses.js`. With an `example` (a name, a line of text and a 1200 × 675 picture in `renders/front-page/`) it also appears on the front page. Without one it only opens by its address. Add it only if its owner said yes to being shown.
+4. **Compare it with the drawing:** open `http://localhost:8000/house.html?fresh&house=<id>` and use **View > Architect's drawing**. `app.validate()` must return `[]`.
 5. **Make pictures:**
 
 ```bash

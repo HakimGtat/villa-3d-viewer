@@ -1,11 +1,12 @@
 // Picks where requests are kept. Both stores have the same calls:
 //
-//   send(request)       save a new request
+//   send(request, files)  save a new request with its plan, as [{ name, type, blob }]
 //   signedIn()          may this browser read requests?
 //   signIn(email, password), signOut()
 //   list()              every request, newest first, as { id, status, createdAt, ...answers }
 //   decide(id, status)  'new', 'accepted' or 'declined'
-//   remove(id)          delete it for good
+//   files(id)           its plan, as [{ name, blob }]
+//   remove(id)          delete it and its plan for good
 //
 // They throw a StoreError, whose message can be shown to the person.
 import { FIREBASE } from './config.js';

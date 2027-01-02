@@ -1,0 +1,55 @@
+/* index.html: the page people land on. Its form is styled in requests.css. */
+
+.front { --side: clamp(16px, 4vw, 64px); }
+.front h2 { font-size: clamp(28px, 3.4vw, 46px); font-weight: 600; line-height: 1.08; letter-spacing: -.015em; text-wrap: balance; }
+.front .lead { max-width: 34em; margin-top: 14px; color: var(--muted); font-size: 18px; text-wrap: pretty; }
+
+/* The words stand on plaster; the house runs off the top, right and bottom of the screen. */
+.opening { display: grid; grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); min-height: min(100svh, 980px); }
+.opening-words { display: flex; flex-direction: column; justify-content: center; padding: 88px 40px 48px var(--side); position: relative; }
+.site-name { position: absolute; top: 28px; left: var(--side); font-size: 18px; font-weight: 700; }
+.requests .opening h1 { font-size: clamp(38px, 4.7vw, 76px); font-weight: 600; line-height: 1; letter-spacing: -.03em; }
+.front .opening .lead { margin-top: 24px; }
+.opening-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.opening-actions .button, #example-list .button, .pictures .button { min-height: 48px; padding: 0 18px; font-size: 16px; }
+
+/* The handle is where the slider's own thumb would be: 44px wide, so 22px in from each end. */
+#compare { --x: calc(22px + (100% - 44px) * var(--at, .46)); position: relative; min-height: 420px; margin: 0; overflow: hidden; background: var(--line); }
+#compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#drawing { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+#compare-range { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+#compare-range::-webkit-slider-runnable-track { height: 100%; }
+#compare-range::-webkit-slider-thumb { width: 44px; height: 100%; margin: 0; border: 0; }
+#compare-range::-moz-range-thumb { width: 44px; height: 100%; border: 0; }
+#compare-line { position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; }
+#compare-line .icon { position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; padding: 9px; transform: translate(-50%, -50%); background: var(--accent); border-radius: 50%; color: var(--on-accent); }
+#compare-range:focus-visible ~ #compare-line .icon { outline: 3px solid var(--accent); outline-offset: 3px; }
+.tag { position: absolute; bottom: 16px; padding: 5px 10px; background: var(--surface); border-radius: 8px; font-size: 14px; font-weight: 500; pointer-events: none; }
+.tag:nth-of-type(1) { left: 16px; }
+.tag:nth-of-type(2) { right: 16px; }
+
+#examples { padding: 104px var(--side) 112px; }
+#example-list { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 56px 32px; align-items: end; margin: 40px 0 0; padding: 0; list-style: none; }
+#example-list img { display: block; width: 100%; height: auto; border-radius: 14px; }
+#example-list h3 { margin-top: 18px; font-size: 22px; }
+#example-list p { max-width: 36em; margin-top: 4px; color: var(--muted); font-size: 16px; }
+
+.pictures { position: relative; }
+.pictures > img { display: block; width: 100%; height: min(86svh, 900px); object-fit: cover; }
+.pictures > div { position: absolute; top: clamp(28px, 6vw, 84px); right: var(--side); width: min(400px, 40%); }
+.pictures p { margin: 12px 0 20px; font-size: 17px; }
+
+.front .ask { padding: 112px var(--side) 96px; }
+
+@media (max-width: 860px) {
+  .opening { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .opening-words { padding: 76px var(--side) 28px; }
+  .site-name { top: 22px; }
+  #compare { min-height: 0; aspect-ratio: 1 / 1; }
+  #examples { padding-top: 64px; padding-bottom: 72px; }
+  #example-list { grid-template-columns: minmax(0, 1fr); gap: 44px; margin-top: 28px; }
+  /* On a phone the words go under the picture instead of over the house. */
+  .pictures > img { height: auto; aspect-ratio: 4 / 3; }
+  .pictures > div { position: static; width: auto; padding: 28px var(--side) 0; }
+  .front .ask { padding-top: 72px; padding-bottom: 64px; }
+}

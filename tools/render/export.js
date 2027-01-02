@@ -1,6 +1,6 @@
 // Packs the villa's furniture into one .glb file, so that Blender can put it in the rooms.
 //
-// Start `python tools/render/receive.py`, open http://localhost:8000/?fresh, wait for the
+// Start `python tools/render/receive.py`, open http://localhost:8000/house.html?fresh, wait for the
 // house, then run this in the console:
 //   (await import('/tools/render/export.js')).sendFurniture(app)
 import * as THREE from '../../vendor/three/three.module.js';

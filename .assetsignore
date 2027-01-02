@@ -4,6 +4,7 @@
 /*
 
 !/index.html
+!/house.html
 !/renders.html
 !/manifest.webmanifest
 !/data
@@ -19,8 +20,7 @@
 !/textures
 !/vendor
 
-# The request page and the review page.
-!/request.html
+# Where the owner reads requests. It holds nothing private itself.
 !/review.html
 
 # The questionnaire is only for the owner's computer.

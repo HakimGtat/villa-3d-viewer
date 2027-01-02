@@ -5,7 +5,7 @@ You asked for this to be done unattended, so every choice is listed here. **Tick
 ## Direction
 - [x] 1. **No build tools.** Still plain files and Three.js, easy to read and to host.
 - [x] 2. **Friends can't edit the architect's walls, rooms or doors.** They change furniture, finishes, light and heights, so it always stays your villa.
-- [x] 3. **Nothing is stored online.** A share link carries the whole design inside the address. No accounts, no server, no tracking. Requests are the one exception, see 41.
+- [x] 3. **Nothing is stored online.** A share link carries the whole design inside the address. No accounts, no server, no tracking. Requests are the one exception, see 53.
 - [x] 4. **A shared design never overwrites the visitor's own** unless they press "Make it mine".
 - [x] 5. **Only free CC0 models and textures**, kept in the repo with credits. Kenney's kit was skipped because its toy look clashed with the realistic pieces.
 - [x] 6. **Nothing committed or pushed.** That stays your call.
@@ -63,13 +63,16 @@ You asked for this to be done unattended, so every choice is listed here. **Tick
 - [x] 52. The garden lounge set is now woven, with cream and teal cushions, like the terrace in the architect's pictures. It keeps its place and size in saved designs.
 
 ## Requests
-- [x] 41. **Requests are stored in Google Firebase, once you connect it.** Free, and it doesn't pause when little used. The other options are compared in `docs/requests.md`.
-- [x] 42. **Requests start closed.** The public site shows no link to the form until storage is connected. On this computer it works with invented people.
-- [x] 43. The form asks only for a name and an email address, besides the home itself. Floor plans are asked for by email after you accept, because drawings often have addresses on them.
-- [x] 44. Nothing is sent by itself. You get a ready-made email to change and send.
+- [x] 53. **Requests are stored in Google Firebase, once you connect it.** Free, and it doesn't pause when little used. The other options are compared in `docs/requests.md`.
+- [x] 54. **Requests start closed.** The front page shows the examples and says that requests open soon until storage is connected. On this computer it works with invented people.
+- [x] 55. **People send their floor plan with the request.** The form asks them to cover names and addresses first. Besides the home, it asks only for a name and an email address.
+- [x] 56. Nothing is sent by itself. You get a ready-made email to change and send.
+- [x] 57. **The front page is the request page**, with the villa and the farmhouse as examples. New homes join the list in `src/houses.js`. Links shared earlier still open the home they were made for.
+- [x] 58. **Plans are stored in the free database**, in pieces, up to 9 MB for each request. Firebase's own file storage now needs a billing account.
+- [x] 59. **Each person chooses whether their home may become an example.** Nothing is shown without a yes.
 
 ## Left for you
-- [ ] 45. **Open requests:** follow `docs/requests.md`, and decide how long you keep them and how people can ask you to delete theirs.
+- [ ] 60. **Open requests:** follow `docs/requests.md`, and decide how long you keep them and how people can ask you to delete theirs.
 - [ ] 27. **Try it on a real phone.** It was only tested at phone sizes on this computer.
 - [x] 28. **Online.** Cloudflare publishes `main` at https://3dfloorplans.kimo-g.workers.dev/ (project `3dfloorplans`).
 - [x] 29. **Link previews.** `index.html` and `renders.html` give chat apps the full address of their picture. If the site moves, change it there.
