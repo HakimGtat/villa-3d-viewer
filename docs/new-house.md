@@ -10,9 +10,12 @@ A new house is one traced floor plan, which a tool can draft from a PDF. A scrip
 
 ```bash
 node tools/render/shell.js <id>
+python tools/render/room_soft.py                 # once: cushions, bedding and curtains, about 15 minutes
 python tools/render/outside.py --house <id> --view front --time day --samples 20 --width 720   # a quick look first
 python tools/render/outside.py --house <id> --room "Kitchen" --time day
 ```
+
+   Hakim's order for every house: four outside views, as good as they can be, then living rooms, kitchens and bedrooms. Compare each picture with the villa's in `renders/` before using it. Outside, 40 samples are enough (4 to 5 minutes each); rooms need about 48 (some 10 minutes each). Save them with `--out renders/<id>`, run `thumbs.py`, add an album in `src/renders/views.js`, and set `renders: true` in `src/houses.js`.
 
 `--view` is `front`, `corner`, `side`, `porch` or `garden`. `--room` is any room the tour visits. Run one at a time: two can fill 16 GB of memory.
 
@@ -76,4 +79,4 @@ To change a house, change its traced plan or the recipes and build it again. Cha
 
 - A draft from a PDF still has to be checked against the drawing.
 - It knows one storey and walls at right angles.
-- The villa's six room pictures have furniture modelled for them in `rooms.py`. Rooms of other houses show the page's own furniture, which is simpler.
+- `tools/render/furnish.py` knows the pieces in its `PIECES`. Any other piece appears in the pictures as the page shows it, which is simpler.

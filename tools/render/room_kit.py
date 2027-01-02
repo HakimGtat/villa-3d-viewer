@@ -253,9 +253,22 @@ class Mat:
         return self.m
 
 
+# The page's own smaller surfaces stand in for the scans that room_fetch.py has not downloaded.
+STAND_INS = {
+    "rough_linen": "models/textures/rough_linen", "caban": "models/textures/rough_linen", "poly_wool_herringbone": "models/textures/rough_linen",
+    "Fabric030": "models/textures/soft_linen", "Fabric045": "models/textures/rough_linen", "Fabric061": "models/textures/soft_linen",
+    "curly_teddy_natural": "models/textures/wool_boucle", "white_oak_veneer": "models/textures/oak_veneer_01",
+    "black_oak_veneer": "models/textures/oak_veneer_01", "Marble012": "textures/marble", "smooth_concrete_floor": "textures/concrete",
+}
+
+
 def files(name):
-    """The pictures of a downloaded surface."""
+    """The pictures of a downloaded surface, or of the one that stands in for it."""
     folder = ASSETS / name
+    if not folder.exists():
+        place = ROOT / STAND_INS[name]
+        color, normal = (place / "color.webp", place / "normal.webp") if place.is_dir() else (place.with_suffix(".webp"), place.with_name(f"{place.name}_n.webp"))
+        return {"color": color, "rough": None, "normal": normal if normal.exists() else None, "height": None}
     find = lambda *words: next((p for w in words for p in sorted(folder.glob(f"*{w}*.jpg"))), None)
     return {"color": find("Diffuse", "_Color"), "rough": find("Rough"), "normal": find("nor_gl", "NormalGL"), "height": find("Displacement")}
 
@@ -269,7 +282,7 @@ def picture(path, data=False):
 def mean(path):
     """The average brightness of a picture (linear), so that a scan can be given any colour."""
     known = json.loads(MEANS.read_text()) if MEANS.exists() else {}
-    key = path.parent.name
+    key = path.parent.name if path.is_relative_to(ASSETS) else path.relative_to(ROOT).as_posix()
     if key not in known:
         small = picture(path).copy()
         small.scale(128, 128)

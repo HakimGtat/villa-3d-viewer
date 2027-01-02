@@ -26,7 +26,7 @@
   </main>
 
   <header>
-    <a class="button" href="house.html"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Walk in 3D</span></a>
+    <a id="walk" class="button" href="house.html"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Walk in 3D</span></a>
     <div id="times" class="surface" role="group" aria-label="Time of day"></div>
     <button id="play" class="button" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24"><path class="go" d="M8 5l11 7-11 7z"/><path class="halt" d="M9 5v14M15 5v14"/></svg><span id="play-text">Play tour</span></button>
   </header>
@@ -38,7 +38,7 @@
       <p id="count"></p>
     </div>
     <nav id="strip" aria-label="All pictures"></nav>
-    <p class="note">The house, its heights and its outside follow the architect’s drawings. The planting and the black and white rooms are our own ideas. The furniture in the rooms here is not the furniture in the 3D villa. <a href="./">Send your own floor plan</a></p>
+    <p class="note"><span id="note"></span> <a href="./">Send your own floor plan</a></p>
   </footer>
   <script type="module" src="src/renders/main.js"></script>
 </body>

@@ -176,12 +176,15 @@ class Shell:
         m.wire(own.outputs[0], calm.inputs[4])
         m.wire(calm.outputs[1], soft.inputs["Color"])
         tone = m.tinted(soft.outputs[0], m.math("MULTIPLY", m.around(shade, 1.0, 0.16), m.around(m.noise(1.3, 4), 1, 0.05)))
-        rough = m.math("ADD", m.math("MULTIPLY_ADD", image("rough", True), 0.35, 0.30), m.math("MULTIPLY", m.math("SUBTRACT", m.noise(3.5, 6, 0.6), 0.5), 0.16))
-        nm = m.node("ShaderNodeNormalMap")
-        nm.inputs["Strength"].default_value = 0.5
-        m.wire(image("normal", True), nm.inputs["Color"])
+        rough = m.math("ADD", m.math("MULTIPLY_ADD", image("rough", True), 0.35, 0.30) if f["rough"] else 0.42, m.math("MULTIPLY", m.math("SUBTRACT", m.noise(3.5, 6, 0.6), 0.5), 0.16))
+        grain = None
+        if f["normal"]:
+            nm = m.node("ShaderNodeNormalMap")
+            nm.inputs["Strength"].default_value = 0.5
+            m.wire(image("normal", True), nm.inputs["Color"])
+            grain = nm.outputs[0]
         m.set(Specular_IOR_Level=0.45)
-        m.done(tone, rough, m.bump(m.noise(1.8, 2), 0.06, 0.01, nm.outputs[0]))
+        m.done(tone, rough, m.bump(m.noise(1.8, 2), 0.06, 0.01, grain))
 
         b = bmesh.new()
         layer = b.loops.layers.uv.verify()

@@ -1,10 +1,14 @@
 // The picture tour of renders.html: one big picture at a time, stepped through with the
-// buttons, the strip, the arrow keys or a swipe. The address remembers the picture.
-import { TIMES, VIEWS } from './views.js';
+// buttons, the strip, the arrow keys or a swipe. The address remembers the picture, and
+// `?house=<id>` chooses the house.
+import { addressOf, chosenHouse } from '../houses.js';
+import { ALBUMS, TIMES } from './views.js';
 
 const $ = id => document.getElementById(id);
 const STAY = 6500; // milliseconds per picture while the tour plays
 const SWIPE = 50; // pixels
+const house = Object.hasOwn(ALBUMS, chosenHouse()) ? chosenHouse() : 'villa';
+const { title, folder, note, views: VIEWS } = ALBUMS[house];
 
 let at = 0;
 let time = 'sunset';
@@ -15,7 +19,7 @@ let request = 0;
 
 const timeOf = view => (view.times.includes(time) ? time : view.times[0]);
 const nameOf = view => `${view.file}-${timeOf(view)}`;
-const source = view => `renders/${nameOf(view)}.jpg`;
+const source = view => `${folder}/${nameOf(view)}.jpg`;
 
 function preload(view) {
   new Image().src = source(view);
@@ -50,7 +54,7 @@ function refresh(view) {
   for (const b of $('times').children) b.setAttribute('aria-pressed', String(b.dataset.time === timeOf(view)));
   [...$('strip').children].forEach((b, i) => {
     b.setAttribute('aria-current', String(i === at));
-    b.firstElementChild.src = `renders/thumbs/${nameOf(VIEWS[i])}.webp`;
+    b.firstElementChild.src = `${folder}/thumbs/${nameOf(VIEWS[i])}.webp`;
   });
   const { offsetLeft, offsetWidth } = $('strip').children[at];
   $('strip').scrollTo({ left: offsetLeft + offsetWidth / 2 - $('strip').clientWidth / 2, behavior: 'smooth' });
@@ -84,6 +88,9 @@ function stop() {
 }
 
 function build() {
+  document.title = title;
+  $('note').textContent = note;
+  $('walk').href = `house.html${addressOf(house)}`;
   for (const [id, name] of Object.entries(TIMES)) {
     const b = document.createElement('button');
     b.dataset.time = id;
@@ -124,7 +131,7 @@ function build() {
 
 // Opens the picture named in the address, such as #terrace-night.
 function fromAddress() {
-  const [file, wanted] = location.hash.slice(1).split('-');
+  const [, file, wanted] = location.hash.slice(1).match(/^(.*?)(?:-(day|sunset|night))?$/) ?? [];
   if (Object.hasOwn(TIMES, wanted ?? '')) time = wanted;
   return Math.max(0, VIEWS.findIndex(v => v.file === file));
 }

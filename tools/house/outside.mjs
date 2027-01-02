@@ -99,7 +99,7 @@ export function drawOutside(plan, { walls, rooms, porches, house }) {
   const { width, depth } = site;
   return {
     ground, ...(plan.look ? { look: plan.look } : {}), ...roof, blocks, canopies, ...frames(walls, rooms, plan.look),
-    floors: porches.map(p => [...round(p.r), -0.02]), steps, paving, bare, beds,
+    floors: porches.map(p => [...round(p.r), -0.02]), steps, paving, bare, beds, lamps: wallLamps(walls, rooms),
     trees: [[-5.5, -12.6, 6.4], [width + 2.5, -12.8, 6.6], [-9, depth + 7, 7.2], [width + 9, depth - 3, 7], [width - 2, depth + 7.5, 6.6], [4, depth + 7, 6]],
     crossing,
     pictures: pictures(house, front?.r ?? [hx0, hx1, hy0, hy1]),
@@ -156,6 +156,63 @@ function frames(walls, rooms, look) {
   return { panels, surrounds };
 }
 
+// A lamp in the middle of each bare stretch of outer wall, two at most on one wall. They light the
+// walls in the evening.
+function wallLamps(walls, rooms) {
+  const lamps = [];
+  for (const { r, open = [] } of walls) {
+    if (Math.min(r[1] - r[0], r[3] - r[2]) < OUTER - 0.01) continue;
+    const alongX = r[1] - r[0] > r[3] - r[2];
+    const [from, to, low, high] = alongX ? r : [r[2], r[3], r[0], r[1]];
+    for (const [at, face] of [[low, -1], [high, 1]]) {
+      const spot = (along, off) => (alongX ? [cm(along), cm(at + face * off)] : [cm(at + face * off), cm(along)]);
+      const gaps = [];
+      let start = from;
+      for (const { from: a, to: b } of [...open].sort((p, q) => p.from - q.from).concat({ from: to, to })) {
+        if (a - start > 0.7) gaps.push({ size: a - start, mid: (a + start) / 2 });
+        start = b;
+      }
+      const outside = ({ mid }) => {
+        return [-0.12, 0.12].every(by => {
+          const [x, y] = spot(mid + by, 0.1);
+          return !rooms.some(q => q.rects.some(s => inside(s, x, y))) && !walls.some(w => inside(w.r, x, y));
+        });
+      };
+      for (const { mid } of gaps.filter(outside).sort((p, q) => q.size - p.size).slice(0, 2)) lamps.push([...spot(mid, 0), ...(alongX ? [0, face] : [face, 0])]);
+    }
+  }
+  return lamps;
+}
+
+// Two chairs and a small tree on the front porch, along a closed side and away from the door.
+export function porchSeats({ walls, porches }) {
+  const door = walls.flatMap(w => (w.open ?? []).filter(o => o.front).map(o => ({ r: w.r, o })))[0];
+  const porch = door && porches.find(p => touches(door.r, p.r, 0.05));
+  if (!porch) return [];
+  const { r } = porch;
+  const side = Object.entries(around(r, 0.1)).filter(([, strip]) => walled(strip, walls)).map(([name]) => name)
+    .find(name => !doorOn(name, r, door));
+  const alongX = side === 'north' || side === 'south';
+  const [from, to] = alongX ? [r[0], r[1]] : [r[2], r[3]];
+  const deep = alongX ? r[3] - r[2] : r[1] - r[0];
+  if (!side || deep < 1.7 || to - from < 2.8) return [];
+  const doorAt = alongX ? (door.r[0] + door.r[1]) / 2 : (door.r[2] + door.r[3]) / 2;
+  const [start, way] = doorAt > (from + to) / 2 ? [from, 1] : [to, -1];
+  const put = (type, along, off) => {
+    const a = cm(start + way * along);
+    const [x, y] = { north: [a, r[3] - off], south: [a, r[2] + off], west: [r[0] + off, a], east: [r[1] - off, a] }[side];
+    return { type, x: cm(x), y: cm(y), rot: { north: 0, south: 180, west: 90, east: 270 }[side] };
+  };
+  return [put('loungeChair', 0.62, 0.6), put('loungeChair', 1.55, 0.6), put('oliveTree', to - from - 0.42, 0.42)];
+}
+
+// Whether the front door is in the wall on this side of the porch.
+const doorOn = (side, r, door) => {
+  const alongX = door.r[1] - door.r[0] > door.r[3] - door.r[2];
+  const mid = alongX ? [(door.o.from + door.o.to) / 2, (door.r[2] + door.r[3]) / 2] : [(door.r[0] + door.r[1]) / 2, (door.o.from + door.o.to) / 2];
+  return inside(around(r, 0.3)[side], ...mid);
+};
+
 // Where tools/render/outside.py stands: across the street, at both front corners, at the
 // front door and behind the house. Cameras are at eye height and far enough to fit it all.
 function pictures([x0, x1, y0, y1], [px0, px1, py0]) {
@@ -163,12 +220,22 @@ function pictures([x0, x1, y0, y1], [px0, px1, py0]) {
   const wide = Math.max(x1 - x0, y1 - y0);
   const far = wide * 1.05;
   const way = (px0 + px1) / 2 < cx ? -1 : 1; // the side of the front door
-  const view = (x, y, tx, ty, extra = {}) => ({ at: [cm(x), cm(y), 1.3], to: [cm(tx), cm(ty)], lens: 31, shift: 0.07, sun: [235, 40], ...extra });
+  const view = (x, y, tx, ty, { leafy = [], ...extra } = {}) => {
+    const shot = { at: [cm(x), cm(y), 1.3], to: [cm(tx), cm(ty)], lens: 31, shift: 0.07, sun: [235, 40], ...extra };
+    // Trees whose crowns hang into the picture: [metres ahead, side]. They stand just outside it.
+    const turn = Math.atan2(ty - y, tx - x);
+    const trees = leafy.map(([ahead, hand]) => {
+      const aside = hand * (ahead * 18 / shot.lens + 3); // half the picture’s width there, and most of the crown
+      return [cm(x + Math.cos(turn) * ahead - Math.sin(turn) * aside), cm(y + Math.sin(turn) * ahead + Math.cos(turn) * aside), 7.2, hand > 0 ? 20 : 0]; // turned so that no bare branch shows
+    });
+    return { ...shot, ...(trees.length ? { trees } : {}) };
+  };
   return {
-    front: view(cx + way * 3, y0 - far * 1.1, cx - way * 0.3, y0),
-    corner: view(x0 + (way > 0 ? x1 - x0 : 0) + way * far * 0.45, y0 - far * 0.78, cx, cy - wide * 0.1),
+    // Straight on from across the street, between two trees, with the house in the wet road.
+    front: view(cx, Math.min(y0 - wide * 1.7, -13.5), cx, y0, { lens: 36, shift: 0.05, leafy: [[7, 1], [6.5, -1]], bushes: [[x0 - 1.6, 1.2, 1.1], [x1 + 1.4, 0.9, 1.3], [x1 + 2.2, 1.6, 0.9]].map(round) }),
+    corner: view(x0 + (way > 0 ? x1 - x0 : 0) + way * far * 0.4, y0 - far * 0.72, cx + way * wide * 0.08, cy - wide * 0.1, { lens: 32, shift: 0.06, leafy: [[9, way]] }),
     side: view(x0 + (way < 0 ? x1 - x0 : 0) - way * far * 0.45, y0 - far * 0.78, cx, cy - wide * 0.1),
-    porch: view((px0 + px1) / 2 + way * 1.5, py0 - 5.2, (px0 + px1) / 2 - way * 0.8, py0 + 2, { lens: 28 }),
-    garden: view(cx + way * far * 0.45, y1 + far * 0.95, cx, cy, { sun: [140, 38] }),
+    porch: view((px0 + px1) / 2 + way * 1.5, py0 - 5.2, (px0 + px1) / 2 - way * 0.8, py0 + 2, { lens: 27 }),
+    garden: view(cx + way * far * 0.45, y1 + far * 0.95, cx, cy, { sun: [140, 38], leafy: [[10, -way]] }),
   };
 }
