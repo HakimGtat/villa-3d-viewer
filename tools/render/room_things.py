@@ -215,6 +215,18 @@ def lines(spacing_x, spacing_y, width=0.012, wobble=0.012, offset=(0, 0)):
     return pattern
 
 
+def bands(gap, width, offset=0.0):
+    """Broad woven bands across a rug, each with a thin one beside it."""
+    def pattern(m, x, y):
+        pos = m.node("ShaderNodeNewGeometry").outputs["Position"]
+        shift = m.math("MULTIPLY", m.math("SUBTRACT", m.noise(5.0, 3, vector=pos), 0.5), 0.03)
+        t = m.math("MULTIPLY", m.math("FRACT", m.math("DIVIDE", m.math("ADD", m.math("ADD", y, shift), 100 * gap - offset), gap)), gap)
+        broad = m.math("GREATER_THAN", width, t)
+        thin = m.math("MULTIPLY", m.math("GREATER_THAN", t, width + 0.035), m.math("GREATER_THAN", width + 0.06, t))
+        return m.math("MAXIMUM", broad, thin)
+    return pattern
+
+
 def diamonds(cell=0.62, width=0.016, wobble=0.014, middle=0.0):
     """The open diamonds of a Berber rug, drawn by hand rather than by ruler."""
     def pattern(m, x, y):
@@ -462,7 +474,9 @@ def curtains(x0, x1, y, side, cloth, names, ceiling=k.CEILING, track=None, z=0.0
 def painting(name, high=1600, wide=1200, seed=1, kind="ink"):
     """An abstract drawn here from noise: broad ink shapes on rough cream paper. Ours, so no licence."""
     path = WORK / f"art-{name}.png"
-    if not path.exists():
+    if not path.exists() and kind in PRINTS:
+        save_art(path, PRINTS[kind](high, wide, np.random.default_rng(seed)))
+    elif not path.exists():
         rng = np.random.default_rng(seed)
 
         def field(cells, octaves=5, fall=0.5):
@@ -518,14 +532,75 @@ def painting(name, high=1600, wide=1200, seed=1, kind="ink"):
         ink = (ink + np.roll(ink, 1, 0) + np.roll(ink, 1, 1) + np.roll(ink, (1, 1), (0, 1))) / 4 * (.94 + .02 * field(8, 3)).clip(.8, 1)
         tone = paper * (1 - ink) + 0.012 * ink
         rgb = np.stack([tone * 1.0, tone * 0.975, tone * 0.925], -1).clip(0.01, 0.9)
-        out = np.ones((high, wide, 4), np.float32)
-        out[..., :3] = np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * rgb ** (1 / 2.4) - 0.055)[::-1]
-        im = bpy.data.images.new(name, wide, high)
-        im.pixels.foreach_set(out.ravel())
-        im.filepath_raw, im.file_format = str(path), "PNG"
-        im.save()
-        bpy.data.images.remove(im)
+        save_art(path, np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * rgb ** (1 / 2.4) - 0.055))
     return print_of(path, name)
+
+
+def save_art(path, rgb):
+    """Writes sRGB colours, 0 to 1 and from the top row down, as a picture."""
+    high, wide = rgb.shape[:2]
+    out = np.ones((high, wide, 4), np.float32)
+    out[..., :3] = rgb[::-1]
+    im = bpy.data.images.new(path.stem, wide, high)
+    im.pixels.foreach_set(out.ravel())
+    im.filepath_raw, im.file_format = str(path), "PNG"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save()
+    bpy.data.images.remove(im)
+
+
+def hex_rgb(code):
+    return np.array([int(code[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+
+
+def _land(high, wide, rng, paper, sun, layers):
+    """Layers of land in flat colours, one behind the other, as in a screen print."""
+    yy, xx = np.mgrid[0:high, 0:wide]
+    u, v = xx / wide, yy / high
+    rgb = np.ones((high, wide, 3)) * hex_rgb(paper)
+    x, y, r, color = sun
+    disc = np.clip((r - np.hypot((u - x) * wide / high, v - y)) * high / 2, 0, 1)[..., None]
+    rgb = rgb * (1 - disc) + hex_rgb(color) * disc
+    for top, swell, code in layers:
+        edge = top + sum(swell / (k + 1) * np.sin(u * math.tau * (0.55 + 0.6 * k) + rng.uniform(0, math.tau)) for k in range(4))
+        on = np.clip((v - edge) * high / 2, 0, 1)[..., None]
+        tone = hex_rgb(code) * (1 + 0.10 * np.clip((v - edge) * 2.2, 0, 1))[..., None]
+        rgb = rgb * (1 - on) + tone * on
+    return (rgb + rng.normal(0, 0.012, (high, wide, 1))).clip(0.02, 0.97)
+
+
+def _sprig(high, wide, rng, paper="#efe8d8", wood="#5c5a3a", greens=("#5f7350", "#748a62", "#4d6350", "#8a9a70"), broad=0.2, pairs=11):
+    """One branch with pairs of leaves, as in an old book of plants."""
+    yy, xx = np.mgrid[0:high, 0:wide].astype(float)
+    rgb = np.ones((high, wide, 3)) * hex_rgb(paper)
+    def paint(mask, code):
+        nonlocal rgb
+        m = np.clip(mask, 0, 1)[..., None]
+        rgb = rgb * (1 - m) + hex_rgb(code) * m
+    stem = lambda t: (wide * (0.47 + 0.07 * math.sin(2.1 * t + 0.4)), high * (0.9 - 0.74 * t))
+    points = [stem(t) for t in np.linspace(0, 1, 160)]
+    for i, (px, py) in enumerate(points):
+        paint((high * (0.0045 - 0.0025 * i / 160) - np.hypot(xx - px, yy - py)), wood)
+    for i in range(pairs):
+        t = 0.16 + 0.88 / pairs * i
+        x0, y0 = stem(t)
+        long = high * (0.155 - 0.0935 / pairs * i)
+        for side in (-1, 1):
+            a = math.radians(-90 + side * (58 - 2.6 * i) + rng.uniform(-6, 6))
+            dx, dy = xx - x0, yy - y0
+            along, across = (dx * math.cos(a) + dy * math.sin(a)) / long, (-dx * math.sin(a) + dy * math.cos(a)) / long
+            half = broad * np.sin(np.clip((along - 0.08) / 0.92, 0, 1) * math.pi) ** 0.8
+            paint((half - np.abs(across)) * long / 1.5 * (along > 0.08) * (along < 1), greens[rng.integers(4)])
+            paint((0.006 - np.abs(across)) * long * (along > 0) * (along < 0.93), paper if rng.random() < 0.5 else wood)
+    return (rgb + rng.normal(0, 0.012, (high, wide, 1))).clip(0.02, 0.97)
+
+
+PRINTS = {
+    "hills": lambda h, w, rng: _land(h, w, rng, "#efe3cf", (0.68, 0.3, 0.1, "#d98a4e"), [(0.46, 0.035, "#b9c3bd"), (0.56, 0.045, "#8ea39f"), (0.67, 0.04, "#5f7f86"), (0.8, 0.035, "#36535f")]),
+    "field": lambda h, w, rng: _land(h, w, rng, "#e9e4d6", (0.3, 0.26, 0.08, "#e6c46c"), [(0.5, 0.02, "#9fb0a4"), (0.58, 0.02, "#c9a554"), (0.72, 0.025, "#b5763f"), (0.86, 0.02, "#6d5138")]),
+    "sprig": _sprig,
+    "fern": lambda h, w, rng: _sprig(h, w, rng, "#33505f", "#d8d3c2", ("#d8d3c2", "#c4c8bb", "#e6e1d2", "#b3bdb6"), 0.09, 19),
+}
 
 
 def print_of(path, name, grey=False):

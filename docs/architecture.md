@@ -107,6 +107,7 @@ These are made on the owner's computer with Blender, not in the browser. Blender
 | --- | --- |
 | `shell.js` | Opens the page and writes a house, exactly as it looks, to `.blender/shell-<house>.json` |
 | `outside.py` | Pictures of any house: the outside with rough plaster, grass, planting, lamps and sky, and with `--room` its rooms. Cameras are `pictures` in the house's data file. Uses only files from this repository |
+| `scenes.py` | The surroundings and light of a house's pictures, and the wall art, sofa and rug of its rooms. Each house has its own scene, so that no two look alike |
 | `villa.py` | The older outside design, with split stone and cedar. No picture on the site comes from it now |
 | `kit.py` | Building blocks for `villa.py`: solids, materials, lights, plants |
 | `fetch.py` | Downloads the full-detail plants, surfaces and skies for `villa.py` (CC0, Poly Haven) |

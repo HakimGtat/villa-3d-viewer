@@ -82,3 +82,9 @@ const house = { name: plan.name, about: plan.about, source: plan.source, ...(pla
 const text = JSON.stringify(house, null, 2).replace(/\[[^[\]{}]*\]|\{[^[\]{}]*\}/g, part => part.replace(/\s*\n\s*/g, ' '));
 fs.writeFileSync(path.join(ROOT, `data/${id}.json`), `${text}\n`);
 console.log(`data/${id}.json: ${walls.length} walls, ${rooms.length} rooms, ${floor.furniture.length} pieces of furniture, no layout problems`);
+
+// Pictures of two houses in the same place and light look alike, so say when that would happen.
+const sceneOf = file => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', file), 'utf8')).floors?.[0].outside?.scene ?? 'rain';
+const scene = sceneOf(`${id}.json`);
+const alike = fs.readdirSync(path.join(ROOT, 'data')).filter(f => f.endsWith('.json') && f !== `${id}.json` && sceneOf(f) === scene);
+if (alike.length) console.warn(`Its pictures would look like those of ${alike.join(', ')}: all use the scene "${scene}". Give the plan another \`scene\`, or add one in tools/render/scenes.py.`);

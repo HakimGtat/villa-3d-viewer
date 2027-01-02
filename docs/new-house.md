@@ -15,7 +15,9 @@ python tools/render/outside.py --house <id> --view front --time day --samples 20
 python tools/render/outside.py --house <id> --room "Kitchen" --time day
 ```
 
-   Hakim's order for every house: four outside views, as good as they can be, then living rooms, kitchens and bedrooms. Compare each picture with the villa's in `renders/` before using it. Outside, 40 samples are enough (4 to 5 minutes each); rooms need about 48 (some 10 minutes each). Save them with `--out renders/<id>`, run `thumbs.py`, add an album in `src/renders/views.js`, and set `renders: true` in `src/houses.js`.
+   Hakim's order for every house: four outside views, as good as they can be, then living rooms, kitchens and bedrooms. Compare each picture with the villa's in `renders/` before using it. Then put them beside the pictures of all other houses: no two may share a place, light, camera angle, wall art or sofa while there are only a few houses. Outside, 40 samples are enough (4 to 5 minutes each); rooms need about 48 (some 10 minutes each). Save them with `--out renders/<id>`, run `thumbs.py`, add an album in `src/renders/views.js`, and set `renders: true` in `src/houses.js`.
+
+`scenes.py` holds each scene's road, times of day, light, and the wall art, sofa and rug of its rooms. When `build.mjs` says that a scene is taken, add a new one there, with its cameras in `pictures` in `tools/house/outside.mjs`. `--time` is a time of day the scene has; give the four outside views different ones.
 
 `--view` is `front`, `corner`, `side`, `porch` or `garden`. `--room` is any room the tour visits. Run one at a time: two can fill 16 GB of memory.
 
@@ -45,6 +47,7 @@ Count in the drawing's own unit, from its own corner, with x to the right and y 
 | --- | --- |
 | `name`, `about`, `source` | The name in the page, the welcome text, and where the drawing is from |
 | `style` | The style the house opens in, an id from `STYLES` in `src/materials.js`. Without it, the villa's |
+| `scene` | Where and in what light its pictures are taken, from `tools/render/scenes.py`: `rain` (the villa's wet street, without it) or `country` (a gravel lane, a white fence and a meadow). Each house needs another one: see below |
 | `roof` | `kind` is `flat` (the default), `gable` (two slopes) or `hip` (four slopes), with `pitch` in degrees and `eave`, how far it reaches past the walls. A pitched roof covers the porches too. A house whose outline needs more than two gables gets a hip roof instead |
 | `look` | The outside: `walls` is `siding`, `brick` or `rubble` (plaster without it), `cover` is `shingle`, `claytile` or `seam`. `color` for the walls, `roof` for the cover and `trim` for window frames and posts are colours, and optional. Give every new house its own, so that they do not all look like the villa |
 | `unit` | Metres in one unit of the drawing |

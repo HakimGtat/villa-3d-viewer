@@ -3,6 +3,7 @@
   "name": "Farmhouse",
   "about": "This is a farmhouse from a 1934 drawing by the US government, built to scale. Walk through it, then furnish it your way.",
   "style": "coastal",
+  "scene": "country",
   "roof": { "kind": "gable", "pitch": 27 },
   "look": { "walls": "siding", "cover": "shingle", "trim": "#f4f2ec" },
   "unit": 1.0668,

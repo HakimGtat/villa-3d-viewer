@@ -98,11 +98,11 @@ export function drawOutside(plan, { walls, rooms, porches, house }) {
   const [hx0, hx1, hy0, hy1] = house;
   const { width, depth } = site;
   return {
-    ground, ...(plan.look ? { look: plan.look } : {}), ...roof, blocks, canopies, ...frames(walls, rooms, plan.look),
+    ground, ...(plan.scene ? { scene: plan.scene } : {}), ...(plan.look ? { look: plan.look } : {}), ...roof, blocks, canopies, ...frames(walls, rooms, plan.look),
     floors: porches.map(p => [...round(p.r), -0.02]), steps, paving, bare, beds, lamps: wallLamps(walls, rooms),
     trees: [[-5.5, -12.6, 6.4], [width + 2.5, -12.8, 6.6], [-9, depth + 7, 7.2], [width + 9, depth - 3, 7], [width - 2, depth + 7.5, 6.6], [4, depth + 7, 6]],
     crossing,
-    pictures: pictures(house, front?.r ?? [hx0, hx1, hy0, hy1]),
+    pictures: pictures(house, front?.r ?? [hx0, hx1, hy0, hy1], plan.scene),
   };
 }
 
@@ -215,7 +215,7 @@ const doorOn = (side, r, door) => {
 
 // Where tools/render/outside.py stands: across the street, at both front corners, at the
 // front door and behind the house. Cameras are at eye height and far enough to fit it all.
-function pictures([x0, x1, y0, y1], [px0, px1, py0]) {
+function pictures([x0, x1, y0, y1], [px0, px1, py0], scene) {
   const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
   const wide = Math.max(x1 - x0, y1 - y0);
   const far = wide * 1.05;
@@ -230,6 +230,17 @@ function pictures([x0, x1, y0, y1], [px0, px1, py0]) {
     });
     return { ...shot, ...(trees.length ? { trees } : {}) };
   };
+  if (scene === 'country') {
+    // From the meadow across the lane, from low by the porch, and from far down the garden, with
+    // one large tree beside the house instead of branches that hang into the picture.
+    const tree = [[x0 - 4.5, y1 + 1.5, 9, 0]].map(round);
+    return {
+      front: view(cx - way * wide * 0.4, -10.3, cx - way * wide * 0.02, y0, { lens: 31, shift: 0.06, sun: [way > 0 ? 226 : 314, 12], trees: tree }),
+      corner: view((way > 0 ? x1 : x0) + way * far * 0.42, y0 - far * 0.55, cx + way * wide * 0.06, cy - wide * 0.1, { lens: 28, shift: 0.07, sun: [way > 0 ? 318 : 222, 44], trees: tree }),
+      porch: view((px0 + px1) / 2 + way * 0.4, py0 - 4.3, (px0 + px1) / 2 - way * 0.5, py0 + 1.6, { lens: 29, shift: 0.03 }),
+      garden: view(cx - way * far * 0.5, y1 + far * 1.0, cx - way * wide * 0.05, cy, { lens: 32, sun: [way > 0 ? 38 : 142, 13], trees: tree }),
+    };
+  }
   return {
     // Straight on from across the street, between two trees, with the house in the wet road.
     front: view(cx, Math.min(y0 - wide * 1.7, -13.5), cx, y0, { lens: 36, shift: 0.05, leafy: [[7, 1], [6.5, -1]], bushes: [[x0 - 1.6, 1.2, 1.1], [x1 + 1.4, 0.9, 1.3], [x1 + 2.2, 1.6, 0.9]].map(round) }),
