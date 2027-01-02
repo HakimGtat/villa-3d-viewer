@@ -2,11 +2,13 @@
 
 People send their floor plan and answer what a build needs on the front page, `index.html`. The owner reads the requests on `review.html` and approves or declines them. An approval starts nothing by itself: download the plan, press "Copy the brief" and give both to whoever builds the home, as in [new-house.md](new-house.md).
 
-**Right now requests are closed.** `FIREBASE` in `src/requests/config.js` is `null`, so the front page shows the examples and says that requests open soon. On localhost both pages work in **practice mode**, with invented people and changes that stay in that browser.
+**Requests are open**, stored in the Firebase project `vizualiz3`. `FIREBASE` in `src/requests/config.js` connects it. When that is `null`, the front page shows the examples and says that requests open soon.
+
+On localhost the pages use the real store too. Add `?practice` for **practice mode**, with invented people and changes that stay in that browser.
 
 ## Try it
 
-Start the villa with `run.bat`, then open http://localhost:8000 and send a request. It appears on http://localhost:8000/review.html. "Start over" there brings the samples back.
+Start the villa with `run.bat`, then open http://localhost:8000/?practice and send a request. It appears on http://localhost:8000/review.html?practice. "Start over" there brings the samples back.
 
 ## Where the floor plans go
 
@@ -33,7 +35,7 @@ Sources: [Firebase](https://firebase.google.com/pricing), [Supabase](https://sup
 
 ## Opening requests
 
-This takes about 15 minutes, once. Menu names in Firebase can change a little.
+This was done for `vizualiz3` in January 2027. To set up another project, it takes about 15 minutes, once. Menu names in Firebase can change a little.
 
 1. **Make a project** at https://console.firebase.google.com. Stay on the free Spark plan, which needs no payment card. Google Analytics is not needed.
 2. **Make the database:** Firestore Database > Create database. Keep the name `(default)`, choose a location near you (it can't be changed later), and start in production mode.
@@ -41,7 +43,7 @@ This takes about 15 minutes, once. Menu names in Firebase can change a little.
 4. **Make your account:** in Authentication, turn on Email/Password. Under Users, add yourself with a long password you use nowhere else, then copy the User UID.
 5. **Make that account the owner:** in Firestore Database > Data, start a collection called `owners` and add a document whose ID is that User UID. It needs no fields.
 6. **Connect the site:** in Project settings, add a web app. Copy only its `projectId` and `apiKey` into `src/requests/config.js`. Both are [meant to be public](https://firebase.google.com/docs/projects/api-keys). Your password and any "service account" key are not: never put those in this repository. GitHub may still warn about the API key.
-7. **Check it before you publish:** open the pages on localhost again, where they now use the real store. Send a request with an invented name and a large PDF, close to 9 MB: the test database on a computer takes only about 4 MB at once, so this size has not been tried. Open `review.html` in a private window: it must ask you to sign in. Sign in, find the request, open its plan, and delete it.
+7. **Check it before you publish:** open the pages on localhost again, where they now use the real store. Send a request with an invented name and a large PDF, close to 9 MB. The test database on a computer takes only about 4 MB at once, so large plans can only be tried on the real one. A PDF of 8.8 MB arrived in 8 seconds on 2 January 2027. Open `review.html` in a private window: it must ask you to sign in. Sign in, find the request, open its plan, and delete it.
 8. **Publish** by merging the change into `main`, and repeat the check on https://3dfloorplans.kimo-g.workers.dev. The review page there is `/review`. It is not linked anywhere on the public site, so bookmark it.
 
 To close requests again, set `FIREBASE` back to `null` and publish. That only hides the form. To really stop new requests, also change `allow create` to `allow create: if false` in the rules.
@@ -53,7 +55,8 @@ To close requests again, set `FIREBASE` back to `null` and publish. That only hi
 - **Signing in** lasts until the tab is closed.
 - **Opening a plan:** pictures are shown on the review page and PDFs are only downloaded. Strangers made them, so open them in an up-to-date program.
 - **Deleting** a request on `review.html` is permanent, and the free plan has no backup. Delete requests you no longer need.
-- **Decide before opening:** how long you keep requests, and how someone can ask you to delete theirs. The form gives no contact address yet. If people in the EU or the UK may use it, look up what else a privacy notice needs there.
+- **How long requests are kept:** until the home is built, or 6 months after a decline. The form promises this, and nothing is deleted by itself: delete a request when its home is done, and delete declined ones when `review.html` says they are due. The time is `KEEP_DECLINED` in `src/requests/review.js`; change the words in `index.html` with it.
+- **If people in the EU or the UK may use the form,** look up what else a privacy notice needs there.
 
 ## Good to know
 

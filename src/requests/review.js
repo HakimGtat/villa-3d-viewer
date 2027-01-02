@@ -9,6 +9,7 @@ const TABS = {
   accepted: { name: 'Approved', empty: 'Nothing approved yet.' },
   declined: { name: 'Declined', empty: 'Nothing declined.' },
 };
+const KEEP_DECLINED = 6; // months. index.html promises this to people who ask
 const ABOUT_THEM = ['name', 'email'];
 const FACTS = Object.keys(FIELDS).filter(id => id !== 'plan' && !ABOUT_THEM.includes(id));
 
@@ -130,6 +131,13 @@ function copyBrief(request) {
   });
 }
 
+// Nothing is deleted by itself, so the owner is told when a declined request has been kept long enough.
+function isDue(request) {
+  const due = new Date(request.decidedAt);
+  due.setMonth(due.getMonth() + KEEP_DECLINED);
+  return request.status === 'declined' && due < new Date();
+}
+
 function card(request) {
   const facts = el('dl');
   for (const [title, words] of factsOf(request)) facts.append(el('dt', { textContent: title }), el('dd', { textContent: words }));
@@ -145,6 +153,7 @@ function card(request) {
       el('h2', { textContent: inWords('name', request.name) }),
       el('p', { className: 'quiet', textContent: [inWords('email', request.email), dateOf(request.createdAt)].filter(Boolean).join(', ') })),
     slow.length ? el('p', { className: 'slow', textContent: `The building tools can’t do this yet (${slow.join(', ')}).` }) : '',
+    isDue(request) ? el('p', { className: 'slow', textContent: `Declined more than ${KEEP_DECLINED} months ago. Delete it now, as the form promises.` }) : '',
     facts, el('div', { className: 'opened' }, ...planFiles(request)), actions);
 }
 
