@@ -240,26 +240,27 @@ class Arranger {
   }
 
   // Pictures: over the middle of low furniture first, then on the longest bare walls.
-  art({ types, over = [], most = 2 }) {
+  // `small` takes the place of a picture wider than the piece it hangs over.
+  art({ types, over = [], most = 2, small }) {
     const spots = [];
     for (const i of this.items.filter(p => over.includes(p.type))) {
       const side = this.sides.find(s => s.angle === i.rot && Math.abs((s.angle % 180 ? i.x : i.y) - s.at) < depthOf(i) / 2 + 0.25 && (s.angle % 180 ? i.y : i.x) > s.from && (s.angle % 180 ? i.y : i.x) < s.to);
-      if (side) spots.push({ side, v: side.angle % 180 ? i.y : i.x, worth: 10 });
+      if (side) spots.push({ side, v: side.angle % 180 ? i.y : i.x, worth: 10, wide: i.w ?? CATALOG[i.type].w });
     }
     for (const side of this.sides) {
       for (let v = side.from + 0.3; v < side.to - 0.3; v += STEP) spots.push({ side, v, worth: Math.min(v - side.from, side.to - v, 1.5) + 0.2 * (side.to - side.from) });
     }
     spots.sort((a, b) => b.worth - a.worth);
     let hung = 0;
-    for (const { side, v } of spots) {
+    for (const { side, v, wide } of spots) {
       if (hung >= Math.min(most, types.length)) return;
-      const type = types[hung];
+      const type = small && wide < CATALOG[types[hung]].w ? small : types[hung];
       const [x, y] = side.angle % 180 ? [side.at, v] : [v, side.at];
       const [piece] = this.lay({ pieces: [{ type, u: 0, v: CATALOG[type].d / 2 + 0.005 }] }, side.angle, x, y);
       const rect = rectOf(piece);
       const room = [rect[0] - 0.25, rect[1] + 0.25, rect[2] - 0.25, rect[3] + 0.25];
       const taken = this.items.some(i => (CATALOG[i.type].wall && CATALOG[i.type].loose ? overlap(room, rectOf(i), 0) : CATALOG[i.type].h > TALL && overlap(rect, grown(rectOf(i), 0.1))));
-      const sameWall = this.items.some(i => types.includes(i.type) && i.rot === piece.rot);
+      const sameWall = this.items.some(i => (types.includes(i.type) || i.type === small) && i.rot === piece.rot);
       if (taken || sameWall || this.openings.some(o => overlap(grown(o.rect, 0.12), rect, 0)) || !this.fits([piece])) continue;
       this.items.push(piece);
       this.home.items.push(piece);

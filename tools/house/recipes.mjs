@@ -131,7 +131,7 @@ export const RECIPES = {
     { curtains: true },
     { from: 14, groups: widest('dresser', [1.2, 0.9], { centred: 0.5, noWindow: 0.5 }) },
     { from: 12, groups: [plant('plant')] },
-    { art: { types: ['wallArtWide'], over: ['bed', 'singleBed'] } },
+    { art: { types: ['wallArtWide'], over: ['bed', 'singleBed'], small: 'wallArt' } },
   ],
   // A bath is given up for a shower where the washbasin would not fit beside it.
   bath: [{ together: [

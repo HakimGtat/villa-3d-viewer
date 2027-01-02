@@ -46,7 +46,6 @@ class Kit:
         self.washed = k.scan("Washed linen", "rough_linen", 0.27, "#E0DACE", contrast=1.7, relief=1.3, sheen=0.15, spec=0.2, crumple=0.9)
         self.pillow = k.scan("Pillow linen", "rough_linen", 0.27, "#D3CCBE", contrast=1.7, relief=1.3, sheen=0.15, spec=0.2, crumple=0.8)
         self.cloth = k.scan("Sofa linen", "curly_teddy_natural", 0.35, "#CFC7B8", contrast=1.5, relief=1.6, sheen=0.25, spec=0.1, drift=0.05)
-        self.arts = 0
 
 
 def furnish(items, ceiling, wood=(), unseen=(), walls=()):
@@ -167,11 +166,10 @@ def nightstand(kit, item):
 
 @piece("wallArt", "wallArtWide")
 def wall_art(kit, item):
-    kind = ("stroke", "arc", "ink")[kit.arts % 3]
-    kit.arts += 1
+    kind = ("stroke", "arc", "ink")[round(item["x"] + item["y"]) % 3]  # not the same picture in every room
     wide = item["type"] == "wallArtWide"
     w, h = (1.05, 0.75) if wide else (0.6, 0.8)
-    print_ = t.painting(f"{kind}-{'wide' if wide else 'tall'}", high=1000 if wide else 1600, wide=1400 if wide else 1200, seed=17 + kit.arts, kind=kind)
+    print_ = t.painting(f"{kind}-{'wide' if wide else 'tall'}", high=1000 if wide else 1600, wide=1400 if wide else 1200, seed=17, kind=kind)
     return Shell.canvas(SimpleNamespace(black=kit.black), "Picture", 0, 0.014, 1.6, w, h, "y-", print_, kit.look.oak, mat=0.07)
 
 

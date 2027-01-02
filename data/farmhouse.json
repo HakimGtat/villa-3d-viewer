@@ -611,7 +611,7 @@
         { "type": "tableLamp", "x": 13.05, "y": 12.1, "rot": 90 },
         { "type": "wardrobe", "w": 0.8, "d": 0.42, "x": 13.88, "y": 14.03, "rot": 0 },
         { "type": "curtain", "w": 1.6, "x": 15.75, "y": 11.91, "rot": 270 },
-        { "type": "wallArtWide", "x": 12.84, "y": 11.34, "rot": 90 },
+        { "type": "wallArt", "x": 12.84, "y": 11.34, "rot": 90 },
         { "type": "bed", "w": 1.4, "color": "#b9b5ae", "x": 12.82, "y": 8.41, "rot": 90 },
         { "type": "nightstand", "x": 12, "y": 7.43, "rot": 90 },
         { "type": "tableLamp", "x": 12, "y": 7.43, "rot": 90 },
