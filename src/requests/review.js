@@ -1,20 +1,22 @@
-// review.html: the owner reads requests here and accepts or declines them.
+// review.html: the owner reads requests here and approves or declines them.
 // Requests are written by strangers: show them with textContent only.
 import { $, el, press } from '../ui/dom.js';
-import { FIELDS, inWords, isEmail } from './fields.js';
+import { FIELDS, inWords, isEmail, isSlow, titleOf } from './fields.js';
 import { isPractice, openStore, StoreError } from './store.js';
 
 const TABS = {
   new: { name: 'New', empty: 'No new requests.' },
-  accepted: { name: 'Accepted', empty: 'Nothing accepted yet.' },
+  accepted: { name: 'Approved', empty: 'Nothing approved yet.' },
   declined: { name: 'Declined', empty: 'Nothing declined.' },
 };
-const FACTS = ['wants', 'plan', 'area', 'floors', 'bedrooms', 'bathrooms', 'style'];
+const ABOUT_THEM = ['name', 'email'];
+const FACTS = Object.keys(FIELDS).filter(id => id !== 'plan' && !ABOUT_THEM.includes(id));
 
 const store = await openStore();
 let requests = [];
 let tab = 'new';
 let busy = false;
+const opened = new Map(); // request id: its plan's files, while they are shown
 
 // Runs one thing at a time, and shows what went wrong.
 async function run(job) {
@@ -39,7 +41,7 @@ const load = async () => { requests = await store.list(); };
 // The answer to the person opens in the owner's own mail program, ready to change and send.
 function mailTo(request) {
   const texts = {
-    accepted: ['Your home in 3D: yes', `Hello ${request.name},\n\nThank you for your request. I would be glad to take it on.\n\nCould you reply with your floor plan? Please cover any names and addresses on it first.\n`],
+    accepted: ['Your home in 3D: yes', `Hello ${request.name},\n\nThank you for your floor plan. Your home is approved, and I'll write again when you can walk through it.\n`],
     declined: ['Your home in 3D', `Hello ${request.name},\n\nThank you for your request. I'm sorry, but I can't take it on.\n`],
     new: ['Your home in 3D', `Hello ${request.name},\n\nThank you for your request. I have a question first:\n`],
   };
@@ -64,7 +66,7 @@ function decide(request, status) {
     request.status = status;
     if (status === 'new') return $('done').replaceChildren();
     $('done').replaceChildren(
-      el('p', { textContent: `${status === 'accepted' ? 'Accepted' : 'Declined'}. ${request.name} has not been told yet.` }),
+      el('p', { textContent: `${status === 'accepted' ? 'Approved' : 'Declined'}. ${request.name} has not been told yet.` }),
       writeLink(request, 'main'),
       button('Undo', () => decide(request, before)),
     );
@@ -81,6 +83,7 @@ function deleteButton(request) {
     }
     run(async () => {
       await store.remove(request.id);
+      closePlan(request.id);
       requests = requests.filter(r => r !== request);
       $('done').replaceChildren(el('p', { textContent: 'Deleted.' }));
     });
@@ -97,23 +100,52 @@ function dateOf(text) {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+// The plan is only fetched when it is asked for, since it can be large.
+function openPlan(request) {
+  return run(async () => {
+    const files = await store.files(request.id);
+    opened.set(request.id, files.map(({ name, blob }) => ({ name, isPicture: blob.type.startsWith('image/'), address: URL.createObjectURL(blob) })));
+  });
+}
+
+function closePlan(id) {
+  opened.get(id)?.forEach(file => URL.revokeObjectURL(file.address));
+  opened.delete(id);
+}
+
+// PDFs are downloaded, never shown in this page: a stranger made them.
+const planFiles = request => (opened.get(request.id) ?? []).flatMap(({ name, isPicture, address }) => [
+  isPicture ? el('img', { src: address, alt: `Floor plan: ${name}` }) : '',
+  el('a', { className: 'button', href: address, download: name, textContent: `Download ${name}` }),
+]).filter(Boolean);
+
+const factsOf = request => FACTS.map(id => [titleOf(id), inWords(id, request[id])]).filter(([, words]) => words);
+
+// What the builder needs, without who asked.
+function copyBrief(request) {
+  return run(async () => {
+    const lines = factsOf(request).map(([title, words]) => `${title}: ${words}`);
+    await navigator.clipboard.writeText([`Request ${request.id}`, ...lines].join('\n'));
+    $('done').replaceChildren(el('p', { textContent: 'Copied, without the name and the email address. Send the plan’s files with it.' }));
+  });
+}
+
 function card(request) {
   const facts = el('dl');
-  for (const id of FACTS) {
-    const words = inWords(id, request[id]);
-    if (words) facts.append(el('dt', { textContent: FIELDS[id].short ?? FIELDS[id].label }), el('dd', { textContent: words }));
-  }
+  for (const [title, words] of factsOf(request)) facts.append(el('dt', { textContent: title }), el('dd', { textContent: words }));
+  const slow = FACTS.filter(id => isSlow(id, request[id])).map(id => `${titleOf(id).toLowerCase()}: ${inWords(id, request[id]).toLowerCase()}`);
   const actions = el('div', { className: 'actions' });
-  if (request.status !== 'accepted') actions.append(button('Accept', () => decide(request, 'accepted'), 'main'));
+  if (request.status !== 'accepted') actions.append(button('Approve to build', () => decide(request, 'accepted'), 'main'));
   if (request.status !== 'declined') actions.append(button('Decline', () => decide(request, 'declined')));
   if (request.status !== 'new') actions.append(button('Move back to new', () => decide(request, 'new')));
-  actions.append(writeLink(request), deleteButton(request));
+  if (!opened.has(request.id)) actions.append(button('Open the plan', () => openPlan(request)));
+  actions.append(button('Copy the brief', () => copyBrief(request)), writeLink(request), deleteButton(request));
   return el('article', {},
     el('div', { className: 'who' },
       el('h2', { textContent: inWords('name', request.name) }),
       el('p', { className: 'quiet', textContent: [inWords('email', request.email), dateOf(request.createdAt)].filter(Boolean).join(', ') })),
-    el('p', { className: 'story', textContent: inWords('story', request.story) }),
-    facts, actions);
+    slow.length ? el('p', { className: 'slow', textContent: `The building tools can’t do this yet (${slow.join(', ')}).` }) : '',
+    facts, el('div', { className: 'opened' }, ...planFiles(request)), actions);
 }
 
 function show() {
@@ -140,13 +172,15 @@ function show() {
 if (store) {
   $('practice').hidden = !isPractice;
   $('restart').addEventListener('click', () => run(async () => {
-    store.restart();
+    [...opened.keys()].forEach(closePlan);
+    await store.restart();
     $('done').replaceChildren();
     await load();
   }));
   $('refresh').addEventListener('click', () => run(load));
   $('sign-out').addEventListener('click', () => {
     store.signOut();
+    [...opened.keys()].forEach(closePlan);
     requests = [];
     show();
   });

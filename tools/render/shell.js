@@ -16,7 +16,7 @@ const out = path.join(__dirname, `../../.blender/shell-${house}.json`);
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
-  await page.goto(`${site}/?fresh&house=${house}`);
+  await page.goto(`${site}/house.html?fresh&house=${house}`);
   await page.waitForFunction(() => window.app, null, { timeout: 60000 });
   const shown = await page.evaluate(() => window.app.house.id);
   if (shown !== house) throw new Error(`There is no house called ${house} in src/houses.js`);

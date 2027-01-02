@@ -1,4 +1,4 @@
-/* request.html, where people ask for a home, and review.html, where the owner answers. */
+/* The request form on index.html, and review.html, where the owner answers. */
 
 html:has(body.requests), body.requests { position: static; height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; touch-action: auto; }
 body.requests { background: var(--sunken); }
@@ -26,24 +26,36 @@ div.practice { display: flex; align-items: center; justify-content: space-betwee
 .choices button:hover { border-color: var(--edge); }
 .choices button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
-/* Asking: the invitation stays in view beside the form. */
-.ask { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 620px); justify-content: center; align-items: start; gap: 48px; padding: 12px 20px 64px; }
-.ask aside { position: sticky; top: 24px; }
-.ask aside img { display: block; width: 100%; height: auto; margin-bottom: 20px; border-radius: 14px; }
-.ask aside > p { margin-top: 8px; font-size: 17px; }
-.ask ol { margin: 20px 0 0; padding: 0; counter-reset: step; list-style: none; }
-.ask li { position: relative; min-height: 28px; margin-top: 12px; padding: 3px 0 0 40px; counter-increment: step; }
-.ask li::before { content: counter(step); position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 28px; height: 28px; background: var(--accent); border-radius: 8px; color: var(--on-accent); font-size: 14px; font-weight: 700; }
+/* Asking: what to have ready stays in view beside the form. */
+.ask { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 640px); justify-content: space-between; align-items: start; gap: 48px; }
+.ask-words { position: sticky; top: 32px; }
+.ask-words h3 { font-size: 17px; }
+#have-ready { margin-top: 32px; }
+#have-ready ul { margin: 8px 0 0; padding-left: 20px; font-size: 16px; }
+#have-ready li { margin-top: 6px; }
 
-.ask form, #after { padding: 28px; background: var(--surface); border-radius: 18px; }
-.ask form section + section { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--line); }
-[data-field] { display: grid; align-content: start; gap: 6px; margin-top: 16px; }
+.ask form, #after { padding: 32px; background: var(--surface); border-radius: 18px; }
+.ask form h3 { font-size: 22px; }
+.ask form h4 { margin: 0; font-size: 16px; font-weight: 600; }
+.ask form .warning { scroll-margin: 80px; }
+.ask form section + section { margin-top: 36px; padding-top: 32px; border-top: 1px solid var(--line); }
+[data-field] { display: grid; align-content: start; gap: 8px; margin-top: 24px; }
 .ask section > .quiet { margin-top: 8px; }
-.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .looks { display: grid; grid-template-columns: repeat(3, 1fr); }
 .looks button { padding: 6px 6px 8px; }
 .swatch { display: flex; height: 44px; margin-bottom: 6px; overflow: hidden; border-radius: 6px; }
 .swatch i { flex: 1; }
+.looks img { display: block; width: 100%; height: auto; margin-bottom: 6px; border-radius: 6px; }
+.drop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 18px; background: var(--sunken); border: 1px dashed var(--edge); border-radius: 12px; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop.wrong { border-style: solid; }
+.drop input:focus-visible + .button { outline: 3px solid var(--accent); outline-offset: 2px; }
+.requests label.button { display: inline-flex; cursor: pointer; }
+.files { flex-basis: 100%; margin: 0; padding: 0; list-style: none; }
+.files:empty { display: none; }
+.files li { display: flex; align-items: center; gap: 10px; min-height: var(--touch); }
+.files span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.files .button { margin-left: auto; }
 .trap { position: absolute; left: -9999px; }
 #send { width: 100%; min-height: 50px; margin-top: 28px; font-size: 17px; }
 #problem { margin-top: 10px; }
@@ -56,10 +68,14 @@ div.practice { display: flex; align-items: center; justify-content: space-betwee
 #tabs button { background: var(--surface); }
 #tabs button[aria-pressed="true"] { background: var(--accent); }
 .review article { margin-top: 14px; padding: 20px; background: var(--surface); border-radius: 14px; overflow-wrap: anywhere; }
-.story { margin-top: 12px; font-size: 17px; white-space: pre-line; }
-.review dl { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.review dl { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
 .review dt { color: var(--muted); }
 .review dd { margin: 0; white-space: pre-line; }
+.slow { margin-top: 12px; padding: 10px 14px; background: var(--accent-soft); border-radius: 10px; }
+.opened { display: grid; gap: 10px; margin-top: 14px; }
+.opened:empty { display: none; }
+.opened img { display: block; max-width: 100%; max-height: 80vh; border: 1px solid var(--line); border-radius: 10px; }
+.opened .button { justify-self: start; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .actions .sure { background: var(--danger); color: #fff; }
 .actions .sure:hover:not(:disabled) { background: var(--danger); }
@@ -77,13 +93,13 @@ div.practice { display: flex; align-items: center; justify-content: space-betwee
 #done p { margin-right: 8px; padding: 8px 0; overflow-wrap: anywhere; }
 
 @media (max-width: 960px) {
-  .ask { grid-template-columns: minmax(0, 620px); gap: 24px; }
-  .ask aside { position: static; }
+  .ask { grid-template-columns: minmax(0, 680px); justify-content: center; gap: 32px; }
+  .ask-words { position: static; }
 }
 @media (max-width: 719px) {
   .requests header { padding-left: 12px; padding-right: 12px; }
   .practice { margin: 0 12px 12px; }
-  .ask, .review { padding-left: 12px; padding-right: 12px; }
-  .ask form, #after { padding: 20px 16px; }
+  .review { padding-left: 12px; padding-right: 12px; }
+  .ask form, #after { padding: 22px 16px; }
   .looks { grid-template-columns: 1fr 1fr; }
 }

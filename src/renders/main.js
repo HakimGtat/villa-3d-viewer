@@ -1,6 +1,5 @@
 // The picture tour of renders.html: one big picture at a time, stepped through with the
 // buttons, the strip, the arrow keys or a swipe. The address remembers the picture.
-import { initRequestLinks } from '../ui/request-link.js';
 import { TIMES, VIEWS } from './views.js';
 
 const $ = id => document.getElementById(id);
@@ -132,4 +131,3 @@ function fromAddress() {
 
 build();
 show(fromAddress());
-initRequestLinks();

@@ -1,10 +1,10 @@
 // Who may do what with the requests. Paste this into Firebase: Firestore Database > Rules.
 //
-// Anyone may send a request that has the right shape. Only the owner can read, answer or
+// Anyone may send a request that has the right shape, with its floor plan. Only the owner can read, answer or
 // delete one. The owner is whoever has a document in `owners`, which only the Firebase
 // console can create, so making an account is not enough to get in.
 //
-// The limits match src/requests/fields.js. Change both together.
+// The limits match src/requests/fields.js and files.js. Change them together.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -15,26 +15,38 @@ service cloud.firestore {
     function isText(d, key, most) {
       return d[key] is string && d[key].size() > 0 && d[key].size() <= most;
     }
-    function isWholeOrMissing(d, key, most) {
-      return !(key in d) || (d[key] is int && d[key] >= 1 && d[key] <= most);
+    function isMissingOrText(d, key, most) {
+      return !(key in d) || isText(d, key, most);
     }
     function isNewRequest(d) {
-      return d.keys().hasOnly(['wants', 'plan', 'area', 'floors', 'bedrooms', 'bathrooms', 'style',
-                               'story', 'name', 'email', 'status', 'createdAt'])
-        && d.wants is list && d.wants.size() > 0 && d.wants.size() <= 3
-        && d.wants.hasOnly(['model', 'outside', 'rooms'])
-        && d.plan in ['drawing', 'sketch', 'none']
-        && isWholeOrMissing(d, 'area', 5000)
-        && isWholeOrMissing(d, 'floors', 10)
-        && isWholeOrMissing(d, 'bedrooms', 30)
-        && isWholeOrMissing(d, 'bathrooms', 30)
-        && (!('style' in d) || isText(d, 'style', 30))
-        && isText(d, 'story', 2000)
+      return d.keys().hasOnly(['plan', 'measured', 'measure', 'labelled', 'rooms', 'storeys', 'street', 'north',
+                               'example', 'style', 'outside', 'notes', 'name', 'email', 'sharing', 'status', 'createdAt'])
+        && d.plan is int && d.plan >= 1 && d.plan <= 3
+        && d.measured in ['yes', 'no']
+        && (d.measured == 'yes' || isText(d, 'measure', 200))
+        && isMissingOrText(d, 'measure', 200)
+        && d.labelled in ['yes', 'no']
+        && (d.labelled == 'yes' || isText(d, 'rooms', 1000))
+        && isMissingOrText(d, 'rooms', 1000)
+        && d.storeys in ['one', 'two', 'more']
+        && d.street in ['top', 'right', 'bottom', 'left', 'unsure']
+        && d.north in ['top', 'right', 'bottom', 'left', 'unsure']
+        && isMissingOrText(d, 'example', 30)
+        && isMissingOrText(d, 'style', 30)
+        && isMissingOrText(d, 'outside', 300)
+        && isMissingOrText(d, 'notes', 2000)
         && isText(d, 'name', 60)
         && isText(d, 'email', 120)
         && d.email.matches('[^@\\s<>"\',;?&]+@[^@\\s<>"\',;?&]+\\.[^@\\s<>"\',;?&]+')
+        && d.sharing in ['yes', 'no']
         && d.status == 'new'
         && d.createdAt == request.time;
+    }
+    function isPiece(d) {
+      return d.keys().hasOnly(['name', 'type', 'bytes'])
+        && isText(d, 'name', 100)
+        && d.type in ['application/pdf', 'image/jpeg']
+        && d.bytes is bytes && d.bytes.size() > 0 && d.bytes.size() <= 900000;
     }
 
     match /requests/{id} {
@@ -43,6 +55,14 @@ service cloud.firestore {
       allow update: if isOwner()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedAt'])
         && request.resource.data.status in ['new', 'accepted', 'declined'];
+
+      // The plan's files, cut into pieces called <file>-<piece>. They can only arrive together
+      // with their request, so nobody can add to a request later or store files without one.
+      match /plan/{piece} {
+        allow create: if piece.matches('[0-2]-[0-9]') && isPiece(request.resource.data)
+          && getAfter(/databases/$(database)/documents/requests/$(id)).data.createdAt == request.time;
+        allow read, delete: if isOwner();
+      }
     }
     // Everything else, `owners` included, is closed: what no rule allows is refused.
   }
