@@ -64,7 +64,7 @@ You asked for this to be done unattended, so every choice is listed here. **Tick
 
 ## Requests
 - [x] 53. **Requests are stored in Google Firebase, once you connect it.** Free, and it doesn't pause when little used. The other options are compared in `docs/requests.md`.
-- [x] 54. **Requests start closed.** The front page shows the examples and says that requests open soon until storage is connected. On this computer it works with invented people.
+- [x] 54. **Requests are open**, connected to the Firebase project `vizualiz3`. To close them, see `docs/requests.md`. On this computer, `?practice` tries it with invented people.
 - [x] 55. **People send their floor plan with the request.** The form asks them to cover names and addresses first. Besides the home, it asks only for a name and an email address.
 - [x] 56. Nothing is sent by itself. You get a ready-made email to change and send.
 - [x] 57. **The front page is the request page**, with the villa and the farmhouse as examples. New homes join the list in `src/houses.js`. Links shared earlier still open the home they were made for.
@@ -72,7 +72,8 @@ You asked for this to be done unattended, so every choice is listed here. **Tick
 - [x] 59. **Each person chooses whether their home may become an example.** Nothing is shown without a yes.
 
 ## Left for you
-- [ ] 60. **Open requests:** follow `docs/requests.md`, and decide how long you keep them and how people can ask you to delete theirs.
+- [x] 60. **Requests are kept until the home is built, or 6 months after a decline.** The form says so. Deleting is done by hand on `review.html`, which marks declined requests that are due.
+- [x] 61. **People can ask for their request to be deleted** at the contact address on the form, in `index.html`.
 - [ ] 27. **Try it on a real phone.** It was only tested at phone sizes on this computer.
 - [x] 28. **Online.** Cloudflare publishes `main` at https://3dfloorplans.kimo-g.workers.dev/ (project `3dfloorplans`).
 - [x] 29. **Link previews.** `index.html` and `renders.html` give chat apps the full address of their picture. If the site moves, change it there.

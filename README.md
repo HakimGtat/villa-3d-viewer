@@ -26,7 +26,7 @@ To share it with friends, send them https://3dfloorplans.kimo-g.workers.dev/. Ev
 - **Time of day:** from dawn to night, with the lamps coming on in the evening.
 - **Share:** name your home, copy a link or save a picture. The design is stored inside the link itself, not online.
 - **Pictures:** realistic pictures of the outside by day, at sunset and at night, and of six rooms, on their own page (`renders.html`).
-- **Ask for your own home:** the front page takes a floor plan and the answers a build needs, and the owner approves or declines on a private page. It is closed until storage is connected: see [docs/requests.md](docs/requests.md).
+- **Ask for your own home:** the front page takes a floor plan and the answers a build needs, and the owner approves or declines on a private page. How it works is in [docs/requests.md](docs/requests.md).
 - **View:** the house from outside with its roof on, room names, the architect's drawing, measuring, doors, wall height and ceiling heights.
 
 Press **?** in the page for all the keys and gestures.
