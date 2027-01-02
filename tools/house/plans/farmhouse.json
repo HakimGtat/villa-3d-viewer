@@ -2,6 +2,7 @@
   "source": "Farmhouse Plans, Plan 6531, drawn by Albert Frey for the United States Department of Agriculture (Farmers' Bulletin 1738, 1934). A work of the US government, in the public domain in the United States. https://www.gutenberg.org/ebooks/59599",
   "name": "Farmhouse",
   "about": "This is a farmhouse from a 1934 drawing by the US government, built to scale. Walk through it, then furnish it your way.",
+  "style": "coastal",
   "unit": 1.0668,
   "origin": [4.2, 7.0],
   "site": { "width": 20.2, "depth": 25.0 },

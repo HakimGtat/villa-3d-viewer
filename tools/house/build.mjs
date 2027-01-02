@@ -68,13 +68,16 @@ const floor = {
   outside: drawOutside(plan, shape),
 };
 const params = { ...plan.defaults, drawnCeiling: plan.defaults.ceiling, raisedSill: 0, raisedHead: 0 };
+// Before any furniture, so that a door missing from the plan is not mistaken for a crowded room.
+const shut = blockedRooms(floor, { ...footprintsOf([]), colliders: collidersOf(walls) }, plan.site);
+if (shut.length) throw new Error(`No way in, or one narrower than 0.6 m: ${shut.join(', ')}. Is a door missing in the plan?`);
 floor.furniture = furnish({ ...floor, rooms }, plan.site, params);
 
 const built = { ...footprintsOf(floor.furniture), colliders: collidersOf(walls) };
 const problems = [...blockedRooms(floor, built, plan.site), ...crowding(floor, built, params)];
 if (problems.length) throw new Error(`The layout breaks these rules:\n${problems.join('\n')}`);
 
-const house = { name: plan.name, about: plan.about, source: plan.source, site: plan.site, defaults: plan.defaults, tour: tourOf(rooms, plan), floors: [floor] };
+const house = { name: plan.name, about: plan.about, source: plan.source, ...(plan.style ? { style: plan.style } : {}), site: plan.site, defaults: plan.defaults, tour: tourOf(rooms, plan), floors: [floor] };
 // One line for each wall, room and piece, so changes are easy to read.
 const text = JSON.stringify(house, null, 2).replace(/\[[^[\]{}]*\]|\{[^[\]{}]*\}/g, part => part.replace(/\s*\n\s*/g, ' '));
 fs.writeFileSync(path.join(ROOT, `data/${id}.json`), `${text}\n`);

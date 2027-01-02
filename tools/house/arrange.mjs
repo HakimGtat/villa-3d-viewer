@@ -3,10 +3,11 @@
 // A room's recipe is a list of steps. Each step names groups of pieces, the best one first,
 // such as a bed with two nightstands. A group is laid out as if the wall behind it ran from
 // left to right; here it is tried along every wall, or anywhere on the floor, and the best
-// place that breaks no rule of the page's layout check is kept.
+// place is kept that breaks no rule of the page's layout check, leaves a walkway between all the
+// doors of the room and does not fill the floor.
 import { CATALOG, blockedRooms, collidersOf, crowding, curtainWidth, footprintOf, footprintsOf } from './rules.mjs';
 import { areaOf, boundsOf, cm } from './plan.mjs';
-import { RECIPES } from './recipes.mjs';
+import { FILL, RECIPES, SPACE } from './recipes.mjs';
 
 const STEP = 0.1; // metres between the places that are tried
 const TRIES = 40; // places per group that get the slow check for a free passage
@@ -15,6 +16,7 @@ const overlap = (a, b, by = 0.005) => a[0] < b[1] - by && b[0] < a[1] - by && a[
 const shared = (a, b) => Math.max(0, Math.min(a[1], b[1]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[2], b[2]));
 const gap = (r, [x, y]) => Math.hypot(Math.max(r[0] - x, 0, x - r[1]), Math.max(r[2] - y, 0, y - r[3]));
 const TALL = 1.3;
+const CELL = 0.05; // the grid on which walkways are looked for
 
 export function furnish(floor, site, params) {
   const home = { floor, site, params, colliders: collidersOf(floor.walls), items: [], zones: [] };
@@ -27,8 +29,10 @@ export function furnish(floor, site, params) {
 
 class Arranger {
   constructor(home, room) {
-    Object.assign(this, { home, room, rects: room.rects, size: room.rects.reduce((s, r) => s + areaOf(r), 0) });
-    const [x0, x1, y0, y1] = boundsOf(room.rects);
+    // An open-plan space is one space to walk through.
+    const joined = room.open ? home.floor.rooms.filter(r => r.open === room.open) : [room];
+    Object.assign(this, { home, room, space: joined.flatMap(r => r.rects), rects: room.rects, size: room.rects.reduce((s, r) => s + areaOf(r), 0) });
+    const [x0, x1, y0, y1] = boundsOf(this.space);
     const near = ([a0, a1, b0, b1]) => a0 < x1 + 1 && a1 > x0 - 1 && b0 < y1 + 1 && b1 > y0 - 1;
     // Only the walls around this room matter, which keeps the many tries fast.
     this.floor = { walls: home.floor.walls.filter(w => near(w.r)), keepClear: home.floor.keepClear };
@@ -44,12 +48,15 @@ class Arranger {
     this.windows = this.openings.filter(o => o.type === 'window');
     this.sides = this.sidesOf();
     this.items = []; // what this room has so far
+    this.walk = new Walkway(this.space, this.colliders, this.floor.walls);
   }
 
   // The stretches of wall a piece can have its back to. angle: the way such a piece is turned.
   sidesOf() {
     const sides = [];
-    for (const [x0, x1, y0, y1] of this.rects) {
+    for (const rect of this.rects) {
+      const [x0, x1, y0, y1] = rect;
+      const closet = rect !== this.main;
       for (const [angle, at, from, to] of [[0, y1, x0, x1], [180, y0, x0, x1], [90, x0, y0, y1], [270, x1, y0, y1]]) {
         const alongX = angle % 180 === 0;
         const out = angle === 0 || angle === 270 ? PROBE / 2 : -PROBE / 2;
@@ -63,7 +70,7 @@ class Arranger {
           if (on && start === null) start = Math.max(from, v - 0.01);
           if (!on && start !== null) {
             const end = Math.min(to, v - 0.01);
-            if (end - start > 0.3) sides.push({ angle, at, from: start, to: end });
+            if (end - start > 0.3) sides.push({ angle, at, from: start, to: end, closet });
             start = null;
           }
         }
@@ -73,7 +80,8 @@ class Arranger {
   }
 
   // One step of the recipe: the first of its groups that fits anywhere.
-  step({ groups, curtains, art, together }) {
+  step({ groups, curtains, art, together, from = 0 }) {
+    if (this.size < from) return;
     if (curtains) return this.curtains();
     if (art) return this.art(art);
     // Without a way to do all of them, each step does what it can.
@@ -123,7 +131,7 @@ class Arranger {
       }
     } else {
       for (const side of this.sides) {
-        if (side.to - side.from < wide - 0.02) continue;
+        if (side.to - side.from < wide - 0.02 || (group.closet && !side.closet)) continue;
         const alongX = side.angle % 180 === 0;
         const spots = new Set([cm((side.from + side.to) / 2)]);
         const low = side.from;
@@ -154,17 +162,21 @@ class Arranger {
       if (held < areaOf(rect) - 0.004) return false;
       if (p.type && CATALOG[p.type].loose) continue;
       const clash = q => q.type && !CATALOG[q.type].loose && overlap(rect, rectOf(q));
-      if (!p.type && (home.items.some(clash) || pieces.some(q => q !== p && !q.near && clash(q)))) return false;
+      if (!p.type && (home.items.some(clash) || (!p.own && pieces.some(q => q !== p && clash(q))))) return false;
       if (p.type && home.zones.some(z => overlap(z, rect))) return false;
       // Nothing tall in front of curtains or pictures, nor a picture behind something tall.
       if (p.type && CATALOG[p.type].h > TALL && this.items.some(q => CATALOG[q.type].loose && CATALOG[q.type].wall && overlap(rect, rectOf(q), 0))) return false;
     }
     const real = pieces.filter(p => p.type);
+    const taken = [...this.items, ...real].filter(p => !CATALOG[p.type].loose).reduce((s, p) => s + areaOf(rectOf(p)), 0);
+    if (taken > this.size * (FILL[this.room.use] ?? 0.3)) return false;
     return !crowding(this.floor, { ...footprintsOf([...this.items, ...real]), colliders: this.colliders }, home.params).length;
   }
 
   passable(pieces) {
     const { floor, site, items, colliders } = this.home;
+    const standing = footprintsOf([...items, ...pieces.filter(p => p.type)]).footprints.filter(f => this.space.some(r => shared(r, f.rect) > 0.01));
+    if (!this.walk.open(standing.map(f => f.rect))) return false;
     const built = { ...footprintsOf([...items, ...pieces.filter(p => p.type)]), colliders };
     return !blockedRooms(floor, built, site).length;
   }
@@ -253,6 +265,50 @@ class Arranger {
       this.home.items.push(piece);
       hung++;
     }
+  }
+}
+
+// Whether a room's doors are joined by a walkway: a band of free floor, as wide as
+// designers ask for, or as wide as the empty room has where its own walls are closer.
+class Walkway {
+  constructor(rects, colliders, walls) {
+    this.cells = [];
+    const index = new Map();
+    const solids = colliders.filter(r => rects.some(q => overlap(grown(q, 1), r)));
+    for (const [x0, x1, y0, y1] of rects) {
+      for (let i = Math.ceil(x0 / CELL); i * CELL <= x1; i++) {
+        for (let j = Math.ceil(y0 / CELL); j * CELL <= y1; j++) {
+          const key = `${i},${j}`;
+          if (index.has(key)) continue;
+          index.set(key, this.cells.length);
+          const at = [i * CELL, j * CELL];
+          this.cells.push({ at, i, j, room: Math.min(...solids.map(r => gap(r, at))) });
+        }
+      }
+    }
+    for (const c of this.cells) c.next = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => index.get(`${c.i + a},${c.j + b}`)).filter(n => n !== undefined);
+    // The floor just inside each door.
+    this.doors = walls.flatMap(({ r, open = [] }) => {
+      const alongX = r[1] - r[0] > r[3] - r[2];
+      return open.filter(o => o.type !== 'window').flatMap(o => {
+        const mid = (o.from + o.to) / 2;
+        return (alongX ? [[mid, r[2] - 0.45], [mid, r[3] + 0.45]] : [[r[0] - 0.45, mid], [r[1] + 0.45, mid]])
+          .map(p => this.cells.flatMap((c, n) => (gap([c.at[0], c.at[0], c.at[1], c.at[1]], p) < 0.25 ? [n] : []))).filter(list => list.length);
+      });
+    });
+    this.width = [SPACE.walkway, 0.85, 0.8, 0.75, 0.7, 0.65].find(w => this.joined([], w)) ?? 0.6;
+  }
+
+  open(rects) { return this.joined(rects, this.width); }
+
+  joined(rects, width) {
+    if (this.doors.length === 0) return true;
+    const free = c => c.room >= width / 2 - 0.01 && rects.every(r => gap(r, c.at) >= width / 2 - 0.01);
+    const seen = new Uint8Array(this.cells.length);
+    const stack = this.doors[0].filter(n => free(this.cells[n]));
+    for (const n of stack) seen[n] = 1;
+    while (stack.length) for (const n of this.cells[stack.pop()].next) if (!seen[n] && free(this.cells[n])) { seen[n] = 1; stack.push(n); }
+    return this.doors.every(list => list.some(n => seen[n]));
   }
 }
 
