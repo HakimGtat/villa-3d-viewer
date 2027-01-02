@@ -28,13 +28,13 @@ export const ALBUMS = {
   farmhouse: {
     title: 'Pictures of the farmhouse',
     folder: 'renders/farmhouse',
-    note: 'The rooms, doors and windows follow the 1934 drawing. The colours, the roof, the planting and the furniture are our own ideas. The furniture stands where it does in the 3D farmhouse, but is more detailed here.',
+    note: 'The rooms, doors and windows follow the 1934 drawing. The colours, the roof, the lane, the fence, the planting and the furniture are our own ideas. The furniture stands where it does in the 3D farmhouse, but is more detailed here.',
     views: [
       { file: 'front', times: ['sunset'], name: 'From the lane', text: 'White boards behind a white fence, in the last sun of the day.' },
       { file: 'corner', times: ['day'], name: 'The front corner', text: 'The gable end and the front porch at midday, with white clouds over the roof.' },
       { file: 'porch', times: ['night'], name: 'The front porch', text: 'Two wooden armchairs and a small olive tree by lamplight, under the stars.' },
       { file: 'garden', times: ['morning'], name: 'From the garden', text: 'The back of the house and its covered porch, early on a hazy morning.' },
-      { file: 'living-room', times: ['sunset'], name: 'Living room', text: 'A brown sofa on a striped rug, with the evening sun on the walls.' },
+      { file: 'living-room', times: ['sunset'], name: 'Living room', text: 'A rust-red sofa on a striped rug, with the evening sun on the walls.' },
       { file: 'kitchen', times: ['day'], name: 'Kitchen', text: 'Blue cupboards with brass handles, a marble top under two windows, and oak shelves.' },
       { file: 'bedroom-3', times: ['night'], name: 'Front bedroom', text: 'A double bed with a blue throw, by the light of one small lamp.' },
       { file: 'bedroom-2', times: ['day'], name: 'Middle bedroom', text: 'A single bed with an oak bedside table.' },
