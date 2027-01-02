@@ -56,6 +56,9 @@ div.practice { display: flex; align-items: center; justify-content: space-betwee
 .files li { display: flex; align-items: center; gap: 10px; min-height: var(--touch); }
 .files span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .files .button { margin-left: auto; }
+.ask .practice { margin: 0 0 12px; }
+.ask form > .quiet { margin-top: 24px; }
+.ask form > .quiet a { color: var(--accent); }
 .trap { position: absolute; left: -9999px; }
 #send { width: 100%; min-height: 50px; margin-top: 28px; font-size: 17px; }
 #problem { margin-top: 10px; }
